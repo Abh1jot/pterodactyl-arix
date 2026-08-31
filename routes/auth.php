@@ -19,6 +19,10 @@ Route::get('/register', [Auth\RegisterController::class, 'index'])->name('auth.r
 Route::get('/password', [Auth\LoginController::class, 'index'])->name('auth.forgot-password');
 Route::get('/password/reset/{token}', [Auth\LoginController::class, 'index'])->name('auth.reset');
 
+// Social Login Routes
+Route::get('/social/{provider}', [Auth\SocialAuthController::class, 'redirect'])->name('auth.social.redirect');
+Route::get('/social/{provider}/callback', [Auth\SocialAuthController::class, 'callback'])->name('auth.social.callback');
+
 // Apply a throttle to authentication action endpoints, in addition to the
 // recaptcha endpoints to slow down manual attack spammers even more. 🤷‍
 //

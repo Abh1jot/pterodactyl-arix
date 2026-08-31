@@ -16,18 +16,23 @@ import ServerActivityLogContainer from '@/components/server/ServerActivityLogCon
 import { 
     HiOutlineUser, HiOutlineEye, HiOutlineViewGrid, HiOutlineTerminal, HiOutlineFolderOpen, HiOutlineDatabase, HiOutlineCalendar, HiOutlineUserGroup, HiOutlineArchive, HiOutlineGlobe, HiOutlineAdjustments, HiOutlineCog,
     HiUser, HiEye, HiViewGrid, HiTerminal, HiFolderOpen, HiDatabase, HiCalendar, HiUserGroup, HiArchive, HiGlobe, HiAdjustments, HiCog,
-    HiOutlinePuzzle, HiPuzzle, HiOutlineCube, HiCube
+    HiOutlinePuzzle, HiPuzzle, HiOutlineCube, HiCube,
+    HiOutlineGlobeAlt, HiGlobeAlt, HiOutlineSparkles, HiSparkles, HiOutlineChip, HiChip
  } from "react-icons/hi";
-import { LuUser, LuEye, LuLayoutGrid, LuTerminal, LuFolder, LuDatabase, LuCalendar, LuUsers, LuArchive, LuGlobe, LuSlidersVertical, LuCog, LuPuzzle, LuBox } from "react-icons/lu";
+import { LuUser, LuEye, LuLayoutGrid, LuTerminal, LuFolder, LuDatabase, LuCalendar, LuUsers, LuArchive, LuGlobe, LuSlidersVertical, LuCog, LuPuzzle, LuBox, LuGlobe2, LuWand2, LuCpu } from "react-icons/lu";
 import { 
     RiUserLine, RiEyeLine, RiLayoutGridLine, RiTerminalBoxLine, RiFolderOpenLine, RiDatabaseLine, RiCalendarLine, RiGroupLine, RiArchiveLine, RiGlobalLine, RiSoundModuleLine, RiSettings2Line,
     RiUserFill, RiEyeFill, RiLayoutGridFill, RiTerminalBoxFill, RiFolderOpenFill, RiDatabaseFill, RiCalendarFill, RiGroupFill, RiArchiveFill, RiGlobalFill, RiSoundModuleFill, RiSettings2Fill,
-    RiPuzzleLine, RiPuzzleFill, RiBox3Line, RiBox3Fill
+    RiPuzzleLine, RiPuzzleFill, RiBox3Line, RiBox3Fill,
+    RiEarthLine, RiEarthFill, RiMagicLine, RiMagicFill, RiCpuLine, RiCpuFill
  } from "react-icons/ri";
 import CodeEditorContainer from '@/components/server/files/codeEditor/CodeEditorContainer';
 
 const PluginsContainer = lazy(() => import('@/components/server/plugins/PluginsContainer'));
 const ModsContainer = lazy(() => import('@/components/server/mods/ModsContainer'));
+const WorldsContainer = lazy(() => import('@/components/server/worlds/WorldsContainer'));
+const VanillaTweaksContainer = lazy(() => import('@/components/server/vanillatweaks/VanillaTweaksContainer'));
+const VersionChangerContainer = lazy(() => import('@/components/server/versions/VersionChangerContainer'));
 
 const FileEditContainer = lazy(() => import('@/components/server/files/FileEditContainer'));
 const ScheduleEditContainer = lazy(() => import('@/components/server/schedules/ScheduleEditContainer'));
@@ -219,6 +224,27 @@ export default {
                 name: 'mods',
                 icon: [HiOutlineCube, HiCube, LuBox, RiBox3Line, RiBox3Fill],
                 component: ModsContainer,
+            },
+            {
+                path: '/worlds',
+                permission: 'file.*',
+                name: 'worlds',
+                icon: [HiOutlineGlobeAlt, HiGlobeAlt, LuGlobe2, RiEarthLine, RiEarthFill],
+                component: WorldsContainer,
+            },
+            {
+                path: '/vanillatweaks',
+                permission: 'file.*',
+                name: 'vanillatweaks',
+                icon: [HiOutlineSparkles, HiSparkles, LuWand2, RiMagicLine, RiMagicFill],
+                component: VanillaTweaksContainer,
+            },
+            {
+                path: '/versions',
+                permission: 'startup.*',
+                name: 'versions',
+                icon: [HiOutlineChip, HiChip, LuCpu, RiCpuLine, RiCpuFill],
+                component: VersionChangerContainer,
             },
         ],
         configuration: [

@@ -83,6 +83,15 @@ export interface SiteSettings {
         mods_enabled?: boolean;
         mods_all_minecraft?: boolean;
         mods_eggs?: number[];
+        worlds_enabled?: boolean;
+        worlds_all_minecraft?: boolean;
+        worlds_eggs?: number[];
+        vanillatweaks_enabled?: boolean;
+        vanillatweaks_all_minecraft?: boolean;
+        vanillatweaks_eggs?: number[];
+        versions_enabled?: boolean;
+        versions_all_minecraft?: boolean;
+        versions_eggs?: number[];
 
         /* COLORS */
         primary: string,

@@ -29,6 +29,15 @@ class ArixAddonsController extends Controller
         $rawModEggs = $this->settings->get('settings::arix:mods_eggs', '[]');
         $modEggs = is_array($rawModEggs) ? $rawModEggs : (json_decode($rawModEggs, true) ?? []);
 
+        $rawWorldEggs = $this->settings->get('settings::arix:worlds_eggs', '[]');
+        $worldEggs = is_array($rawWorldEggs) ? $rawWorldEggs : (json_decode($rawWorldEggs, true) ?? []);
+
+        $rawVtEggs = $this->settings->get('settings::arix:vanillatweaks_eggs', '[]');
+        $vtEggs = is_array($rawVtEggs) ? $rawVtEggs : (json_decode($rawVtEggs, true) ?? []);
+
+        $rawVerEggs = $this->settings->get('settings::arix:versions_eggs', '[]');
+        $verEggs = is_array($rawVerEggs) ? $rawVerEggs : (json_decode($rawVerEggs, true) ?? []);
+
         $nests = Nest::with('eggs')->get();
 
         return view('admin.arix.addons', [
@@ -39,6 +48,18 @@ class ArixAddonsController extends Controller
             'modsEnabled' => $this->settings->get('settings::arix:mods_enabled', 'true'),
             'modsAllMinecraft' => $this->settings->get('settings::arix:mods_all_minecraft', 'true'),
             'modsEggs' => $modEggs,
+
+            'worldsEnabled' => $this->settings->get('settings::arix:worlds_enabled', 'true'),
+            'worldsAllMinecraft' => $this->settings->get('settings::arix:worlds_all_minecraft', 'true'),
+            'worldsEggs' => $worldEggs,
+
+            'vanillatweaksEnabled' => $this->settings->get('settings::arix:vanillatweaks_enabled', 'true'),
+            'vanillatweaksAllMinecraft' => $this->settings->get('settings::arix:vanillatweaks_all_minecraft', 'true'),
+            'vanillatweaksEggs' => $vtEggs,
+
+            'versionsEnabled' => $this->settings->get('settings::arix:versions_enabled', 'true'),
+            'versionsAllMinecraft' => $this->settings->get('settings::arix:versions_all_minecraft', 'true'),
+            'versionsEggs' => $verEggs,
 
             'nests' => $nests,
         ]);
@@ -53,6 +74,18 @@ class ArixAddonsController extends Controller
         $this->settings->set('settings::arix:mods_enabled', $request->input('arix:mods_enabled'));
         $this->settings->set('settings::arix:mods_all_minecraft', $request->input('arix:mods_all_minecraft'));
         $this->settings->set('settings::arix:mods_eggs', json_encode(array_map('intval', $request->input('arix:mods_eggs', []))));
+
+        $this->settings->set('settings::arix:worlds_enabled', $request->input('arix:worlds_enabled'));
+        $this->settings->set('settings::arix:worlds_all_minecraft', $request->input('arix:worlds_all_minecraft'));
+        $this->settings->set('settings::arix:worlds_eggs', json_encode(array_map('intval', $request->input('arix:worlds_eggs', []))));
+
+        $this->settings->set('settings::arix:vanillatweaks_enabled', $request->input('arix:vanillatweaks_enabled'));
+        $this->settings->set('settings::arix:vanillatweaks_all_minecraft', $request->input('arix:vanillatweaks_all_minecraft'));
+        $this->settings->set('settings::arix:vanillatweaks_eggs', json_encode(array_map('intval', $request->input('arix:vanillatweaks_eggs', []))));
+
+        $this->settings->set('settings::arix:versions_enabled', $request->input('arix:versions_enabled'));
+        $this->settings->set('settings::arix:versions_all_minecraft', $request->input('arix:versions_all_minecraft'));
+        $this->settings->set('settings::arix:versions_eggs', json_encode(array_map('intval', $request->input('arix:versions_eggs', []))));
 
         $this->kernel->call('queue:restart');
         $this->alert->success('Addon settings have been updated successfully.')->flash();

@@ -52,6 +52,42 @@ const shouldDisplayRoute = (route: any, nestId?: number, eggId?: number, arixSet
         return false;
     }
 
+    // Dynamic Addon Filtering: Worlds
+    if (route.path === '/worlds') {
+        if (arixSettings?.worlds_enabled === false || String(arixSettings?.worlds_enabled) === 'false') {
+            return false;
+        }
+        const allowAllMc = arixSettings?.worlds_all_minecraft !== false && String(arixSettings?.worlds_all_minecraft) !== 'false';
+        const allowedEggs = (arixSettings?.worlds_eggs || []).map((id: any) => Number(id));
+        if (allowAllMc && nestId === 1) return true;
+        if (allowedEggs.length > 0 && eggId && allowedEggs.includes(Number(eggId))) return true;
+        return false;
+    }
+
+    // Dynamic Addon Filtering: Vanilla Tweaks
+    if (route.path === '/vanillatweaks') {
+        if (arixSettings?.vanillatweaks_enabled === false || String(arixSettings?.vanillatweaks_enabled) === 'false') {
+            return false;
+        }
+        const allowAllMc = arixSettings?.vanillatweaks_all_minecraft !== false && String(arixSettings?.vanillatweaks_all_minecraft) !== 'false';
+        const allowedEggs = (arixSettings?.vanillatweaks_eggs || []).map((id: any) => Number(id));
+        if (allowAllMc && nestId === 1) return true;
+        if (allowedEggs.length > 0 && eggId && allowedEggs.includes(Number(eggId))) return true;
+        return false;
+    }
+
+    // Dynamic Addon Filtering: Version Changer
+    if (route.path === '/versions') {
+        if (arixSettings?.versions_enabled === false || String(arixSettings?.versions_enabled) === 'false') {
+            return false;
+        }
+        const allowAllMc = arixSettings?.versions_all_minecraft !== false && String(arixSettings?.versions_all_minecraft) !== 'false';
+        const allowedEggs = (arixSettings?.versions_eggs || []).map((id: any) => Number(id));
+        if (allowAllMc && nestId === 1) return true;
+        if (allowedEggs.length > 0 && eggId && allowedEggs.includes(Number(eggId))) return true;
+        return false;
+    }
+
     const hasNestMatch = route.nestIds?.includes(nestId ?? 0) || route.nestId === nestId;
     const hasEggMatch = route.eggIds?.includes(eggId ?? 0) || route.eggId === eggId;
     const hasNoRestrictions = !route.eggIds && !route.nestIds && !route.nestId && !route.eggId;

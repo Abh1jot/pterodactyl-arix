@@ -16,7 +16,14 @@ class ArixSocialRequest extends AdminFormRequest
         return [
             'arix:socials' => 'required|array',
             'arix:socialButtons' => 'required|in:true,false',
-            'arix:discordBox' => 'required|in:true,false'
+            'arix:discordBox' => 'required|in:true,false',
+
+            'arix:discord_client_id' => 'nullable|string',
+            'arix:discord_client_secret' => 'nullable|string',
+            'arix:google_client_id' => 'nullable|string',
+            'arix:google_client_secret' => 'nullable|string',
+            'arix:github_client_id' => 'nullable|string',
+            'arix:github_client_secret' => 'nullable|string',
         ];
     }
 }

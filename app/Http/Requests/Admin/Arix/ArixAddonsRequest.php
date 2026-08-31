@@ -23,6 +23,21 @@ class ArixAddonsRequest extends AdminFormRequest
             'arix:mods_all_minecraft' => 'required|in:true,false',
             'arix:mods_eggs' => 'nullable|array',
             'arix:mods_eggs.*' => 'numeric',
+
+            'arix:worlds_enabled' => 'required|in:true,false',
+            'arix:worlds_all_minecraft' => 'required|in:true,false',
+            'arix:worlds_eggs' => 'nullable|array',
+            'arix:worlds_eggs.*' => 'numeric',
+
+            'arix:vanillatweaks_enabled' => 'required|in:true,false',
+            'arix:vanillatweaks_all_minecraft' => 'required|in:true,false',
+            'arix:vanillatweaks_eggs' => 'nullable|array',
+            'arix:vanillatweaks_eggs.*' => 'numeric',
+
+            'arix:versions_enabled' => 'required|in:true,false',
+            'arix:versions_all_minecraft' => 'required|in:true,false',
+            'arix:versions_eggs' => 'nullable|array',
+            'arix:versions_eggs.*' => 'numeric',
         ];
     }
 }

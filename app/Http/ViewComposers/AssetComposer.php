@@ -184,6 +184,18 @@ class AssetComposer
                 'mods_enabled' => $this->settings->get('settings::arix:mods_enabled', 'true') === 'true',
                 'mods_all_minecraft' => $this->settings->get('settings::arix:mods_all_minecraft', 'true') === 'true',
                 'mods_eggs' => json_decode($this->settings->get('settings::arix:mods_eggs', '[]'), true) ?? [],
+
+                'worlds_enabled' => $this->settings->get('settings::arix:worlds_enabled', 'true') === 'true',
+                'worlds_all_minecraft' => $this->settings->get('settings::arix:worlds_all_minecraft', 'true') === 'true',
+                'worlds_eggs' => json_decode($this->settings->get('settings::arix:worlds_eggs', '[]'), true) ?? [],
+
+                'vanillatweaks_enabled' => $this->settings->get('settings::arix:vanillatweaks_enabled', 'true') === 'true',
+                'vanillatweaks_all_minecraft' => $this->settings->get('settings::arix:vanillatweaks_all_minecraft', 'true') === 'true',
+                'vanillatweaks_eggs' => json_decode($this->settings->get('settings::arix:vanillatweaks_eggs', '[]'), true) ?? [],
+
+                'versions_enabled' => $this->settings->get('settings::arix:versions_enabled', 'true') === 'true',
+                'versions_all_minecraft' => $this->settings->get('settings::arix:versions_all_minecraft', 'true') === 'true',
+                'versions_eggs' => json_decode($this->settings->get('settings::arix:versions_eggs', '[]'), true) ?? [],
             ],
             'locale' => config('app.locale') ?? 'en',
             'recaptcha' => [

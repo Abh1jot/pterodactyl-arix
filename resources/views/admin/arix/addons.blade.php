@@ -107,6 +107,150 @@
             </div>
         </x-arix.form-wrapper>
 
+        {{-- WORLD MANAGER SETTINGS --}}
+        <x-arix.form-wrapper 
+            title="Minecraft World Manager" 
+            description="Allows users to scan, generate new worlds with seeds/types, backup/zip worlds, switch active world in server.properties, and delete worlds."
+        >
+            <x-arix.switch 
+                id="arix:worlds_enabled"
+                name="arix:worlds_enabled"
+                :value="$worldsEnabled"
+                label="Enable World Manager"
+                helpText="If disabled, the Worlds tab will be completely hidden from all servers." 
+            />
+
+            <x-arix.switch 
+                hr="true"
+                id="arix:worlds_all_minecraft"
+                name="arix:worlds_all_minecraft"
+                :value="$worldsAllMinecraft"
+                label="Show on All Minecraft Eggs"
+                helpText="When enabled, any server with a Minecraft egg will show the Worlds tab. When disabled, only the eggs selected below will show it." 
+            />
+
+            <div class="input-field hr" style="margin-top: 15px;">
+                <label>Specific Allowed Eggs (Optional / Custom Filtering)</label>
+                <small style="display:block;margin-bottom:10px;color:var(--gray400);">Select which eggs are permitted to display the World Manager tab:</small>
+                
+                <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(280px, 1fr));gap:10px;max-height:220px;overflow-y:auto;background:var(--gray800);padding:14px;border-radius:var(--radiusInput);border:1px solid var(--gray600);">
+                    @foreach($nests as $nest)
+                        <div style="grid-column: 1 / -1; font-weight: 600; color: var(--primary); font-size: 11px; text-transform: uppercase; margin-top: 6px;">
+                            {{ $nest->name }}
+                        </div>
+                        @foreach($nest->eggs as $egg)
+                            <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--gray200);cursor:pointer;">
+                                <input 
+                                    type="checkbox" 
+                                    name="arix:worlds_eggs[]" 
+                                    value="{{ $egg->id }}"
+                                    {{ in_array($egg->id, $worldsEggs ?? []) ? 'checked' : '' }}
+                                    style="width:16px;height:16px;accent-color:var(--primary);"
+                                >
+                                <span>{{ $egg->name }} <span style="font-size:11px;color:var(--gray400);">(#{{ $egg->id }})</span></span>
+                            </label>
+                        @endforeach
+                    @endforeach
+                </div>
+            </div>
+        </x-arix.form-wrapper>
+
+        {{-- VANILLA TWEAKS SETTINGS --}}
+        <x-arix.form-wrapper 
+            title="Vanilla Tweaks & Datapack Installer" 
+            description="Allows users to install curated Hermitcraft and survival datapacks (multiplayer sleep, armor statues, player head drops, etc.) directly into their active world's datapacks folder."
+        >
+            <x-arix.switch 
+                id="arix:vanillatweaks_enabled"
+                name="arix:vanillatweaks_enabled"
+                :value="$vanillatweaksEnabled"
+                label="Enable Vanilla Tweaks Installer"
+                helpText="If disabled, the Vanilla Tweaks tab will be completely hidden from all servers." 
+            />
+
+            <x-arix.switch 
+                hr="true"
+                id="arix:vanillatweaks_all_minecraft"
+                name="arix:vanillatweaks_all_minecraft"
+                :value="$vanillatweaksAllMinecraft"
+                label="Show on All Minecraft Eggs"
+                helpText="When enabled, any server with a Minecraft egg will show the Vanilla Tweaks tab. When disabled, only the eggs selected below will show it." 
+            />
+
+            <div class="input-field hr" style="margin-top: 15px;">
+                <label>Specific Allowed Eggs (Optional / Custom Filtering)</label>
+                <small style="display:block;margin-bottom:10px;color:var(--gray400);">Select which eggs are permitted to display the Vanilla Tweaks tab:</small>
+                
+                <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(280px, 1fr));gap:10px;max-height:220px;overflow-y:auto;background:var(--gray800);padding:14px;border-radius:var(--radiusInput);border:1px solid var(--gray600);">
+                    @foreach($nests as $nest)
+                        <div style="grid-column: 1 / -1; font-weight: 600; color: var(--primary); font-size: 11px; text-transform: uppercase; margin-top: 6px;">
+                            {{ $nest->name }}
+                        </div>
+                        @foreach($nest->eggs as $egg)
+                            <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--gray200);cursor:pointer;">
+                                <input 
+                                    type="checkbox" 
+                                    name="arix:vanillatweaks_eggs[]" 
+                                    value="{{ $egg->id }}"
+                                    {{ in_array($egg->id, $vanillatweaksEggs ?? []) ? 'checked' : '' }}
+                                    style="width:16px;height:16px;accent-color:var(--primary);"
+                                >
+                                <span>{{ $egg->name }} <span style="font-size:11px;color:var(--gray400);">(#{{ $egg->id }})</span></span>
+                            </label>
+                        @endforeach
+                    @endforeach
+                </div>
+            </div>
+        </x-arix.form-wrapper>
+
+        {{-- VERSION CHANGER SETTINGS --}}
+        <x-arix.form-wrapper 
+            title="Minecraft Version & Software Changer" 
+            description="Allows users to switch server software (Purpur, Paper, Fabric, Vanilla) and download specific release builds with 1-click installation and automatic startup jar linking."
+        >
+            <x-arix.switch 
+                id="arix:versions_enabled"
+                name="arix:versions_enabled"
+                :value="$versionsEnabled"
+                label="Enable Version Changer"
+                helpText="If disabled, the Version Changer tab will be completely hidden from all servers." 
+            />
+
+            <x-arix.switch 
+                hr="true"
+                id="arix:versions_all_minecraft"
+                name="arix:versions_all_minecraft"
+                :value="$versionsAllMinecraft"
+                label="Show on All Minecraft Eggs"
+                helpText="When enabled, any server with a Minecraft egg will show the Version Changer tab. When disabled, only the eggs selected below will show it." 
+            />
+
+            <div class="input-field hr" style="margin-top: 15px;">
+                <label>Specific Allowed Eggs (Optional / Custom Filtering)</label>
+                <small style="display:block;margin-bottom:10px;color:var(--gray400);">Select which eggs are permitted to display the Version Changer tab:</small>
+                
+                <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(280px, 1fr));gap:10px;max-height:220px;overflow-y:auto;background:var(--gray800);padding:14px;border-radius:var(--radiusInput);border:1px solid var(--gray600);">
+                    @foreach($nests as $nest)
+                        <div style="grid-column: 1 / -1; font-weight: 600; color: var(--primary); font-size: 11px; text-transform: uppercase; margin-top: 6px;">
+                            {{ $nest->name }}
+                        </div>
+                        @foreach($nest->eggs as $egg)
+                            <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--gray200);cursor:pointer;">
+                                <input 
+                                    type="checkbox" 
+                                    name="arix:versions_eggs[]" 
+                                    value="{{ $egg->id }}"
+                                    {{ in_array($egg->id, $versionsEggs ?? []) ? 'checked' : '' }}
+                                    style="width:16px;height:16px;accent-color:var(--primary);"
+                                >
+                                <span>{{ $egg->name }} <span style="font-size:11px;color:var(--gray400);">(#{{ $egg->id }})</span></span>
+                            </label>
+                        @endforeach
+                    @endforeach
+                </div>
+            </div>
+        </x-arix.form-wrapper>
+
         <div class="floating-button">
             {!! csrf_field() !!}
             <button type="submit" class="button button-primary">Save changes</button>

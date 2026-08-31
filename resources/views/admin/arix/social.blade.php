@@ -113,6 +113,65 @@
                 :options="$discordBoxOptions"
             />
         </x-arix.form-wrapper>
+
+        {{-- SOCIAL OAUTH LOGIN CONFIGURATION --}}
+        <x-arix.form-wrapper 
+            title="Social Login & OAuth Configuration" 
+            description="Configure client credentials to enable 1-click Discord, Google, and GitHub social logins and automated account creation."
+        >
+            <div style="font-weight: 600; color: var(--primary); font-size: 13px; margin-bottom: 8px;">
+                Discord OAuth2 (Redirect URI: <code>{{ route('auth.social.callback', ['provider' => 'discord']) }}</code>)
+            </div>
+            <x-arix.input-field 
+                id="arix:discord_client_id" 
+                :value="$discordClientId" 
+                label="Discord Client ID"
+                placeholder="e.g. 123456789012345678"
+            />
+            <x-arix.input-field 
+                id="arix:discord_client_secret" 
+                :value="$discordClientSecret" 
+                label="Discord Client Secret"
+                placeholder="e.g. abcd_1234_xyz..."
+            />
+
+            <hr style="margin: 20px 0; border: 0; border-top: 1px solid var(--gray600);" />
+
+            <div style="font-weight: 600; color: var(--primary); font-size: 13px; margin-bottom: 8px;">
+                Google OAuth2 (Redirect URI: <code>{{ route('auth.social.callback', ['provider' => 'google']) }}</code>)
+            </div>
+            <x-arix.input-field 
+                id="arix:google_client_id" 
+                :value="$googleClientId" 
+                label="Google Client ID"
+                placeholder="e.g. xxxxx.apps.googleusercontent.com"
+            />
+            <x-arix.input-field 
+                id="arix:google_client_secret" 
+                :value="$googleClientSecret" 
+                label="Google Client Secret"
+                placeholder="e.g. GOCSPX-..."
+            />
+
+            <hr style="margin: 20px 0; border: 0; border-top: 1px solid var(--gray600);" />
+
+            <div style="font-weight: 600; color: var(--primary); font-size: 13px; margin-bottom: 8px;">
+                GitHub OAuth2 (Redirect URI: <code>{{ route('auth.social.callback', ['provider' => 'github']) }}</code>)
+            </div>
+            <x-arix.input-field 
+                id="arix:github_client_id" 
+                :value="$githubClientId" 
+                label="GitHub Client ID"
+                placeholder="e.g. Iv1.xxx..."
+            />
+            <x-arix.input-field 
+                id="arix:github_client_secret" 
+                :value="$githubClientSecret" 
+                label="GitHub Client Secret"
+                placeholder="e.g. 1234567890abcdef..."
+            />
+        </x-arix.form-wrapper>
+
         <div class="floating-button">
             {!! csrf_field() !!}
             <button type="submit" class="button button-primary">Save changes</button>
