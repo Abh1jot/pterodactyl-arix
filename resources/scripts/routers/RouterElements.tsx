@@ -88,6 +88,18 @@ const shouldDisplayRoute = (route: any, nestId?: number, eggId?: number, arixSet
         return false;
     }
 
+    // Dynamic Addon Filtering: Player Manager
+    if (route.path === '/players') {
+        if (arixSettings?.players_enabled === false || String(arixSettings?.players_enabled) === 'false') {
+            return false;
+        }
+        const allowAllMc = arixSettings?.players_all_minecraft !== false && String(arixSettings?.players_all_minecraft) !== 'false';
+        const allowedEggs = (arixSettings?.players_eggs || []).map((id: any) => Number(id));
+        if (allowAllMc && nestId === 1) return true;
+        if (allowedEggs.length > 0 && eggId && allowedEggs.includes(Number(eggId))) return true;
+        return false;
+    }
+
     const hasNestMatch = route.nestIds?.includes(nestId ?? 0) || route.nestId === nestId;
     const hasEggMatch = route.eggIds?.includes(eggId ?? 0) || route.eggId === eggId;
     const hasNoRestrictions = !route.eggIds && !route.nestIds && !route.nestId && !route.eggId;

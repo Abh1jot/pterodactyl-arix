@@ -251,6 +251,54 @@
             </div>
         </x-arix.form-wrapper>
 
+        {{-- PLAYER MANAGER SETTINGS --}}
+        <x-arix.form-wrapper 
+            title="Minecraft Player Manager" 
+            description="Control Player Manager addon availability, skin rendering, Bedrock/Java support, inventory viewing, and player moderation."
+            action="{{ route('admin.arix.addons') }}"
+            method="POST"
+        >
+            <x-arix.form-element 
+                name="arix:players_enabled" 
+                label="Enable Player Manager" 
+                description="Toggle visibility of Player Manager on client navigation." 
+                type="select" 
+                :current="$playersEnabled" 
+                :values="['true' => 'Enabled', 'false' => 'Disabled']" 
+            />
+
+            <x-arix.form-element 
+                name="arix:players_all_minecraft" 
+                label="Apply to All Minecraft Eggs" 
+                description="Automatically show Player Manager on any server belonging to the Minecraft Nest (#1)." 
+                type="select" 
+                :current="$playersAllMinecraft" 
+                :values="['true' => 'Yes (All Minecraft Servers)', 'false' => 'No (Only selected eggs below)']" 
+            />
+
+            <div style="margin-top:16px;">
+                <label style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px;display:block;">
+                    Specific Eggs to Enable (Optional overrides):
+                </label>
+                <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(220px, 1fr));gap:8px;max-height:220px;overflow-y:auto;background:var(--secondary);padding:12px;border-radius:10px;border:1px solid var(--border);">
+                    @foreach($nests as $nest)
+                        @foreach($nest->eggs as $egg)
+                            <label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer;color:var(--textSecondary);">
+                                <input 
+                                    type="checkbox" 
+                                    name="arix:players_eggs[]" 
+                                    value="{{ $egg->id }}"
+                                    {{ in_array($egg->id, $playersEggs ?? []) ? 'checked' : '' }}
+                                    style="width:16px;height:16px;accent-color:var(--primary);"
+                                >
+                                <span>{{ $egg->name }} <span style="font-size:11px;color:var(--gray400);">(#{{ $egg->id }})</span></span>
+                            </label>
+                        @endforeach
+                    @endforeach
+                </div>
+            </div>
+        </x-arix.form-wrapper>
+
         {{-- EGG IMPORTER UTILITY --}}
         <x-arix.form-wrapper 
             title="Minecraft Software Eggs Auto-Importer" 

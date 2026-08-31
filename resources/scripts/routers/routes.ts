@@ -33,6 +33,7 @@ const ModsContainer = lazy(() => import('@/components/server/mods/ModsContainer'
 const WorldsContainer = lazy(() => import('@/components/server/worlds/WorldsContainer'));
 const VanillaTweaksContainer = lazy(() => import('@/components/server/vanillatweaks/VanillaTweaksContainer'));
 const VersionChangerContainer = lazy(() => import('@/components/server/versions/VersionChangerContainer'));
+const PlayerManagerContainer = lazy(() => import('@/components/server/players/PlayerManagerContainer'));
 
 const FileEditContainer = lazy(() => import('@/components/server/files/FileEditContainer'));
 const ScheduleEditContainer = lazy(() => import('@/components/server/schedules/ScheduleEditContainer'));
@@ -245,6 +246,13 @@ export default {
                 name: 'versions',
                 icon: [HiOutlineChip, HiChip, LuCpu, RiCpuLine, RiCpuFill],
                 component: VersionChangerContainer,
+            },
+            {
+                path: '/players',
+                permission: 'control.console',
+                name: 'players',
+                icon: [HiOutlineUserGroup, HiUserGroup, LuUsers, RiGroupLine, RiGroupFill],
+                component: PlayerManagerContainer,
             },
         ],
         configuration: [

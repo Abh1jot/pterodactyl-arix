@@ -38,6 +38,11 @@ class ArixAddonsRequest extends AdminFormRequest
             'arix:versions_all_minecraft' => 'required|in:true,false',
             'arix:versions_eggs' => 'nullable|array',
             'arix:versions_eggs.*' => 'numeric',
+
+            'arix:players_enabled' => 'required|in:true,false',
+            'arix:players_all_minecraft' => 'required|in:true,false',
+            'arix:players_eggs' => 'nullable|array',
+            'arix:players_eggs.*' => 'numeric',
         ];
     }
 }

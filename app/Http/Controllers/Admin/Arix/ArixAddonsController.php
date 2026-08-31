@@ -38,6 +38,9 @@ class ArixAddonsController extends Controller
         $rawVerEggs = $this->settings->get('settings::arix:versions_eggs', '[]');
         $verEggs = is_array($rawVerEggs) ? $rawVerEggs : (json_decode($rawVerEggs, true) ?? []);
 
+        $rawPlayerEggs = $this->settings->get('settings::arix:players_eggs', '[]');
+        $playerEggs = is_array($rawPlayerEggs) ? $rawPlayerEggs : (json_decode($rawPlayerEggs, true) ?? []);
+
         $nests = Nest::with('eggs')->get();
 
         return view('admin.arix.addons', [
@@ -60,6 +63,10 @@ class ArixAddonsController extends Controller
             'versionsEnabled' => $this->settings->get('settings::arix:versions_enabled', 'true'),
             'versionsAllMinecraft' => $this->settings->get('settings::arix:versions_all_minecraft', 'true'),
             'versionsEggs' => $verEggs,
+
+            'playersEnabled' => $this->settings->get('settings::arix:players_enabled', 'true'),
+            'playersAllMinecraft' => $this->settings->get('settings::arix:players_all_minecraft', 'true'),
+            'playersEggs' => $playerEggs,
 
             'nests' => $nests,
         ]);
@@ -86,6 +93,10 @@ class ArixAddonsController extends Controller
         $this->settings->set('settings::arix:versions_enabled', $request->input('arix:versions_enabled'));
         $this->settings->set('settings::arix:versions_all_minecraft', $request->input('arix:versions_all_minecraft'));
         $this->settings->set('settings::arix:versions_eggs', json_encode(array_map('intval', $request->input('arix:versions_eggs', []))));
+
+        $this->settings->set('settings::arix:players_enabled', $request->input('arix:players_enabled'));
+        $this->settings->set('settings::arix:players_all_minecraft', $request->input('arix:players_all_minecraft'));
+        $this->settings->set('settings::arix:players_eggs', json_encode(array_map('intval', $request->input('arix:players_eggs', []))));
 
         $this->kernel->call('queue:restart');
         $this->alert->success('Addon settings have been updated successfully.')->flash();

@@ -196,6 +196,10 @@ class AssetComposer
                 'versions_enabled' => $this->settings->get('settings::arix:versions_enabled', 'true') === 'true',
                 'versions_all_minecraft' => $this->settings->get('settings::arix:versions_all_minecraft', 'true') === 'true',
                 'versions_eggs' => json_decode($this->settings->get('settings::arix:versions_eggs', '[]'), true) ?? [],
+
+                'players_enabled' => $this->settings->get('settings::arix:players_enabled', 'true') === 'true',
+                'players_all_minecraft' => $this->settings->get('settings::arix:players_all_minecraft', 'true') === 'true',
+                'players_eggs' => json_decode($this->settings->get('settings::arix:players_eggs', '[]'), true) ?? [],
             ],
             'locale' => config('app.locale') ?? 'en',
             'recaptcha' => [

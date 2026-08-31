@@ -92,6 +92,9 @@ export interface SiteSettings {
         versions_enabled?: boolean;
         versions_all_minecraft?: boolean;
         versions_eggs?: number[];
+        players_enabled?: boolean;
+        players_all_minecraft?: boolean;
+        players_eggs?: number[];
 
         /* COLORS */
         primary: string,
