@@ -175,6 +175,15 @@ class AssetComposer
                 'socials' => json_decode($this->settings->get('settings::arix:socials', '[]'), true),
                 'socialButtons' => $this->settings->get('settings::arix:socialButtons', false),
                 'discordBox' => $this->settings->get('settings::arix:discordBox', true),
+
+                /* ADDONS */
+                'plugins_enabled' => $this->settings->get('settings::arix:plugins_enabled', 'true') === 'true',
+                'plugins_all_minecraft' => $this->settings->get('settings::arix:plugins_all_minecraft', 'true') === 'true',
+                'plugins_eggs' => json_decode($this->settings->get('settings::arix:plugins_eggs', '[]'), true) ?? [],
+
+                'mods_enabled' => $this->settings->get('settings::arix:mods_enabled', 'true') === 'true',
+                'mods_all_minecraft' => $this->settings->get('settings::arix:mods_all_minecraft', 'true') === 'true',
+                'mods_eggs' => json_decode($this->settings->get('settings::arix:mods_eggs', '[]'), true) ?? [],
             ],
             'locale' => config('app.locale') ?? 'en',
             'recaptcha' => [

@@ -27,7 +27,31 @@ const ALL_ROUTES = [
     ...routes.server.configuration,
 ];
 
-const shouldDisplayRoute = (route: any, nestId?: number, eggId?: number): boolean => {
+const shouldDisplayRoute = (route: any, nestId?: number, eggId?: number, arixSettings?: any): boolean => {
+    // Dynamic Addon Filtering: Plugins
+    if (route.path === '/plugins') {
+        if (arixSettings?.plugins_enabled === false || String(arixSettings?.plugins_enabled) === 'false') {
+            return false;
+        }
+        const allowAllMc = arixSettings?.plugins_all_minecraft !== false && String(arixSettings?.plugins_all_minecraft) !== 'false';
+        const allowedEggs = (arixSettings?.plugins_eggs || []).map((id: any) => Number(id));
+        if (allowAllMc && nestId === 1) return true;
+        if (allowedEggs.length > 0 && eggId && allowedEggs.includes(Number(eggId))) return true;
+        return false;
+    }
+
+    // Dynamic Addon Filtering: Mods
+    if (route.path === '/mods') {
+        if (arixSettings?.mods_enabled === false || String(arixSettings?.mods_enabled) === 'false') {
+            return false;
+        }
+        const allowAllMc = arixSettings?.mods_all_minecraft !== false && String(arixSettings?.mods_all_minecraft) !== 'false';
+        const allowedEggs = (arixSettings?.mods_eggs || []).map((id: any) => Number(id));
+        if (allowAllMc && nestId === 1) return true;
+        if (allowedEggs.length > 0 && eggId && allowedEggs.includes(Number(eggId))) return true;
+        return false;
+    }
+
     const hasNestMatch = route.nestIds?.includes(nestId ?? 0) || route.nestId === nestId;
     const hasEggMatch = route.eggIds?.includes(eggId ?? 0) || route.eggId === eggId;
     const hasNoRestrictions = !route.eggIds && !route.nestIds && !route.nestId && !route.eggId;
@@ -35,9 +59,9 @@ const shouldDisplayRoute = (route: any, nestId?: number, eggId?: number): boolea
 };
 
 const useArixSettings = () => {
-    const { dashboardPage, icon } = useStoreState((state: ApplicationStore) => state.settings.data!.arix);
-    const isDashboardDisabled = String(dashboardPage) === 'false';
-    return { isDashboardDisabled, icon };
+    const arix = useStoreState((state: ApplicationStore) => state.settings.data!.arix);
+    const isDashboardDisabled = String(arix.dashboardPage) === 'false';
+    return { isDashboardDisabled, icon: arix.icon, arix };
 };
 
 const useServerIds = () => {
@@ -65,11 +89,11 @@ const renderIcon = (route: any, iconType: string) => {
 
 const NavItem = ({ route }: { route: any }) => {
     const { t } = useTranslation('arix/navigation');
-    const { isDashboardDisabled, icon } = useArixSettings();
+    const { isDashboardDisabled, icon, arix } = useArixSettings();
     const { nestId, eggId } = useServerIds();
     const buildPath = usePathBuilder();
 
-    if (!shouldDisplayRoute(route, nestId, eggId)) return null;
+    if (!shouldDisplayRoute(route, nestId, eggId, arix)) return null;
 
     const path = getAdjustedPath(route.path, isDashboardDisabled);
 
@@ -153,7 +177,7 @@ export const Navigation = () => {
 
 export const ComponentLoader = () => {
     const location = useLocation();
-    const { isDashboardDisabled } = useArixSettings();
+    const { isDashboardDisabled, arix } = useArixSettings();
     const { nestId, eggId } = useServerIds();
     const buildPath = usePathBuilder();
 
@@ -161,7 +185,7 @@ export const ComponentLoader = () => {
         <TransitionRouter>
             <Switch location={location}>
                 {ALL_ROUTES.map((route) => {
-                    if (!shouldDisplayRoute(route, nestId, eggId)) return null;
+                    if (!shouldDisplayRoute(route, nestId, eggId, arix)) return null;
                     if (route.path === '/' && isDashboardDisabled) return null;
 
                     const path = getAdjustedPath(route.path, isDashboardDisabled);

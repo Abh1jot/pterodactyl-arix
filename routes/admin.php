@@ -45,6 +45,9 @@ Route::group(['prefix' => 'arix'], function () {
     Route::get('/social', [Admin\Arix\ArixSocialController::class, 'index'])->name('admin.arix.social');
     Route::post('/social', [Admin\Arix\ArixSocialController::class, 'store']);
 
+    Route::get('/addons', [Admin\Arix\ArixAddonsController::class, 'index'])->name('admin.arix.addons');
+    Route::post('/addons', [Admin\Arix\ArixAddonsController::class, 'store']);
+
     Route::get('/advanced', [Admin\Arix\ArixAdvancedController::class, 'index'])->name('admin.arix.advanced');
     Route::post('/advanced', [Admin\Arix\ArixAdvancedController::class, 'store']);
     

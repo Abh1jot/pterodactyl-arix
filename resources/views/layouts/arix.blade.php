@@ -114,6 +114,12 @@
                         </a>
                         <span class="link-tooltip">Socials</span>
                     </li>
+                    <li @if($navbar === 'addons')class="active"@endif>
+                        <a href="{{ route('admin.arix.addons') }}">
+                            <i data-lucide="puzzle"></i>
+                        </a>
+                        <span class="link-tooltip">Addons</span>
+                    </li>
                     <li @if($navbar === 'advanced')class="active"@endif>
                         <a href="{{ route('admin.arix.advanced') }}">
                             <i data-lucide="cog"></i>

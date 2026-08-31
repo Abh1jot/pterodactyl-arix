@@ -212,7 +212,6 @@ export default {
                 name: 'plugins',
                 icon: [HiOutlinePuzzle, HiPuzzle, LuPuzzle, RiPuzzleLine, RiPuzzleFill],
                 component: PluginsContainer,
-                nestId: 1,
             },
             {
                 path: '/mods',
@@ -220,7 +219,6 @@ export default {
                 name: 'mods',
                 icon: [HiOutlineCube, HiCube, LuBox, RiBox3Line, RiBox3Fill],
                 component: ModsContainer,
-                nestId: 1,
             },
         ],
         configuration: [

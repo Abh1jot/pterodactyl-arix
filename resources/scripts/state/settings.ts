@@ -76,6 +76,14 @@ export interface SiteSettings {
         dashboardPage: boolean;
         registration: boolean;
 
+        /* ADDONS */
+        plugins_enabled?: boolean;
+        plugins_all_minecraft?: boolean;
+        plugins_eggs?: number[];
+        mods_enabled?: boolean;
+        mods_all_minecraft?: boolean;
+        mods_eggs?: number[];
+
         /* COLORS */
         primary: string,
     };
