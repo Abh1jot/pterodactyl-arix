@@ -19,6 +19,8 @@ return [
     'databases' => 'Databases',
     'backups' => 'Backups',
     'network' => 'Network',
+    'plugins' => 'Plugins',
+    'mods' => 'Mods',
     'schedules' => 'Schedules',
     'users' => 'Users',
     'startup' => 'Startup',

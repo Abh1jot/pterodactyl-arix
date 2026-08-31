@@ -15,14 +15,19 @@ import ActivityLogContainer from '@/components/dashboard/activity/ActivityLogCon
 import ServerActivityLogContainer from '@/components/server/ServerActivityLogContainer';
 import { 
     HiOutlineUser, HiOutlineEye, HiOutlineViewGrid, HiOutlineTerminal, HiOutlineFolderOpen, HiOutlineDatabase, HiOutlineCalendar, HiOutlineUserGroup, HiOutlineArchive, HiOutlineGlobe, HiOutlineAdjustments, HiOutlineCog,
-    HiUser, HiEye, HiViewGrid, HiTerminal, HiFolderOpen, HiDatabase, HiCalendar, HiUserGroup, HiArchive, HiGlobe, HiAdjustments, HiCog
+    HiUser, HiEye, HiViewGrid, HiTerminal, HiFolderOpen, HiDatabase, HiCalendar, HiUserGroup, HiArchive, HiGlobe, HiAdjustments, HiCog,
+    HiOutlinePuzzle, HiPuzzle, HiOutlineCube, HiCube
  } from "react-icons/hi";
-import { LuUser, LuEye, LuLayoutGrid, LuTerminal, LuFolder, LuDatabase, LuCalendar, LuUsers, LuArchive, LuGlobe, LuSlidersVertical, LuCog } from "react-icons/lu";
+import { LuUser, LuEye, LuLayoutGrid, LuTerminal, LuFolder, LuDatabase, LuCalendar, LuUsers, LuArchive, LuGlobe, LuSlidersVertical, LuCog, LuPuzzle, LuBox } from "react-icons/lu";
 import { 
     RiUserLine, RiEyeLine, RiLayoutGridLine, RiTerminalBoxLine, RiFolderOpenLine, RiDatabaseLine, RiCalendarLine, RiGroupLine, RiArchiveLine, RiGlobalLine, RiSoundModuleLine, RiSettings2Line,
-    RiUserFill, RiEyeFill, RiLayoutGridFill, RiTerminalBoxFill, RiFolderOpenFill, RiDatabaseFill, RiCalendarFill, RiGroupFill, RiArchiveFill, RiGlobalFill, RiSoundModuleFill, RiSettings2Fill
+    RiUserFill, RiEyeFill, RiLayoutGridFill, RiTerminalBoxFill, RiFolderOpenFill, RiDatabaseFill, RiCalendarFill, RiGroupFill, RiArchiveFill, RiGlobalFill, RiSoundModuleFill, RiSettings2Fill,
+    RiPuzzleLine, RiPuzzleFill, RiBox3Line, RiBox3Fill
  } from "react-icons/ri";
 import CodeEditorContainer from '@/components/server/files/codeEditor/CodeEditorContainer';
+
+const PluginsContainer = lazy(() => import('@/components/server/plugins/PluginsContainer'));
+const ModsContainer = lazy(() => import('@/components/server/mods/ModsContainer'));
 
 const FileEditContainer = lazy(() => import('@/components/server/files/FileEditContainer'));
 const ScheduleEditContainer = lazy(() => import('@/components/server/schedules/ScheduleEditContainer'));
@@ -200,6 +205,22 @@ export default {
                 name: 'network',
                 icon: [HiOutlineGlobe, HiGlobe, LuGlobe, RiGlobalLine, RiGlobalFill],
                 component: NetworkContainer,
+            },
+            {
+                path: '/plugins',
+                permission: 'file.*',
+                name: 'plugins',
+                icon: [HiOutlinePuzzle, HiPuzzle, LuPuzzle, RiPuzzleLine, RiPuzzleFill],
+                component: PluginsContainer,
+                nestId: 1,
+            },
+            {
+                path: '/mods',
+                permission: 'file.*',
+                name: 'mods',
+                icon: [HiOutlineCube, HiCube, LuBox, RiBox3Line, RiBox3Fill],
+                component: ModsContainer,
+                nestId: 1,
             },
         ],
         configuration: [
