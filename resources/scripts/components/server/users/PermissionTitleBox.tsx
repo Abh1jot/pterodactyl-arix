@@ -1,9 +1,10 @@
-import React, { memo, useCallback } from 'react';
+import React, { memo, useCallback, useState } from 'react';
 import { useField } from 'formik';
 import TitledGreyBox from '@/components/elements/TitledGreyBox';
 import tw from 'twin.macro';
 import Input from '@/components/elements/Input';
 import isEqual from 'react-fast-compare';
+import { ChevronDownIcon } from '@heroicons/react/outline';
 
 interface Props {
     isEditable: boolean;
@@ -14,6 +15,7 @@ interface Props {
 
 const PermissionTitleBox: React.FC<Props> = memo(({ isEditable, title, permissions, className, children }) => {
     const [{ value }, , { setValue }] = useField<string[]>('permissions');
+    const [isOpen, setIsOpen] = useState(true);
 
     const onCheckboxClicked = useCallback(
         (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -30,7 +32,10 @@ const PermissionTitleBox: React.FC<Props> = memo(({ isEditable, title, permissio
         <TitledGreyBox
             title={
                 <div css={tw`flex items-center`}>
-                    <p css={tw`text-sm uppercase flex-1`}>{title}</p>
+                    <div className='flex-1 flex items-center' onClick={() => setIsOpen(!isOpen)}>
+                        <ChevronDownIcon className={`w-5 h-5 mr-2 transform duration-200 ${isOpen ? 'rotate-0' : '-rotate-90'}`} />
+                        <p css={tw`text-sm uppercase flex-1`}>{title}</p>
+                    </div>
                     {isEditable && (
                         <Input
                             type={'checkbox'}
@@ -42,7 +47,13 @@ const PermissionTitleBox: React.FC<Props> = memo(({ isEditable, title, permissio
             }
             className={className}
         >
-            {children}
+            {isOpen ?
+                children
+                :
+                <div>
+                    <p css={tw`text-sm text-neutral-300`}>{`${permissions.length} permission${permissions.length !== 1 ? 's' : ''} hidden`}</p>
+                </div>
+            }
         </TitledGreyBox>
     );
 }, isEqual);

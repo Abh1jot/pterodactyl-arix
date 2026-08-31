@@ -1,8 +1,9 @@
 import React, { useContext, useEffect, useRef } from 'react';
 import { Subuser } from '@/state/server/subusers';
-import { Form, Formik } from 'formik';
+import { Form, Formik, Field as FormikField } from 'formik';
 import { array, object, string } from 'yup';
 import Field from '@/components/elements/Field';
+import Input from '@/components/elements/Input';
 import { Actions, useStoreActions, useStoreState } from 'easy-peasy';
 import { ApplicationStore } from '@/state';
 import createOrUpdateSubuser from '@/api/server/users/createOrUpdateSubuser';
@@ -12,11 +13,12 @@ import Can from '@/components/elements/Can';
 import { usePermissions } from '@/plugins/usePermissions';
 import { useDeepCompareMemo } from '@/plugins/useDeepCompareMemo';
 import tw from 'twin.macro';
-import Button from '@/components/elements/Button';
+import { Button } from '@/components/elements/button/index';
 import PermissionTitleBox from '@/components/server/users/PermissionTitleBox';
 import asModal from '@/hoc/asModal';
 import PermissionRow from '@/components/server/users/PermissionRow';
 import ModalContext from '@/context/ModalContext';
+import { useTranslation } from 'react-i18next';
 
 type Props = {
     subuser?: Subuser;
@@ -28,6 +30,7 @@ interface Values {
 }
 
 const EditSubuserModal = ({ subuser }: Props) => {
+    const { t } = useTranslation('arix/server/users');
     const ref = useRef<HTMLHeadingElement>(null);
     const uuid = ServerContext.useStoreState((state) => state.server.data!.uuid);
     const appendSubuser = ServerContext.useStoreActions((actions) => actions.subusers.appendSubuser);
@@ -96,9 +99,9 @@ const EditSubuserModal = ({ subuser }: Props) => {
             }
             validationSchema={object().shape({
                 email: string()
-                    .max(191, 'Email addresses must not exceed 191 characters.')
-                    .email('A valid email address must be provided.')
-                    .required('A valid email address must be provided.'),
+                    .max(191, t('must-not-exceed'))
+                    .email(t('valid-email'))
+                    .required(t('valid-email')),
                 permissions: array().of(string()),
             })}
         >
@@ -106,12 +109,12 @@ const EditSubuserModal = ({ subuser }: Props) => {
                 <div css={tw`flex justify-between`}>
                     <h2 css={tw`text-2xl`} ref={ref}>
                         {subuser
-                            ? `${canEditUser ? 'Modify' : 'View'} permissions for ${subuser.email}`
-                            : 'Create new subuser'}
+                            ? `${canEditUser ? t('modify-permissions-for') : t('view-permissions-for')} ${subuser.email}`
+                            : t('create-new-subuser')}
                     </h2>
                     <div>
                         <Button type={'submit'} css={tw`w-full sm:w-auto`}>
-                            {subuser ? 'Save' : 'Invite User'}
+                            {subuser ? t('save') : t('invite-user')}
                         </Button>
                     </div>
                 </div>
@@ -119,8 +122,7 @@ const EditSubuserModal = ({ subuser }: Props) => {
                 {!isRootAdmin && loggedInPermissions[0] !== '*' && (
                     <div css={tw`mt-4 pl-4 py-2 border-l-4 border-cyan-400`}>
                         <p css={tw`text-sm text-neutral-300`}>
-                            Only permissions which your account is currently assigned may be selected when creating or
-                            modifying other users.
+                            {t('only-permissions-you-assigned')}
                         </p>
                     </div>
                 )}
@@ -128,11 +130,37 @@ const EditSubuserModal = ({ subuser }: Props) => {
                     <div css={tw`mt-6`}>
                         <Field
                             name={'email'}
-                            label={'User Email'}
-                            description={
-                                'Enter the email address of the user you wish to invite as a subuser for this server.'
-                            }
+                            label={t('user-email')}
+                            description={t('user-email-description')}
                         />
+                    </div>
+                )}
+                {canEditUser && (
+                    <div css={tw`mt-4 flex items-center`}> 
+                        <FormikField name="permissions">
+                            {({ form }: any) => {
+                                const value: string[] = form.values.permissions || [];
+                                const allSelected = editablePermissions.length > 0 && editablePermissions.every((p) => value.includes(p));
+
+                                return (
+                                    <label css={tw`flex items-center`}>
+                                        <Input
+                                            type={'checkbox'}
+                                            checked={allSelected}
+                                            disabled={editablePermissions.length === 0}
+                                            onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                                                if (e.currentTarget.checked) {
+                                                    form.setFieldValue('permissions', Array.from(new Set([...value, ...editablePermissions])));
+                                                } else {
+                                                    form.setFieldValue('permissions', value.filter((p) => !editablePermissions.includes(p)));
+                                                }
+                                            }}
+                                        />
+                                        <span css={tw`ml-2 text-sm`}>{t('select-all-permissions')}</span>
+                                    </label>
+                                );
+                            }}
+                        </FormikField>
                     </div>
                 )}
                 <div css={tw`my-6`}>
@@ -160,7 +188,7 @@ const EditSubuserModal = ({ subuser }: Props) => {
                 <Can action={subuser ? 'user.update' : 'user.create'}>
                     <div css={tw`pb-6 flex justify-end`}>
                         <Button type={'submit'} css={tw`w-full sm:w-auto`}>
-                            {subuser ? 'Save' : 'Invite User'}
+                            {subuser ? t('save') : t('invite-user')}
                         </Button>
                     </div>
                 </Can>

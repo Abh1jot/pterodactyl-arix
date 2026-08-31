@@ -23,12 +23,20 @@ class ErrorBoundary extends React.Component<{}, State> {
 
     render() {
         return this.state.hasError ? (
-            <div css={tw`flex items-center justify-center w-full my-4`}>
-                <div css={tw`flex items-center bg-neutral-900 rounded p-3 text-red-500`}>
-                    <Icon icon={faExclamationTriangle} css={tw`h-4 w-auto mr-2`} />
-                    <p css={tw`text-sm text-neutral-100`}>
-                        An error was encountered by the application while rendering this view. Try refreshing the page.
-                    </p>
+            <div css={tw`flex items-center justify-center w-full my-10`}>
+                <div className='bg-red-800/20 border border-red-700/40 text-red-100 rounded-component p-3'>
+                    <div className={`flex items-center mb-1`}>
+                        <Icon icon={faExclamationTriangle} className={`h-5 w-auto mr-2 text-red-500`} />
+                        <p className='text-lg font-medium text-red-50'>An error occurred</p>
+                    </div>
+                    <div css={tw`text-sm`}>
+                        Sorry, something went wrong while trying to load this component. Please try:
+                        <ul css={tw`list-disc list-inside`}>
+                            <li>Refreshing the page</li>
+                            <li>Clearing your browser cache</li>
+                            <li>Contacting support if the issue persists</li>
+                        </ul>
+                    </div>
                 </div>
             </div>
         ) : (

@@ -1,6 +1,8 @@
 import React, { useContext, useEffect, useState } from 'react';
 import { Schedule } from '@/api/server/schedules/getServerSchedules';
 import Field from '@/components/elements/Field';
+import Label from '@/components/elements/Label';
+import Select from '@/components/elements/Select';
 import { Form, Formik, FormikHelpers } from 'formik';
 import FormikSwitch from '@/components/elements/FormikSwitch';
 import createOrUpdateSchedule from '@/api/server/schedules/createOrUpdateSchedule';
@@ -14,6 +16,9 @@ import ModalContext from '@/context/ModalContext';
 import asModal from '@/hoc/asModal';
 import Switch from '@/components/elements/Switch';
 import ScheduleCheatsheetCards from '@/components/server/schedules/ScheduleCheatsheetCards';
+import { useTranslation } from 'react-i18next';
+import cronstrue from "cronstrue";
+
 
 interface Props {
     schedule?: Schedule;
@@ -31,9 +36,11 @@ interface Values {
 }
 
 const EditScheduleModal = ({ schedule }: Props) => {
+    const { t } = useTranslation('arix/server/schedules');
     const { addError, clearFlashes } = useFlash();
     const { dismiss } = useContext(ModalContext);
 
+    const [mode, setMode] = useState<'easy' | 'advanced'>(schedule?.name ? 'advanced' : 'easy');
     const uuid = ServerContext.useStoreState((state) => state.server.data!.uuid);
     const appendSchedule = ServerContext.useStoreActions((actions) => actions.schedules.appendSchedule);
     const [showCheatsheet, setShowCheetsheet] = useState(false);
@@ -72,6 +79,16 @@ const EditScheduleModal = ({ schedule }: Props) => {
             });
     };
 
+    const CronRender = ({ minute, hour, dayOfMonth, month, dayOfWeek }: Values) => {
+        try { 
+            return cronstrue.toString(`${minute ?? '*'} ${hour ?? '*'} ${dayOfMonth ?? '*'} ${month ?? '*'} ${dayOfWeek ?? '*'}`);
+        } 
+        catch { 
+            return null;
+        }
+    }
+
+
     return (
         <Formik
             onSubmit={submit}
@@ -88,57 +105,166 @@ const EditScheduleModal = ({ schedule }: Props) => {
                 } as Values
             }
         >
-            {({ isSubmitting }) => (
+            {({ isSubmitting, values, setFieldValue }) => (
                 <Form>
-                    <h3 css={tw`text-2xl mb-6`}>{schedule ? 'Edit schedule' : 'Create new schedule'}</h3>
+                    <h3 css={tw`text-2xl mb-6`}>{schedule ? t('edit.title-1') : t('edit.title-2')}</h3>
                     <FlashMessageRender byKey={'schedule:edit'} css={tw`mb-6`} />
                     <Field
                         name={'name'}
-                        label={'Schedule name'}
-                        description={'A human readable identifier for this schedule.'}
+                        label={t('edit.name')}
+                        description={t('edit.name-description')}
                     />
-                    <div css={tw`grid grid-cols-2 sm:grid-cols-5 gap-4 mt-6`}>
-                        <Field name={'minute'} label={'Minute'} />
-                        <Field name={'hour'} label={'Hour'} />
-                        <Field name={'dayOfMonth'} label={'Day of month'} />
-                        <Field name={'month'} label={'Month'} />
-                        <Field name={'dayOfWeek'} label={'Day of week'} />
+                    <div className='w-full flex items-center justify-between mt-4'>
+                        <div>
+                            <p className='text-gray-100 font-semibold'>{t('edit.easy-mode')}</p>
+                            <p>{t('edit.easy-mode-description')}</p>
+                        </div>
+                        <div className='flex items-center gap-x-2'>
+                            <span className='text-sm text-secondary-300'>{t('edit.easy')}</span>
+                            <Switch
+                                name={'mode'}
+                                defaultChecked={mode === 'advanced'}
+                                onChange={() => setMode((m) => (m === 'easy' ? 'advanced' : 'easy'))}
+                            />
+                            <span className='text-sm text-secondary-300'>{t('edit.advanced')}</span>
+                        </div>
                     </div>
-                    <p css={tw`text-neutral-400 text-xs mt-2`}>
-                        The schedule system supports the use of Cronjob syntax when defining when tasks should begin
-                        running. Use the fields above to specify when these tasks should begin running.
-                    </p>
-                    <div css={tw`mt-6 bg-neutral-700 border border-neutral-800 shadow-inner p-4 rounded`}>
-                        <Switch
-                            name={'show_cheatsheet'}
-                            description={'Show the cron cheatsheet for some examples.'}
-                            label={'Show Cheatsheet'}
-                            defaultChecked={showCheatsheet}
-                            onChange={() => setShowCheetsheet((s) => !s)}
-                        />
-                        {showCheatsheet && (
-                            <div css={tw`block md:flex w-full`}>
-                                <ScheduleCheatsheetCards />
+                    {mode === 'easy' ? (
+                        <div className="mt-6 bg-neutral-700 border border-neutral-800 p-4 rounded">
+                            <div css={tw`grid grid-cols-1 sm:grid-cols-5 gap-x-4 gap-y-3`}>
+                                <div>
+                                    <Label>{t('minute')}</Label>
+                                    <Select
+                                        name={'minute'}
+                                        defaultValue={values.minute}
+                                        onChange={(e: any) => setFieldValue('minute', e.target.value)}
+                                    >
+                                        <option value="*">Every Minute</option>
+                                        <option value="*/5">Every 5 Minutes</option>
+                                        <option value="*/10">Every 10 Minutes</option>
+                                        <option value="*/15">Every 15 Minutes</option>
+                                        <option value="*/30">Every 30 Minutes</option>
+                                        <option value="0">Once</option>
+                                    </Select>
+                                </div>
+                                <div>
+                                    <Label>{t('hour')}</Label>
+                                    <Select
+                                        name={'hour'}
+                                        onChange={(e: any) => setFieldValue('hour', e.target.value)}
+                                    >
+                                        <option value="*">Every Hour</option>
+                                        <option value="0">Every Day at Midnight</option>
+                                        <option value="6">Every Day at 6:00 AM</option>
+                                        <option value="12">Every Day at Noon</option>
+                                        <option value="18">Every Day at 6:00 PM</option>
+                                        <option value="0">Once</option>
+                                    </Select>
+                                </div>
+                                <div>
+                                    <Label>{t('day-of-month')}</Label>
+                                    <Select
+                                        name={'dayOfMonth'}
+                                        onChange={(e: any) => setFieldValue('dayOfMonth', e.target.value)}
+                                    >
+                                        <option value="*">Every Day</option>
+                                        <option value="1">1st of the Month</option>
+                                        <option value="15">15th of the Month</option>
+                                        <option value="28">28th of the Month</option>
+                                    </Select>
+                                </div>
+                                <div>
+                                    <Label>{t('month')}</Label>
+                                    <Select
+                                        name={'month'}
+                                        onChange={(e: any) => setFieldValue('month', e.target.value)}
+                                    >
+                                        <option value="*">Every Month</option>
+                                        <option value="1">January</option>
+                                        <option value="4">April</option>
+                                        <option value="7">July</option>
+                                        <option value="10">October</option>
+                                    </Select>
+                                </div>
+                                <div>
+                                    <Label>{t('day-of-week')}</Label>
+                                    <Select
+                                        name={'dayOfWeek'}
+                                        onChange={(e: any) => setFieldValue('dayOfWeek', e.target.value)}
+                                    >
+                                        <option value="*">Every Day of the Week</option>
+                                        <option value="0">Sunday</option>
+                                        <option value="1">Monday</option>
+                                        <option value="2">Tuesday</option>
+                                        <option value="3">Wednesday</option>
+                                        <option value="4">Thursday</option>
+                                        <option value="5">Friday</option>
+                                        <option value="6">Saturday</option>
+                                        <option value="5-6">Weekend (Saturday & Sunday)</option>
+                                        <option value="1-5">Weekdays (Monday to Friday)</option>
+                                    </Select>
+                                </div>
                             </div>
-                        )}
-                    </div>
-                    <div css={tw`mt-6 bg-neutral-700 border border-neutral-800 shadow-inner p-4 rounded`}>
+                            <div className="mt-4">
+                                Preview:&nbsp;
+                                <span className='font-semibold'>
+                                    {CronRender({ minute: values.minute, hour: values.hour, dayOfMonth: values.dayOfMonth, month: values.month, dayOfWeek: values.dayOfWeek, name: '', enabled: false, onlyWhenOnline: false })}
+                                </span>
+                            </div>
+                        </div>
+                    ) : (
+                        <div>
+                            <div className="mt-6 bg-neutral-700 border border-neutral-800 p-4 rounded">
+                                <div css={tw`grid grid-cols-2 sm:grid-cols-5 gap-4`}>
+                                    <Field onChange={(e: any) => setFieldValue('minute', e.target.value)} name={'minute'} label={t('minute')} />
+                                    <Field onChange={(e: any) => setFieldValue('hour', e.target.value)} name={'hour'} label={t('hour')} />
+                                    <Field onChange={(e: any) => setFieldValue('dayOfMonth', e.target.value)} name={'dayOfMonth'} label={t('day-of-month')} />
+                                    <Field onChange={(e: any) => setFieldValue('month', e.target.value)} name={'month'} label={t('month')} />
+                                    <Field onChange={(e: any) => setFieldValue('dayOfWeek', e.target.value)} name={'dayOfWeek'} label={t('day-of-week')} />
+                                </div>
+                                <p css={tw`text-neutral-400 text-xs mt-2`}>
+                                    {t('edit.description')}
+                                </p>
+                                <div css={tw`mt-4`}>
+                                    Preview:&nbsp;
+                                    <span className='font-semibold'>
+                                        {(() => { try { return cronstrue.toString(`${values.minute ?? '*'} ${values.hour ?? '*'} ${values.dayOfMonth ?? '*'} ${values.month ?? '*'} ${values.dayOfWeek ?? '*'}`); } catch { return null; } })()}
+                                    </span>
+                                </div>
+                            </div>
+                            <div css={tw`mt-6 bg-neutral-700 border border-neutral-800 p-4 rounded`}>
+                                <Switch
+                                    name={'show_cheatsheet'}
+                                    description={t('edit.cheatsheet-description')}
+                                    label={t('edit.cheatsheet')}
+                                    defaultChecked={showCheatsheet}
+                                    onChange={() => setShowCheetsheet((s) => !s)}
+                                />
+                                {showCheatsheet && (
+                                    <div css={tw`block md:flex w-full`}>
+                                        <ScheduleCheatsheetCards />
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    )}
+                    <div css={tw`mt-6 bg-neutral-700 border border-neutral-800 p-4 rounded`}>
                         <FormikSwitch
                             name={'onlyWhenOnline'}
-                            description={'Only execute this schedule when the server is in a running state.'}
-                            label={'Only When Server Is Online'}
+                            description={t('edit.online-when-online-description')}
+                            label={t('edit.online-when-online')}
                         />
                     </div>
                     <div css={tw`mt-6 bg-neutral-700 border border-neutral-800 shadow-inner p-4 rounded`}>
                         <FormikSwitch
                             name={'enabled'}
-                            description={'This schedule will be executed automatically if enabled.'}
-                            label={'Schedule Enabled'}
+                            description={t('edit.enabled-description')}
+                            label={t('edit.enabled')}
                         />
                     </div>
                     <div css={tw`mt-6 text-right`}>
                         <Button className={'w-full sm:w-auto'} type={'submit'} disabled={isSubmitting}>
-                            {schedule ? 'Save changes' : 'Create schedule'}
+                            {schedule ? t('edit.save-changes') : t('create-schedule')}
                         </Button>
                     </div>
                 </Form>

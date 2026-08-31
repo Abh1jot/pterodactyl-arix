@@ -1,11 +1,11 @@
 .button {
     @apply px-4 py-2 inline-flex items-center justify-center;
-    @apply rounded text-base font-semibold transition-all duration-100;
-    @apply focus:ring-[3px] focus:ring-offset-2 focus:ring-offset-gray-700 focus:ring-opacity-50;
+    @apply rounded-component text-base font-medium transition-all duration-100;
+    @apply focus:ring-[1px] focus:ring-offset-2 focus:ring-offset-gray-700;
 
     /* Sizing Controls */
     &.small {
-        @apply px-4 py-0 h-8 font-normal text-sm focus:ring-2;
+        @apply px-3 py-0 h-8 font-normal text-sm focus:ring-2;
     }
 
     &.large {
@@ -34,40 +34,54 @@
 }
 
 .primary {
-    @apply bg-blue-600 text-blue-50;
-    @apply hover:bg-blue-500 active:bg-blue-500 focus:ring-blue-400 focus:ring-opacity-75;
+    @apply bg-arix text-white/70;
+    @apply hover:text-white active:text-white hover:opacity-90 active:opacity-90 focus:ring-arix;
 
     &.secondary {
-        @apply hover:bg-blue-600 active:bg-blue-600;
+        @apply hover:bg-arix active:opacity-90 active:text-white;
     }
 
     &:disabled {
-        @apply bg-blue-500/75 text-blue-200/75;
+        @apply opacity-50;
     }
 }
 
 .text {
-    @apply bg-gray-500 text-gray-50;
-    @apply hover:bg-gray-400 active:bg-gray-400 focus:ring-gray-300 focus:ring-opacity-50;
+    @apply bg-secondary-200 text-secondary-50 border-secondary-100 border-[1px];
+    @apply hover:text-secondary-50 active:text-secondary-50 hover:bg-secondary-100 active:bg-secondary-100 focus:ring-secondary-100;
 
     &.secondary {
-        @apply hover:bg-gray-500 active:bg-gray-500;
+        @apply hover:bg-secondary-200 active:bg-secondary-100;
     }
 
     &:disabled {
-        @apply bg-gray-500/75 text-gray-200/75;
+        @apply opacity-50;
     }
 }
 
 .danger {
-    @apply bg-red-600 text-gray-50;
-    @apply hover:bg-red-500 active:bg-red-500 focus:ring-red-400 focus:ring-opacity-75;
+    @apply bg-danger-200 text-danger-50 border-danger-100 border-[1px];
+    @apply hover:text-danger-50 active:text-danger-50 hover:bg-danger-100 active:bg-danger-100 focus:ring-danger-100;
 
     &.secondary {
-        @apply hover:bg-red-600 active:bg-red-600;
+        @apply hover:bg-danger-200 active:bg-danger-100;
     }
 
     &:disabled {
-        @apply bg-red-600/75 text-red-50/75;
+        @apply opacity-50;
+    }
+}
+
+
+.success {
+    @apply bg-success-200 text-success-50 border-success-100 border-[1px];
+    @apply hover:text-success-50 active:text-success-50 hover:bg-success-100 active:bg-success-100 focus:ring-success-100;
+
+    &.secondary {
+        @apply hover:bg-success-200 active:bg-success-100;
+    }
+
+    &:disabled {
+        @apply opacity-50;
     }
 }

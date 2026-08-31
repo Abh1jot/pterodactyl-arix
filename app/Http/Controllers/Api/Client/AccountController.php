@@ -10,7 +10,9 @@ use Pterodactyl\Facades\Activity;
 use Pterodactyl\Services\Users\UserUpdateService;
 use Pterodactyl\Transformers\Api\Client\AccountTransformer;
 use Pterodactyl\Http\Requests\Api\Client\Account\UpdateEmailRequest;
+use Pterodactyl\Http\Requests\Api\Client\Account\UpdateProfileRequest;
 use Pterodactyl\Http\Requests\Api\Client\Account\UpdatePasswordRequest;
+use Pterodactyl\Http\Requests\Api\Client\Account\UpdateLanguageRequest;
 
 class AccountController extends ClientApiController
 {
@@ -47,6 +49,18 @@ class AccountController extends ClientApiController
     }
 
     /**
+     * Update the authenticated user's profile information.
+     */
+    public function updateProfileInformation(UpdateProfileRequest $request): JsonResponse
+    {
+        $this->updateService->handle($request->user(), $request->validated());
+
+        Activity::event('user:account.profile-updated')->log();
+
+        return new JsonResponse([], Response::HTTP_NO_CONTENT);
+    }
+
+    /**
      * Update the authenticated user's password. All existing sessions will be logged
      * out immediately.
      *
@@ -54,9 +68,7 @@ class AccountController extends ClientApiController
      */
     public function updatePassword(UpdatePasswordRequest $request): JsonResponse
     {
-        $user = Activity::event('user:account.password-changed')->transaction(function () use ($request) {
-            return $this->updateService->handle($request->user(), $request->validated());
-        });
+        $user = $this->updateService->handle($request->user(), $request->validated());
 
         $guard = $this->manager->guard();
         // If you do not update the user in the session you'll end up working with a
@@ -69,6 +81,27 @@ class AccountController extends ClientApiController
         if (method_exists($guard, 'logoutOtherDevices')) { // @phpstan-ignore function.alreadyNarrowedType
             $guard->logoutOtherDevices($request->input('password'));
         }
+
+        Activity::event('user:account.password-changed')->log();
+
+        return new JsonResponse([], Response::HTTP_NO_CONTENT);
+    }
+
+    /**
+     * Update the authenticated user's language preference.
+     *
+     * @throws \Throwable
+     */
+    public function updateLanguage(UpdateLanguageRequest $request): JsonResponse
+    {
+        $data = $request->validated();
+        $data['language_set'] = true;
+
+        $this->updateService->handle($request->user(), $data);
+
+        Activity::event('user:account.language-changed')
+            ->property('language', $request->input('language'))
+            ->log();
 
         return new JsonResponse([], Response::HTTP_NO_CONTENT);
     }

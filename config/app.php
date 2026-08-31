@@ -10,7 +10,17 @@ return [
     | change this value if you are not maintaining your own internal versions.
     */
 
-    'version' => 'canary',
+    'version' => '1.12.2',
+    
+    /*
+    |--------------------------------------------------------------------------
+    | Arix Theme Version
+    |--------------------------------------------------------------------------
+    | This value is set when creating an Arix Theme release. You should not
+    | change this value if you are not maintaining your own internal versions.
+    */
+
+    'arix' => '2.0.7',
 
     /*
     |--------------------------------------------------------------------------

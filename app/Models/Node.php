@@ -87,8 +87,9 @@ class Node extends Model implements Identifiable
      * Fields that are mass assignable.
      */
     protected $fillable = [
-        'public', 'name', 'location_id',
+        'public', 'name', 'alert', 'node_icon', 'daemon_text', 'container_text', 'location_id',
         'description', 'fqdn', 'scheme', 'behind_proxy',
+        'fqdn', 'scheme', 'behind_proxy',
         'memory', 'memory_overallocate', 'disk',
         'disk_overallocate', 'upload_size', 'daemonBase',
         'daemonSFTP', 'daemonListen',
@@ -97,6 +98,10 @@ class Node extends Model implements Identifiable
 
     public static array $validationRules = [
         'name' => 'required|regex:/^([\w .-]{1,100})$/',
+        'alert' => 'nullable|string|max:200',
+        'node_icon' => 'nullable|string|max:191',
+        'daemon_text' => 'required|string|max:100',
+        'container_text' => 'required|string|max:100',
         'description' => 'string|nullable',
         'location_id' => 'required|exists:locations,id',
         'public' => 'boolean',
@@ -118,6 +123,8 @@ class Node extends Model implements Identifiable
      * Default values for specific columns that are generally not changed on base installs.
      */
     protected $attributes = [
+        'alert' => null,
+        'node_icon' => null,
         'public' => true,
         'behind_proxy' => false,
         'memory_overallocate' => 0,

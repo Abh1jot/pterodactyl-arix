@@ -55,7 +55,7 @@ class Egg extends Model implements Identifiable
     /** @use HasFactory<\Database\Factories\EggFactory> */
     use HasFactory;
     use HasRealtimeIdentifier;
-
+    
     /**
      * The resource name for this model when it is transformed into an
      * API representation using fractal.
@@ -89,6 +89,7 @@ class Egg extends Model implements Identifiable
      */
     protected $fillable = [
         'name',
+        'image',
         'description',
         'features',
         'docker_images',
@@ -125,6 +126,7 @@ class Egg extends Model implements Identifiable
         'nest_id' => 'required|bail|numeric|exists:nests,id',
         'uuid' => 'required|string|size:36',
         'name' => 'required|string|max:191',
+        'image' => 'nullable|url',
         'description' => 'string|nullable',
         'features' => 'array|nullable',
         'author' => 'required|string|email',
@@ -143,6 +145,7 @@ class Egg extends Model implements Identifiable
     ];
 
     protected $attributes = [
+        'image' => null,
         'features' => null,
         'file_denylist' => null,
         'config_stop' => null,
@@ -264,6 +267,7 @@ class Egg extends Model implements Identifiable
 
         return $this->configFrom->file_denylist;
     }
+
 
     /**
      * Gets nest associated with an egg.

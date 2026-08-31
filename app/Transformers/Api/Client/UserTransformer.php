@@ -24,6 +24,8 @@ class UserTransformer extends BaseClientTransformer
         return [
             'uuid' => $model->uuid,
             'identifier' => $model->identifier,
+            'first_name' => $model->name_first,
+            'last_name' => $model->name_last,
             'username' => $model->username,
             'email' => $model->email,
             'image' => 'https://gravatar.com/avatar/' . md5(Str::lower($model->email)),

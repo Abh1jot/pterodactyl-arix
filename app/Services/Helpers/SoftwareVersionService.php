@@ -33,6 +33,23 @@ class SoftwareVersionService
     }
 
     /**
+     * Get the latest version of Arix Theme.
+     */
+    public function getArix(): string
+    {
+        try {
+            $response = $this->client->request('GET', 'https://arix.gg/internal/api/version');
+            if ($response->getStatusCode() === 200) {
+                $data = json_decode($response->getBody(), true);
+                return $data['version'] ?? 'error';
+            }
+        } catch (\Exception) {
+            return 'error';
+        }
+        return 'error';
+    }
+
+    /**
      * Get the latest version of the daemon from the CDN servers.
      */
     public function getDaemon(): string
@@ -68,6 +85,17 @@ class SoftwareVersionService
         return version_compare(config('app.version'), $this->getPanel()) >= 0;
     }
 
+    /**
+     * Determine if the current version of the panel is the latest.
+     */
+    public function isLatestArix(): bool
+    {
+        if (config('app.arix') === 'canary') {
+            return true;
+        }
+
+        return version_compare(config('app.arix'), $this->getArix()) >= 0;
+    }
     /**
      * Determine if a passed daemon version string is the latest.
      */

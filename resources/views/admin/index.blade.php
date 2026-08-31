@@ -34,6 +34,26 @@
             </div>
         </div>
     </div>
+    <div class="col-xs-12">
+        <div class="box
+            @if($version->isLatestArix())
+                box-success
+            @else
+                box-danger
+            @endif
+        ">
+            <div class="box-header with-border">
+                <h3 class="box-title">Theme Information</h3>
+            </div>
+            <div class="box-body">
+                @if ($version->isLatestArix())
+                    You are running Arix Theme version <code>{{ config('app.arix') }}</code>. Your theme is up-to-date!
+                @else
+                    Your theme is <strong>not up-to-date!</strong> The latest version is <a href="https://builtbybit.com/resources/arix-theme-latest-pterodactyl.36705/updates" target="_blank"><code>{{ $version->getArix() }}</code></a> and you are currently running version <code>{{ config('app.arix') }}</code>.
+                @endif
+            </div>
+        </div>
+    </div>
 </div>
 <div class="row">
     <div class="col-xs-6 col-sm-3 text-center">
@@ -44,7 +64,7 @@
     </div>
     <div class="clearfix visible-xs-block">&nbsp;</div>
     <div class="col-xs-6 col-sm-3 text-center">
-        <a href="https://github.com/pterodactyl/panel"><button class="btn btn-primary" style="width:100%;"><i class="fa fa-fw fa-support"></i> GitHub</button></a>
+        <a href="https://github.com/pterodactyl/panel"><button class="btn btn-primary" style="width:100%;"><i class="fa fa-fw fa-support"></i> Github</button></a>
     </div>
     <div class="col-xs-6 col-sm-3 text-center">
         <a href="{{ $version->getDonations() }}"><button class="btn btn-success" style="width:100%;"><i class="fa fa-fw fa-money"></i> Support the Project</button></a>

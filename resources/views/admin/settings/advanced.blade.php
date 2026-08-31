@@ -20,11 +20,11 @@
             <form action="" method="POST">
                 <div class="box">
                     <div class="box-header with-border">
-                        <h3 class="box-title">reCAPTCHA</h3>
+                        <h3 class="box-title">Captcha Method</h3>
                     </div>
                     <div class="box-body">
                         <div class="row">
-                            <div class="form-group col-md-4">
+                            <div class="form-group col-md-6">
                                 <label class="control-label">Status</label>
                                 <div>
                                     <select class="form-control" name="recaptcha:enabled">
@@ -34,13 +34,32 @@
                                     <p class="text-muted small">If enabled, login forms and password reset forms will do a silent captcha check and display a visible captcha if needed.</p>
                                 </div>
                             </div>
-                            <div class="form-group col-md-4">
+                            <div class="form-group col-md-6">
+                                <label class="control-label">Captcha Method</label>
+                                <div>
+                                    <select class="form-control" name="recaptcha:method">
+                                        <option value="recaptcha" @if(old('recaptcha:method', config('recaptcha.method')) == 'recaptcha') selected @endif>Google reCAPTCHA</option>
+                                        <option value="turnstile" @if(old('recaptcha:method', config('recaptcha.method')) == 'turnstile') selected @endif>Cloudflare Turnstile</option>
+                                    </select>
+                                    <p class="text-muted small">Select the captcha method to use for user registration and other forms within the Panel.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="box" id="recaptcha">
+                    <div class="box-header with-border">
+                        <h3 class="box-title">reCAPTCHA</h3>
+                    </div>
+                    <div class="box-body">
+                        <div class="row">
+                            <div class="form-group col-md-6">
                                 <label class="control-label">Site Key</label>
                                 <div>
                                     <input type="text" required class="form-control" name="recaptcha:website_key" value="{{ old('recaptcha:website_key', config('recaptcha.website_key')) }}">
                                 </div>
                             </div>
-                            <div class="form-group col-md-4">
+                            <div class="form-group col-md-6">
                                 <label class="control-label">Secret Key</label>
                                 <div>
                                     <input type="text" required class="form-control" name="recaptcha:secret_key" value="{{ old('recaptcha:secret_key', config('recaptcha.secret_key')) }}">
@@ -57,6 +76,28 @@
                                 </div>
                             </div>
                         @endif
+                    </div>
+                </div>
+                <div class="box" id="turnstile">
+                    <div class="box-header with-border">
+                        <h3 class="box-title">Cloudflare Turnstile</h3>
+                    </div>
+                    <div class="box-body">
+                        <div class="row">
+                            <div class="form-group col-md-6">
+                                <label class="control-label">Site Key</label>
+                                <div>
+                                    <input type="text" class="form-control" name="turnstile:site_key" value="{{ old('turnstile:site_key', config('turnstile.site_key')) }}">
+                                </div>
+                            </div>
+                            <div class="form-group col-md-6">
+                                <label class="control-label">Secret Key</label>
+                                <div>
+                                    <input type="text" class="form-control" name="turnstile:site_secret" value="{{ old('turnstile:site_secret', config('turnstile.site_secret')) }}">
+                                    <p class="text-muted small">Used for communication between your site and Cloudflare. Be sure to keep it a secret.</p>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
                 <div class="box">
@@ -124,4 +165,24 @@
             </form>
         </div>
     </div>
+
+    <script>
+        (function () {
+            function toggleCaptchaBoxes() {
+                var select = document.querySelector('select[name="recaptcha:method"]');
+                if (!select) return;
+                var value = select.value;
+                var recaptchaBox = document.getElementById('recaptcha');
+                var turnstileBox = document.getElementById('turnstile');
+                if (recaptchaBox) recaptchaBox.style.display = (value === 'recaptcha') ? '' : 'none';
+                if (turnstileBox) turnstileBox.style.display = (value === 'turnstile') ? '' : 'none';
+            }
+
+            document.addEventListener('DOMContentLoaded', function () {
+                toggleCaptchaBoxes();
+                var select = document.querySelector('select[name="recaptcha:method"]');
+                if (select) select.addEventListener('change', toggleCaptchaBoxes);
+            });
+        })();
+    </script>
 @endsection

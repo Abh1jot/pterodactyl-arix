@@ -6,6 +6,8 @@ return [
      */
     'enabled' => env('RECAPTCHA_ENABLED', true),
 
+    'method' => env('RECAPTCHA_METHOD', 'recaptcha'),
+
     /*
      * API endpoint for recaptcha checks. You should not edit this.
      */

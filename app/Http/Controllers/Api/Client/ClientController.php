@@ -3,12 +3,15 @@
 namespace Pterodactyl\Http\Controllers\Api\Client;
 
 use Pterodactyl\Models\Server;
+use Pterodactyl\Models\ServerOrder;
 use Pterodactyl\Models\Permission;
 use Spatie\QueryBuilder\QueryBuilder;
 use Spatie\QueryBuilder\AllowedFilter;
 use Pterodactyl\Models\Filters\MultiFieldServerFilter;
 use Pterodactyl\Transformers\Api\Client\ServerTransformer;
+use Pterodactyl\Transformers\Api\Client\ServerOrderTransformer;
 use Pterodactyl\Http\Requests\Api\Client\GetServersRequest;
+use Pterodactyl\Http\Requests\Api\Client\UpdateServerOrderRequest;
 
 class ClientController extends ClientApiController
 {
@@ -77,5 +80,42 @@ class ClientController extends ClientApiController
                 'permissions' => Permission::permissions(),
             ],
         ];
+    }
+
+    /**
+     * Return all server orders for the authenticated user.
+     */
+    public function getServerOrders(GetServersRequest $request): array
+    {
+        $user = $request->user();
+        $transformer = $this->getTransformer(ServerOrderTransformer::class);
+
+        $orders = ServerOrder::where('user_id', $user->id)
+            ->with($this->getIncludesForTransformer($transformer))
+            ->get();
+
+        return $this->fractal->transformWith($transformer)->collection($orders)->toArray();
+    }
+
+    /**
+     * Update a specific server order for the authenticated user.
+     */
+    public function updateServerOrder(UpdateServerOrderRequest $request): array
+    {
+        $user = $request->user();
+
+        $serverOrder = ServerOrder::firstOrCreate(
+            ['user_id' => $user->id],
+            ['server_ordered' => []]
+        );
+
+        if ($request->has('server_ordered')) {
+            $serverOrder->server_ordered = $request->input('server_ordered', []);
+            $serverOrder->save();
+        }
+
+        $transformer = $this->getTransformer(ServerOrderTransformer::class);
+
+        return $this->fractal->transformWith($transformer)->item($serverOrder)->toArray();
     }
 }

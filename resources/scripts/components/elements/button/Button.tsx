@@ -17,6 +17,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
                         [styles.small]: size === Options.Size.Small,
                         [styles.large]: size === Options.Size.Large,
                     },
+                    'compact:px-3 compact:py-1',
                     className
                 )}
                 {...rest}
@@ -37,12 +38,18 @@ const DangerButton = forwardRef<HTMLButtonElement, ButtonProps>(({ className, ..
     <Button ref={ref} className={classNames(styles.danger, className)} {...props} />
 ));
 
+const SuccessButton = forwardRef<HTMLButtonElement, ButtonProps>(({ className, ...props }, ref) => (
+    // @ts-expect-error not sure how to get this correct
+    <Button ref={ref} className={classNames(styles.success, className)} {...props} />
+));
+
 const _Button = Object.assign(Button, {
     Sizes: Options.Size,
     Shapes: Options.Shape,
     Variants: Options.Variant,
     Text: TextButton,
     Danger: DangerButton,
+    Success: SuccessButton,
 });
 
 export default _Button;

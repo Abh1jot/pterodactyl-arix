@@ -44,6 +44,34 @@
                         </div>
                     </div>
                     <div class="form-group col-xs-12">
+                        <label for="alert" class="control-label">Node alert <b style="background-color:#17078D;font-size:1rem;padding:2px 7px;border-radius:100px;font-weight:600;">ARIX</b></label>
+                        <div>
+                            <textarea type="text" autocomplete="off" name="alert" class="form-control" width="100%" rows="5">{{ old('alert', $node->alert) }}</textarea>
+                            <p class="text-muted"><small>Character limits: min 1, max 200 characters, leave empty to remove alert. For styling use BBCode format.</small></p>
+                        </div>
+                    </div>
+                    <div class="form-group col-xs-12">
+                        <label for="daemon_text" class="control-label">Daemon text <b style="background-color:#17078D;font-size:1rem;padding:2px 7px;border-radius:100px;font-weight:600;">ARIX</b></label>
+                        <div>
+                            <input type="text" autocomplete="off" name="daemon_text" class="form-control" value="{{ old('daemon_text', $node->daemon_text) }}" />
+                            <p class="text-muted"><small>Change the "[Pterodactyl Daemon]:" text.</small></p>
+                        </div>
+                    </div>
+                    <div class="form-group col-xs-12">
+                        <label for="container_text" class="control-label">Container text <b style="background-color:#17078D;font-size:1rem;padding:2px 7px;border-radius:100px;font-weight:600;">ARIX</b></label>
+                        <div>
+                            <input type="text" autocomplete="off" name="container_text" class="form-control" value="{{ old('container_text', $node->container_text) }}" />
+                            <p class="text-muted"><small>Change the "container@pterodactyl~" text.</small></p>
+                        </div>
+                    </div>
+                    <div class="form-group col-xs-12">
+                        <label for="node_icon" class="control-label">Node Icon <b style="background-color:#17078D;font-size:1rem;padding:2px 7px;border-radius:100px;font-weight:600;">ARIX</b></label>
+                        <div>
+                            <input type="text" autocomplete="off" name="node_icon" class="form-control" value="{{ old('node_icon', $node->node_icon) }}" />
+                            <p class="text-muted"><small>Change the icon representing the node.</small></p>
+                        </div>
+                    </div>
+                    <div class="form-group col-xs-12">
                         <label for="description" class="control-label">Description</label>
                         <div>
                             <textarea name="description" id="description" rows="4" class="form-control">{{ $node->description }}</textarea>

@@ -34,6 +34,70 @@
             <script src="https://oss.maxcdn.com/respond/1.4.2/respond.min.js"></script>
             <![endif]-->
         @show
+
+        <style>
+            .arix{
+                position: relative;
+                font-weight: 500;
+                color: #ffffff;
+                overflow: hidden;
+                z-index: 2;
+            }
+            .arix a{
+                background-color: transparent !important;
+            }
+            .arix::after {
+                opacity: 1;
+                content: '';
+                position: absolute;
+                inset: 0;
+                z-index: -1;
+                background: #EEAECA;
+                filter: blur(20px);
+                background: linear-gradient(225deg,rgba(238, 174, 202, 1) 0%, rgba(125, 107, 242, 1) 25%, rgba(74, 53, 207, 1) 50%, rgba(53, 138, 207, 1) 75%, rgba(53, 207, 125, 1) 100%);
+                animation: arixAnimationNav 10s infinite linear;
+                transition: 0.3s;
+            }
+            .arix:hover::after{
+                opacity: 0.7;
+            }
+            .arix span, .arix svg {
+                font-weight: 500;
+                color: #ffffff;
+            }
+            @keyframes arixAnimationNav {
+                0%, 100% {
+                    transform: scale(3) rotate(0deg) translateX(-25%) translateY(10px);
+                }
+                33% {
+                    transform: scale(3) rotate(10deg) translateX(10px);
+                }
+                66% {
+                    transform: scale(4) rotate(4deg) translateX(25%);
+                }
+            }
+
+            :root {
+                --primary: {{ $siteConfiguration['arix']['primary'] }};
+                --primary-border: color-mix(in srgb, var(--primary) 75%, white 25%);
+
+                --text: {{ $siteConfiguration['arix']['gray200'] }};
+                --text-secondary: {{ $siteConfiguration['arix']['gray300'] }};
+
+                --box: {{ $siteConfiguration['arix']['gray700'] }};
+                --box-header: {{ $siteConfiguration['arix']['gray700'] }};
+                
+                --active-border: {{ $siteConfiguration['arix']['gray500'] }};
+                --active: {{ $siteConfiguration['arix']['gray600'] }};
+
+                --input: {{ $siteConfiguration['arix']['gray600'] }};
+                --input-border: {{ $siteConfiguration['arix']['gray500'] }};
+
+                --sidebar: {{ $siteConfiguration['arix']['gray700'] }};
+
+                --background: {{ $siteConfiguration['arix']['gray800'] }};
+            }
+        </style>
     </head>
     <body class="hold-transition skin-blue fixed sidebar-mini">
         <div class="wrapper">
@@ -72,54 +136,59 @@
                         <li class="header">BASIC ADMINISTRATION</li>
                         <li class="{{ Route::currentRouteName() !== 'admin.index' ?: 'active' }}">
                             <a href="{{ route('admin.index') }}">
-                                <i class="fa fa-home"></i> <span>Overview</span>
+                                <i data-lucide="home"></i> <span>Overview</span>
                             </a>
                         </li>
                         <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.settings') ?: 'active' }}">
                             <a href="{{ route('admin.settings')}}">
-                                <i class="fa fa-wrench"></i> <span>Settings</span>
+                                <i data-lucide="settings"></i> <span>Settings</span>
+                            </a>
+                        </li>
+                        <li class="arix">
+                            <a href="{{ route('admin.arix')}}">
+                                <i data-lucide="wand-2"></i><span>Arix Theme</span>
                             </a>
                         </li>
                         <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.api') ?: 'active' }}">
                             <a href="{{ route('admin.api.index')}}">
-                                <i class="fa fa-gamepad"></i> <span>Application API</span>
+                                <i data-lucide="webhook"></i> <span>Application API</span>
                             </a>
                         </li>
                         <li class="header">MANAGEMENT</li>
                         <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.databases') ?: 'active' }}">
                             <a href="{{ route('admin.databases') }}">
-                                <i class="fa fa-database"></i> <span>Databases</span>
+                                <i data-lucide="database"></i> <span>Databases</span>
                             </a>
                         </li>
                         <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.locations') ?: 'active' }}">
                             <a href="{{ route('admin.locations') }}">
-                                <i class="fa fa-globe"></i> <span>Locations</span>
+                                <i data-lucide="globe-2"></i> <span>Locations</span>
                             </a>
                         </li>
                         <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.nodes') ?: 'active' }}">
                             <a href="{{ route('admin.nodes') }}">
-                                <i class="fa fa-sitemap"></i> <span>Nodes</span>
+                                <i data-lucide="server"></i> <span>Nodes</span>
                             </a>
                         </li>
                         <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.servers') ?: 'active' }}">
                             <a href="{{ route('admin.servers') }}">
-                                <i class="fa fa-server"></i> <span>Servers</span>
+                                <i data-lucide="terminal-square"></i> <span>Servers</span>
                             </a>
                         </li>
                         <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.users') ?: 'active' }}">
                             <a href="{{ route('admin.users') }}">
-                                <i class="fa fa-users"></i> <span>Users</span>
+                                <i data-lucide="users"></i> <span>Users</span>
                             </a>
                         </li>
                         <li class="header">SERVICE MANAGEMENT</li>
                         <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.mounts') ?: 'active' }}">
                             <a href="{{ route('admin.mounts') }}">
-                                <i class="fa fa-magic"></i> <span>Mounts</span>
+                                <i data-lucide="folder"></i> <span>Mounts</span>
                             </a>
                         </li>
                         <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.nests') ?: 'active' }}">
                             <a href="{{ route('admin.nests') }}">
-                                <i class="fa fa-th-large"></i> <span>Nests</span>
+                                <i data-lucide="layout-grid"></i> <span>Nests</span>
                             </a>
                         </li>
                     </ul>
@@ -175,6 +244,11 @@
             {!! Theme::js('vendor/select2/select2.full.min.js?t={cache-version}') !!}
             {!! Theme::js('js/admin/functions.js?t={cache-version}') !!}
             <script src="/js/autocomplete.js" type="application/javascript"></script>
+
+            <script src="https://unpkg.com/lucide@latest"></script>
+            <script>
+                lucide.createIcons();
+            </script>
 
             @if(Auth::user()->root_admin)
                 <script>

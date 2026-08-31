@@ -104,7 +104,7 @@ export default ({ server, className }: { server: Server; className?: string }) =
             <div css={tw`flex-1 ml-4 lg:block lg:col-span-2 hidden`}>
                 <div css={tw`flex justify-center`}>
                     <FontAwesomeIcon icon={faEthernet} css={tw`text-neutral-500`} />
-                    <p css={tw`text-sm text-neutral-400 ml-2`}>
+                    <p css={tw`text-sm text-neutral-400 ml-2 privacy:blur-sm hover:privacy:blur-none duration-300`}>
                         {server.allocations
                             .filter((alloc) => alloc.isDefault)
                             .map((allocation) => (

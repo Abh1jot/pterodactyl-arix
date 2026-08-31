@@ -81,7 +81,7 @@ require('codemirror/mode/yaml/yaml');
 
 const EditorContainer = styled.div`
     min-height: 16rem;
-    height: calc(100vh - 20rem);
+    height: 100%;
     ${tw`relative`};
 
     > div {
@@ -89,8 +89,13 @@ const EditorContainer = styled.div`
     }
 
     .CodeMirror {
+        background-color: var(--fallBackGray) !important;
         font-size: 12px;
         line-height: 1.375rem;
+    }
+
+    .CodeMirror .CodeMirror-gutters {
+        background-color: var(--fallBackGray) !important;
     }
 
     .CodeMirror-linenumber {
