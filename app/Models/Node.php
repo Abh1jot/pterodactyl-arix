@@ -152,7 +152,7 @@ class Node extends Model implements Identifiable
             'debug' => false,
             'uuid' => $this->uuid,
             'token_id' => $this->daemon_token_id,
-            'token' => Container::getInstance()->make(Encrypter::class)->decrypt($this->daemon_token),
+            'token' => $this->getDecryptedKey(),
             'api' => [
                 'host' => '0.0.0.0',
                 'port' => $this->daemonListen,
