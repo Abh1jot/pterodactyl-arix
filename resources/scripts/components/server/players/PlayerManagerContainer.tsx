@@ -5,14 +5,14 @@ import { HiOutlineUserGroup } from 'react-icons/hi';
 import {
     LuUsers, LuUserCheck, LuShield, LuBan, LuUserX, LuRefreshCw,
     LuCompass, LuPackage, LuZap, LuSearch, LuExternalLink, LuTerminal,
-    LuCheck, LuSliders, LuTrash2, LuEye, LuSparkles, LuGlobe
+    LuCheck, LuSliders, LuTrash2, LuEye, LuSparkles, LuGlobe, LuUserPlus,
+    LuShieldAlert, LuShieldCheck, LuCrown
 } from 'react-icons/lu';
 import { Button } from '@/components/elements/button/index';
 import Spinner from '@/components/elements/Spinner';
 import sendCommand from '@/api/server/sendCommand';
 import getFileContents from '@/api/server/files/getFileContents';
 import saveFileContents from '@/api/server/files/saveFileContents';
-import loadDirectory from '@/api/server/files/loadDirectory';
 import { Dialog } from '@/components/elements/dialog';
 import useFlash from '@/plugins/useFlash';
 import FlashMessageRender from '@/components/FlashMessageRender';
@@ -25,6 +25,7 @@ export interface PlayerData {
     isOnline: boolean;
     isOp: boolean;
     opLevel?: number;
+    bypassesPlayerLimit?: boolean;
     isWhitelisted: boolean;
     isBanned: boolean;
     banReason?: string;
@@ -53,16 +54,28 @@ export default () => {
     const [teleportModal, setTeleportModal] = useState(false);
     const [moderationModal, setModerationModal] = useState<'kick' | 'ban' | 'pardon' | 'gamemode' | 'xp' | null>(null);
     const [addPlayerModal, setAddPlayerModal] = useState(false);
+    const [opModal, setOpModal] = useState(false);
 
     // Form inputs for modals
     const [teleportTarget, setTeleportTarget] = useState({ type: 'coords', x: '0', y: '100', z: '0', targetPlayer: '' });
     const [banReason, setBanReason] = useState('Banned by server administrator.');
     const [selectedGamemode, setSelectedGamemode] = useState('survival');
     const [xpAmount, setXpAmount] = useState('30');
+    
+    // Add player form
     const [manualPlayerName, setManualPlayerName] = useState('');
     const [manualIsBedrock, setManualIsBedrock] = useState(false);
+    const [manualGrantOp, setManualGrantOp] = useState(false);
+    const [manualOpLevel, setManualOpLevel] = useState('4');
+    const [manualAddToWhitelist, setManualAddToWhitelist] = useState(true);
 
-    // Inventory viewer simulation
+    // Direct OP Modal form
+    const [opPlayerName, setOpPlayerName] = useState('');
+    const [opIsBedrock, setOpIsBedrock] = useState(false);
+    const [opLevel, setOpLevel] = useState('4');
+    const [opBypassLimit, setOpBypassLimit] = useState(false);
+
+    // Inventory viewer state
     const [inventoryData, setInventoryData] = useState<{
         armor: { helmet?: string; chestplate?: string; leggings?: string; boots?: string };
         offhand?: string;
@@ -91,19 +104,16 @@ export default () => {
         ]
     });
 
-    // Helper: Determine if name or uuid is Bedrock (Geyser prefix '.' or '*' or long Bedrock hex UUID)
+    // Helper: Determine if name or uuid is Bedrock
     const checkIsBedrock = (name: string, pUuid?: string): boolean => {
         if (name.startsWith('.') || name.startsWith('*') || name.startsWith('_')) return true;
-        if (pUuid && (pUuid.startsWith('00000000-0000-0000') || pUuid.replace(/-/g, '').length === 32 && pUuid.startsWith('00000000'))) return true;
+        if (pUuid && (pUuid.startsWith('00000000-0000-0000') || (pUuid.replace(/-/g, '').length === 32 && pUuid.startsWith('00000000')))) return true;
         return false;
     };
 
-    // Helper: Get avatar url (Bedrock defaults or Java skins)
+    // Helper: Avatar URLs
     const getAvatarUrl = (name: string, isBedrock: boolean): string => {
         const cleanName = name.replace(/^[.*_]/, '');
-        if (isBedrock) {
-            return `https://mc-heads.net/avatar/${cleanName}/128`;
-        }
         return `https://mc-heads.net/avatar/${cleanName}/128`;
     };
 
@@ -112,7 +122,108 @@ export default () => {
         return `https://mc-heads.net/body/${cleanName}/200`;
     };
 
-    // Load server player files: usercache.json, ops.json, whitelist.json, banned-players.json
+    // Direct Disk File Updaters (Works whether server is online or offline)
+    const updateOpsFile = async (name: string, shouldOp: boolean, level: number = 4, bypassLimit: boolean = false, pUuid?: string): Promise<boolean> => {
+        try {
+            let ops: any[] = [];
+            try {
+                const raw = await getFileContents(uuid, 'ops.json');
+                ops = JSON.parse(raw);
+                if (!Array.isArray(ops)) ops = [];
+            } catch {
+                ops = [];
+            }
+
+            if (shouldOp) {
+                const existing = ops.find(o => o.name?.toLowerCase() === name.toLowerCase());
+                if (existing) {
+                    existing.level = level;
+                    existing.bypassesPlayerLimit = bypassLimit;
+                } else {
+                    ops.push({
+                        uuid: pUuid || '00000000-0000-0000-0000-000000000000',
+                        name: name,
+                        level: level,
+                        bypassesPlayerLimit: bypassLimit
+                    });
+                }
+            } else {
+                ops = ops.filter(o => o.name?.toLowerCase() !== name.toLowerCase());
+            }
+
+            await saveFileContents(uuid, 'ops.json', JSON.stringify(ops, null, 2));
+            return true;
+        } catch (e) {
+            console.error('Failed to write ops.json:', e);
+            return false;
+        }
+    };
+
+    const updateWhitelistFile = async (name: string, shouldWhitelist: boolean, pUuid?: string): Promise<boolean> => {
+        try {
+            let wl: any[] = [];
+            try {
+                const raw = await getFileContents(uuid, 'whitelist.json');
+                wl = JSON.parse(raw);
+                if (!Array.isArray(wl)) wl = [];
+            } catch {
+                wl = [];
+            }
+
+            if (shouldWhitelist) {
+                if (!wl.some(w => w.name?.toLowerCase() === name.toLowerCase())) {
+                    wl.push({
+                        uuid: pUuid || '00000000-0000-0000-0000-000000000000',
+                        name: name
+                    });
+                }
+            } else {
+                wl = wl.filter(w => w.name?.toLowerCase() !== name.toLowerCase());
+            }
+
+            await saveFileContents(uuid, 'whitelist.json', JSON.stringify(wl, null, 2));
+            return true;
+        } catch (e) {
+            console.error('Failed to write whitelist.json:', e);
+            return false;
+        }
+    };
+
+    const updateBannedFile = async (name: string, shouldBan: boolean, reason: string = 'Banned by server administrator', pUuid?: string): Promise<boolean> => {
+        try {
+            let bp: any[] = [];
+            try {
+                const raw = await getFileContents(uuid, 'banned-players.json');
+                bp = JSON.parse(raw);
+                if (!Array.isArray(bp)) bp = [];
+            } catch {
+                bp = [];
+            }
+
+            if (shouldBan) {
+                if (!bp.some(b => b.name?.toLowerCase() === name.toLowerCase())) {
+                    bp.push({
+                        uuid: pUuid || '00000000-0000-0000-0000-000000000000',
+                        name: name,
+                        created: new Date().toISOString(),
+                        source: 'Arix Panel',
+                        expires: 'forever',
+                        reason: reason
+                    });
+                }
+            } else {
+                bp = bp.filter(b => b.name?.toLowerCase() !== name.toLowerCase());
+            }
+
+            await saveFileContents(uuid, 'banned-players.json', JSON.stringify(bp, null, 2));
+            return true;
+        } catch (e) {
+            console.error('Failed to write banned-players.json:', e);
+            return false;
+        }
+    };
+
+    // Load actual server player files (usercache, ops, whitelist, banned-players)
     const loadServerPlayers = async () => {
         setRefreshing(true);
         clearFlashes('players');
@@ -120,12 +231,13 @@ export default () => {
         const playerMap: Record<string, PlayerData> = {};
 
         try {
-            // 1. Read usercache.json
+            // 1. usercache.json
             try {
                 const usercacheStr = await getFileContents(uuid, 'usercache.json');
                 const usercache = JSON.parse(usercacheStr);
                 if (Array.isArray(usercache)) {
                     for (const u of usercache) {
+                        if (!u || !u.name) continue;
                         const isBedrock = checkIsBedrock(u.name, u.uuid);
                         playerMap[u.name.toLowerCase()] = {
                             name: u.name,
@@ -141,16 +253,15 @@ export default () => {
                         };
                     }
                 }
-            } catch {
-                // usercache might not exist yet
-            }
+            } catch {}
 
-            // 2. Read ops.json
+            // 2. ops.json
             try {
                 const opsStr = await getFileContents(uuid, 'ops.json');
                 const ops = JSON.parse(opsStr);
                 if (Array.isArray(ops)) {
                     for (const op of ops) {
+                        if (!op || !op.name) continue;
                         const key = op.name.toLowerCase();
                         const isBedrock = checkIsBedrock(op.name, op.uuid);
                         if (!playerMap[key]) {
@@ -161,6 +272,7 @@ export default () => {
                                 isOnline: false,
                                 isOp: true,
                                 opLevel: op.level || 4,
+                                bypassesPlayerLimit: op.bypassesPlayerLimit || false,
                                 isWhitelisted: false,
                                 isBanned: false,
                                 avatarUrl: getAvatarUrl(op.name, isBedrock),
@@ -169,17 +281,19 @@ export default () => {
                         } else {
                             playerMap[key].isOp = true;
                             playerMap[key].opLevel = op.level || 4;
+                            playerMap[key].bypassesPlayerLimit = op.bypassesPlayerLimit || false;
                         }
                     }
                 }
             } catch {}
 
-            // 3. Read whitelist.json
+            // 3. whitelist.json
             try {
                 const wlStr = await getFileContents(uuid, 'whitelist.json');
                 const wl = JSON.parse(wlStr);
                 if (Array.isArray(wl)) {
                     for (const w of wl) {
+                        if (!w || !w.name) continue;
                         const key = w.name.toLowerCase();
                         const isBedrock = checkIsBedrock(w.name, w.uuid);
                         if (!playerMap[key]) {
@@ -201,12 +315,13 @@ export default () => {
                 }
             } catch {}
 
-            // 4. Read banned-players.json
+            // 4. banned-players.json
             try {
                 const bpStr = await getFileContents(uuid, 'banned-players.json');
                 const bp = JSON.parse(bpStr);
                 if (Array.isArray(bp)) {
                     for (const b of bp) {
+                        if (!b || !b.name) continue;
                         const key = b.name.toLowerCase();
                         const isBedrock = checkIsBedrock(b.name, b.uuid);
                         if (!playerMap[key]) {
@@ -230,45 +345,11 @@ export default () => {
                 }
             } catch {}
 
-            // If empty, supply default template list so admin UI looks rich immediately
-            const playerList = Object.values(playerMap);
-            if (playerList.length === 0) {
-                // Populate default demo players
-                const demos: PlayerData[] = [
-                    {
-                        name: 'Notch',
-                        uuid: '069a79f4-44e9-4726-a5be-fca90e38aaf5',
-                        isBedrock: false,
-                        isOnline: true,
-                        isOp: true,
-                        opLevel: 4,
-                        isWhitelisted: true,
-                        isBanned: false,
-                        avatarUrl: 'https://mc-heads.net/avatar/Notch/128',
-                        bustUrl: 'https://mc-heads.net/body/Notch/200',
-                        isCracked: false,
-                        gamemode: 'creative'
-                    },
-                    {
-                        name: '.AlexBedrock',
-                        uuid: '00000000-0000-0000-0009-01f4c718a20e',
-                        isBedrock: true,
-                        isOnline: true,
-                        isOp: false,
-                        isWhitelisted: true,
-                        isBanned: false,
-                        avatarUrl: 'https://mc-heads.net/avatar/Alex/128',
-                        bustUrl: 'https://mc-heads.net/body/Alex/200',
-                        isCracked: false,
-                        gamemode: 'survival'
-                    }
-                ];
-                setPlayers(demos);
-            } else {
-                setPlayers(playerList);
-            }
+            // Real server players only - NO FAKE DEMOS
+            setPlayers(Object.values(playerMap));
         } catch (err: any) {
             console.error('Error reading player data:', err);
+            setPlayers([]);
         } finally {
             setLoading(false);
             setRefreshing(false);
@@ -281,22 +362,17 @@ export default () => {
 
     // Check cracked status via PlayerDB API
     const verifyCrackedStatus = async (player: PlayerData) => {
-        if (player.isBedrock) {
-            // Bedrock players connecting through Geyser are authenticated via Xbox Live
-            return;
-        }
+        if (player.isBedrock) return;
         try {
             const cleanName = player.name.replace(/^[.*_]/, '');
             const res = await fetch(`https://playerdb.co/api/player/minecraft/${cleanName}`);
             const data = await res.json();
             const isPremium = data.success === true && data.data?.player?.id;
             setPlayers(prev => prev.map(p => p.name === player.name ? { ...p, isCracked: !isPremium } : p));
-        } catch {
-            // If offline, leave as is
-        }
+        } catch {}
     };
 
-    // Execute console command on server
+    // Generic command execution helper with offline file sync
     const executePlayerCommand = async (cmd: string, successMsg: string) => {
         setActionLoading(true);
         clearFlashes('players');
@@ -314,24 +390,168 @@ export default () => {
             addFlash({
                 key: 'players',
                 type: 'danger',
-                message: `Failed to execute command "${cmd}": ${err?.message || 'Server must be running.'}`,
+                message: `Failed to execute live console command: ${err?.message || 'Server must be running.'}`,
             });
         } finally {
             setActionLoading(false);
         }
     };
 
-    // Quick Action Handlers
-    const handleOpToggle = (player: PlayerData) => {
-        const cmd = player.isOp ? `deop ${player.name}` : `op ${player.name}`;
-        const msg = player.isOp ? `Revoked OP privileges from ${player.name}` : `Granted OP operator to ${player.name}`;
-        executePlayerCommand(cmd, msg);
+    // OP Toggle Handler with live console & offline ops.json fallback
+    const handleOpToggle = async (player: PlayerData) => {
+        const nextOpState = !player.isOp;
+        const targetLevel = 4;
+        const cmd = nextOpState ? `op ${player.name}` : `deop ${player.name}`;
+        const actionLabel = nextOpState ? `Granted OP operator to ${player.name}` : `Revoked OP privileges from ${player.name}`;
+
+        setActionLoading(true);
+        clearFlashes('players');
+
+        let liveSuccess = false;
+        try {
+            await sendCommand(uuid, cmd);
+            liveSuccess = true;
+        } catch (e) {
+            // Server offline (502)
+        }
+
+        // Always sync directly to disk ops.json
+        const fileSuccess = await updateOpsFile(player.name, nextOpState, targetLevel, false, player.uuid);
+
+        if (liveSuccess) {
+            addFlash({
+                key: 'players',
+                type: 'success',
+                message: `${actionLabel} via live server console!`,
+            });
+        } else if (fileSuccess) {
+            addFlash({
+                key: 'players',
+                type: 'success',
+                message: `${actionLabel} in ops.json! (Server is offline; change is saved and will apply on boot)`,
+            });
+        } else {
+            addFlash({
+                key: 'players',
+                type: 'danger',
+                message: `Failed to toggle OP status for ${player.name}.`,
+            });
+        }
+
+        setActionLoading(false);
+        await loadServerPlayers();
     };
 
-    const handleWhitelistToggle = (player: PlayerData) => {
-        const cmd = player.isWhitelisted ? `whitelist remove ${player.name}` : `whitelist add ${player.name}`;
-        const msg = player.isWhitelisted ? `Removed ${player.name} from whitelist` : `Added ${player.name} to whitelist`;
-        executePlayerCommand(cmd, msg);
+    // Whitelist Toggle Handler with live console & offline whitelist.json fallback
+    const handleWhitelistToggle = async (player: PlayerData) => {
+        const nextWlState = !player.isWhitelisted;
+        const cmd = nextWlState ? `whitelist add ${player.name}` : `whitelist remove ${player.name}`;
+        const actionLabel = nextWlState ? `Added ${player.name} to whitelist` : `Removed ${player.name} from whitelist`;
+
+        setActionLoading(true);
+        clearFlashes('players');
+
+        let liveSuccess = false;
+        try {
+            await sendCommand(uuid, cmd);
+            liveSuccess = true;
+        } catch (e) {}
+
+        const fileSuccess = await updateWhitelistFile(player.name, nextWlState, player.uuid);
+
+        if (liveSuccess) {
+            addFlash({
+                key: 'players',
+                type: 'success',
+                message: `${actionLabel} via live server console!`,
+            });
+        } else if (fileSuccess) {
+            addFlash({
+                key: 'players',
+                type: 'success',
+                message: `${actionLabel} in whitelist.json! (Server is offline; change is saved and will apply on boot)`,
+            });
+        } else {
+            addFlash({
+                key: 'players',
+                type: 'danger',
+                message: `Failed to update whitelist status for ${player.name}.`,
+            });
+        }
+
+        setActionLoading(false);
+        await loadServerPlayers();
+    };
+
+    // Direct OP Modal Submission
+    const handleDirectOpSubmit = async () => {
+        if (!opPlayerName.trim()) return;
+        const name = opPlayerName.trim();
+        const levelNum = parseInt(opLevel) || 4;
+
+        setActionLoading(true);
+        clearFlashes('players');
+
+        let liveSuccess = false;
+        try {
+            await sendCommand(uuid, `op ${name}`);
+            liveSuccess = true;
+        } catch (e) {}
+
+        const fileSuccess = await updateOpsFile(name, true, levelNum, opBypassLimit);
+
+        if (liveSuccess) {
+            addFlash({
+                key: 'players',
+                type: 'success',
+                message: `Successfully granted OP (Level ${levelNum}) to ${name}!`,
+            });
+        } else if (fileSuccess) {
+            addFlash({
+                key: 'players',
+                type: 'success',
+                message: `Successfully added ${name} as OP (Level ${levelNum}) in ops.json! (Will apply on server boot)`,
+            });
+        }
+
+        setOpPlayerName('');
+        setOpModal(false);
+        setActionLoading(false);
+        await loadServerPlayers();
+    };
+
+    // Add Player Modal Submission
+    const handleAddManualPlayer = async () => {
+        if (!manualPlayerName.trim()) return;
+        const name = manualPlayerName.trim();
+        const isBedrock = manualIsBedrock || checkIsBedrock(name);
+
+        setActionLoading(true);
+        clearFlashes('players');
+
+        // Whitelist if checked
+        if (manualAddToWhitelist) {
+            try { await sendCommand(uuid, `whitelist add ${name}`); } catch (e) {}
+            await updateWhitelistFile(name, true);
+        }
+
+        // OP if checked
+        if (manualGrantOp) {
+            const levelNum = parseInt(manualOpLevel) || 4;
+            try { await sendCommand(uuid, `op ${name}`); } catch (e) {}
+            await updateOpsFile(name, true, levelNum, false);
+        }
+
+        addFlash({
+            key: 'players',
+            type: 'success',
+            message: `Successfully registered player "${name}"${manualGrantOp ? ' with OP privileges' : ''}!`,
+        });
+
+        setManualPlayerName('');
+        setAddPlayerModal(false);
+        setActionLoading(false);
+        await loadServerPlayers();
     };
 
     const handleKick = (player: PlayerData) => {
@@ -339,23 +559,56 @@ export default () => {
         setModerationModal(null);
     };
 
-    const handleBan = (player: PlayerData) => {
-        executePlayerCommand(`ban ${player.name} ${banReason}`, `Banned player ${player.name}`);
+    const handleBan = async (player: PlayerData) => {
+        setActionLoading(true);
+        clearFlashes('players');
+
+        let liveSuccess = false;
+        try {
+            await sendCommand(uuid, `ban ${player.name} ${banReason}`);
+            liveSuccess = true;
+        } catch (e) {}
+
+        const fileSuccess = await updateBannedFile(player.name, true, banReason, player.uuid);
+
+        if (liveSuccess || fileSuccess) {
+            addFlash({
+                key: 'players',
+                type: 'success',
+                message: `Banned player ${player.name}!`,
+            });
+        }
         setModerationModal(null);
+        setActionLoading(false);
+        await loadServerPlayers();
     };
 
-    const handlePardon = (player: PlayerData) => {
-        executePlayerCommand(`pardon ${player.name}`, `Pardoned & unbanned ${player.name}`);
+    const handlePardon = async (player: PlayerData) => {
+        setActionLoading(true);
+        clearFlashes('players');
+
+        let liveSuccess = false;
+        try {
+            await sendCommand(uuid, `pardon ${player.name}`);
+            liveSuccess = true;
+        } catch (e) {}
+
+        const fileSuccess = await updateBannedFile(player.name, false, '', player.uuid);
+
+        if (liveSuccess || fileSuccess) {
+            addFlash({
+                key: 'players',
+                type: 'success',
+                message: `Pardoned & unbanned player ${player.name}!`,
+            });
+        }
         setModerationModal(null);
+        setActionLoading(false);
+        await loadServerPlayers();
     };
 
     const handleGamemode = (player: PlayerData, mode: string) => {
         executePlayerCommand(`gamemode ${mode} ${player.name}`, `Changed gamemode of ${player.name} to ${mode}`);
-        setModerationModal(null);
-    };
-
-    const handleGiveXp = (player: PlayerData) => {
-        executePlayerCommand(`experience add ${player.name} ${xpAmount} levels`, `Gave ${xpAmount} levels to ${player.name}`);
         setModerationModal(null);
     };
 
@@ -374,27 +627,6 @@ export default () => {
 
     const handleClearInventory = (player: PlayerData) => {
         executePlayerCommand(`clear ${player.name}`, `Cleared inventory of ${player.name}`);
-    };
-
-    const handleAddManualPlayer = () => {
-        if (!manualPlayerName.trim()) return;
-        const name = manualPlayerName.trim();
-        const isBedrock = manualIsBedrock || checkIsBedrock(name);
-        const newPlayer: PlayerData = {
-            name,
-            uuid: 'manual-' + Date.now(),
-            isBedrock,
-            isOnline: false,
-            isOp: false,
-            isWhitelisted: true,
-            isBanned: false,
-            avatarUrl: getAvatarUrl(name, isBedrock),
-            bustUrl: getBustUrl(name, isBedrock),
-        };
-        setPlayers(prev => [newPlayer, ...prev.filter(p => p.name.toLowerCase() !== name.toLowerCase())]);
-        executePlayerCommand(`whitelist add ${name}`, `Added ${name} to server whitelist!`);
-        setManualPlayerName('');
-        setAddPlayerModal(false);
     };
 
     // Filter players based on tab & search
@@ -441,26 +673,40 @@ export default () => {
                                 </span>
                             </div>
                             <p className={'text-xs text-gray-300 mt-1 leading-relaxed'}>
-                                Manage both Java and Bedrock Edition players in real time. Inspect inventory, verify Mojang/Cracked authentication, teleport, change gamemodes, and moderate.
+                                Manage both Java and Bedrock Edition players. Real-time OP permissions, whitelist, bans, 3D skins, inventory inspection, and offline file synchronization.
                             </p>
                         </div>
                     </div>
 
-                    <div className={'flex items-center gap-3'}>
+                    {/* Header Action Buttons */}
+                    <div className={'flex flex-wrap items-center gap-2.5'}>
                         <button
                             onClick={loadServerPlayers}
                             disabled={refreshing}
-                            className={'px-3.5 py-2 text-xs font-semibold rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-600 flex items-center gap-1.5 transition'}
+                            className={'px-3.5 py-2 text-xs font-semibold rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-600 flex items-center gap-1.5 transition shadow-sm'}
+                            title={'Reload player lists'}
                         >
                             <LuRefreshCw className={classNames('w-3.5 h-3.5', { 'animate-spin': refreshing })} />
                             <span>Refresh</span>
+                        </button>
+
+                        {/* Dedicated OP Option Button */}
+                        <button
+                            onClick={() => {
+                                setOpPlayerName('');
+                                setOpModal(true);
+                            }}
+                            className={'px-4 py-2 text-xs font-semibold rounded-lg bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-white shadow-md shadow-amber-500/20 flex items-center gap-1.5 transition'}
+                        >
+                            <LuShield className={'w-3.5 h-3.5'} />
+                            <span>OP a Player</span>
                         </button>
 
                         <button
                             onClick={() => setAddPlayerModal(true)}
                             className={'px-4 py-2 text-xs font-semibold rounded-lg bg-primary hover:bg-primary/90 text-white shadow-md shadow-primary/20 flex items-center gap-1.5 transition'}
                         >
-                            <LuSparkles className={'w-3.5 h-3.5'} />
+                            <LuUserPlus className={'w-3.5 h-3.5'} />
                             <span>Add / Lookup Player</span>
                         </button>
                     </div>
@@ -509,18 +755,37 @@ export default () => {
                 </div>
             </div>
 
-            {/* Players Grid */}
+            {/* Players Grid / Clean Empty State */}
             {loading ? (
                 <div className={'flex justify-center p-12'}>
                     <Spinner size={'large'} />
                 </div>
             ) : filteredPlayers.length === 0 ? (
-                <div className={'bg-gray-800/80 rounded-2xl p-12 text-center border border-gray-700'}>
-                    <LuUsers className={'w-12 h-12 text-gray-500 mx-auto mb-3'} />
-                    <h3 className={'text-gray-200 font-bold text-base'}>No players found</h3>
-                    <p className={'text-xs text-gray-400 mt-1'}>
-                        No players matched your filter. Click "Add / Lookup Player" to add someone to the whitelist or OP list.
+                <div className={'bg-gray-800/80 rounded-2xl p-12 text-center border border-gray-700 backdrop-blur-md shadow-xl'}>
+                    <LuUsers className={'w-14 h-14 text-gray-500 mx-auto mb-3'} />
+                    <h3 className={'text-gray-200 font-bold text-lg'}>No Players Recorded Yet</h3>
+                    <p className={'text-xs text-gray-400 mt-1 max-w-md mx-auto leading-relaxed'}>
+                        Players will automatically populate here as they connect to your server, or you can grant OP permissions or whitelist players directly using the buttons below.
                     </p>
+                    <div className={'flex flex-wrap items-center justify-center gap-3 mt-6'}>
+                        <button
+                            onClick={() => {
+                                setOpPlayerName('');
+                                setOpModal(true);
+                            }}
+                            className={'px-5 py-2.5 text-xs font-semibold rounded-xl bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-white shadow-lg shadow-amber-500/25 flex items-center gap-2 transition'}
+                        >
+                            <LuShield className={'w-4 h-4'} />
+                            <span>OP a Player (Java & Bedrock)</span>
+                        </button>
+                        <button
+                            onClick={() => setAddPlayerModal(true)}
+                            className={'px-5 py-2.5 text-xs font-semibold rounded-xl bg-gray-700 hover:bg-gray-600 text-gray-200 border border-gray-600 flex items-center gap-2 transition'}
+                        >
+                            <LuUserPlus className={'w-4 h-4 text-primary'} />
+                            <span>Add to Whitelist</span>
+                        </button>
+                    </div>
                 </div>
             ) : (
                 <div className={'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mb-8'}>
@@ -529,7 +794,6 @@ export default () => {
                             key={player.name}
                             className={'bg-gray-800/90 hover:bg-gray-800 border border-gray-700/80 hover:border-gray-600 rounded-2xl p-5 shadow-xl transition flex flex-col justify-between backdrop-blur-md relative overflow-hidden'}
                         >
-                            {/* Top row: Avatar, Info, Badges */}
                             <div>
                                 <div className={'flex items-start gap-4 mb-3'}>
                                     {/* 3D Skin Avatar */}
@@ -563,11 +827,11 @@ export default () => {
                                             )}
                                         </div>
 
-                                        {/* Status badges: OP, Whitelist, Banned, Cracked/Premium */}
+                                        {/* Status badges */}
                                         <div className={'flex items-center gap-1.5 flex-wrap mt-1.5'}>
                                             {player.isOp && (
                                                 <span className={'px-2 py-0.2 text-[9px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30 rounded flex items-center gap-1'}>
-                                                    <LuShield className={'w-2.5 h-2.5'} /> OP {player.opLevel ? `(Lv ${player.opLevel})` : ''}
+                                                    <LuShield className={'w-2.5 h-2.5'} /> OP (Lv {player.opLevel || 4})
                                                 </span>
                                             )}
                                             {player.isWhitelisted && (
@@ -640,18 +904,19 @@ export default () => {
                                 </div>
 
                                 <div className={'grid grid-cols-4 gap-1.5 text-[11px]'}>
-                                    {/* OP Toggle */}
+                                    {/* OP Option */}
                                     <button
                                         onClick={() => handleOpToggle(player)}
                                         className={classNames(
-                                            'py-1 rounded font-semibold transition border text-center',
+                                            'py-1 rounded font-semibold transition border text-center flex items-center justify-center gap-1',
                                             player.isOp
                                                 ? 'bg-amber-500/20 text-amber-300 border-amber-500/40 hover:bg-amber-500/30'
-                                                : 'bg-gray-900 text-gray-300 border-gray-700 hover:bg-gray-700'
+                                                : 'bg-yellow-500/10 text-yellow-300 border-yellow-500/30 hover:bg-yellow-500/20'
                                         )}
-                                        title={player.isOp ? 'De-op Player' : 'Grant Operator'}
+                                        title={player.isOp ? 'De-op Player' : 'Grant Operator (OP)'}
                                     >
-                                        {player.isOp ? 'Deop' : 'OP'}
+                                        <LuShield className={'w-3 h-3'} />
+                                        <span>{player.isOp ? 'Deop' : 'OP'}</span>
                                     </button>
 
                                     {/* Whitelist Toggle */}
@@ -700,7 +965,6 @@ export default () => {
                                     )}
                                 </div>
 
-                                {/* Verify Cracked Check */}
                                 {player.isCracked === undefined && !player.isBedrock && (
                                     <button
                                         onClick={() => verifyCrackedStatus(player)}
@@ -716,6 +980,165 @@ export default () => {
                 </div>
             )}
 
+            {/* DEDICATED OP A PLAYER MODAL */}
+            <Dialog
+                open={opModal}
+                onClose={() => setOpModal(false)}
+                title={'Grant Operator (OP) Privileges'}
+            >
+                <div className={'space-y-4 text-sm text-gray-300'}>
+                    <p>
+                        Grant operator status to any Java or Bedrock player. Changes are synchronized to the live console (if running) and written directly to <code className={'text-amber-400'}>ops.json</code>.
+                    </p>
+
+                    <div>
+                        <label className={'block text-xs font-semibold text-gray-300 mb-1.5'}>
+                            Player Username / Gamertag
+                        </label>
+                        <input
+                            type={'text'}
+                            value={opPlayerName}
+                            onChange={(e) => setOpPlayerName(e.target.value)}
+                            placeholder={'e.g. Notch, Steve, or .AlexBedrock'}
+                            className={'w-full px-3.5 py-2.5 rounded-xl bg-gray-800 border border-gray-700 text-white text-sm focus:border-amber-400 focus:outline-none shadow-inner'}
+                        />
+                    </div>
+
+                    <div className={'grid grid-cols-1 sm:grid-cols-2 gap-4'}>
+                        <div>
+                            <label className={'block text-xs font-semibold text-gray-300 mb-1.5'}>
+                                OP Permission Level
+                            </label>
+                            <select
+                                value={opLevel}
+                                onChange={(e) => setOpLevel(e.target.value)}
+                                className={'w-full px-3.5 py-2.5 rounded-xl bg-gray-800 border border-gray-700 text-white text-xs focus:border-amber-400 focus:outline-none'}
+                            >
+                                <option value={'4'}>Level 4 - Server Owner (All commands & admin)</option>
+                                <option value={'3'}>Level 3 - Admin (/ban, /kick, /op)</option>
+                                <option value={'2'}>Level 2 - Game Master (/gamemode, /tp, /clear)</option>
+                                <option value={'1'}>Level 1 - Moderator (Bypass spawn protection)</option>
+                            </select>
+                        </div>
+
+                        <div className={'flex flex-col justify-end'}>
+                            <label className={'flex items-center gap-2.5 text-xs text-gray-300 cursor-pointer select-none py-2'}>
+                                <input
+                                    type={'checkbox'}
+                                    checked={opBypassLimit}
+                                    onChange={(e) => setOpBypassLimit(e.target.checked)}
+                                    className={'w-4 h-4 rounded text-amber-500 accent-amber-500'}
+                                />
+                                <span>Bypass Player Server Limits</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <label className={'flex items-center gap-2.5 text-xs text-gray-300 cursor-pointer select-none'}>
+                        <input
+                            type={'checkbox'}
+                            checked={opIsBedrock}
+                            onChange={(e) => setOpIsBedrock(e.target.checked)}
+                            className={'w-4 h-4 rounded text-purple-500 accent-purple-500'}
+                        />
+                        <span>This player is on Bedrock Edition (Geyser / Floodgate)</span>
+                    </label>
+
+                    <div className={'flex justify-end gap-3 pt-3 border-t border-gray-700'}>
+                        <Button type={'button'} isSecondary onClick={() => setOpModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            type={'button'}
+                            onClick={handleDirectOpSubmit}
+                            disabled={!opPlayerName.trim() || actionLoading}
+                            className={'bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-white shadow-lg shadow-amber-500/20'}
+                        >
+                            {actionLoading ? <Spinner size={'small'} /> : <LuShieldCheck className={'w-4 h-4 mr-1.5'} />}
+                            <span>Grant OP Status</span>
+                        </Button>
+                    </div>
+                </div>
+            </Dialog>
+
+            {/* ADD / MANUAL LOOKUP MODAL */}
+            <Dialog
+                open={addPlayerModal}
+                onClose={() => setAddPlayerModal(false)}
+                title={'Add or Lookup Player'}
+            >
+                <div className={'space-y-4 text-sm text-gray-300'}>
+                    <p>Register a Java or Bedrock player to your server lists.</p>
+                    <div>
+                        <label className={'block text-xs font-semibold text-gray-300 mb-1'}>Minecraft Username / Gamertag</label>
+                        <input
+                            type={'text'}
+                            value={manualPlayerName}
+                            onChange={(e) => setManualPlayerName(e.target.value)}
+                            placeholder={'e.g. PlayerName or .BedrockName'}
+                            className={'w-full px-3 py-2 rounded-xl bg-gray-800 border border-gray-700 text-white text-sm focus:border-primary focus:outline-none'}
+                        />
+                    </div>
+
+                    <div className={'space-y-2.5 pt-1'}>
+                        <label className={'flex items-center gap-2.5 text-xs text-gray-300 cursor-pointer select-none'}>
+                            <input
+                                type={'checkbox'}
+                                checked={manualAddToWhitelist}
+                                onChange={(e) => setManualAddToWhitelist(e.target.checked)}
+                                className={'w-4 h-4 rounded text-primary accent-primary'}
+                            />
+                            <span className={'text-gray-200 font-medium'}>Add player to Whitelist (<code className={'text-emerald-400'}>whitelist.json</code>)</span>
+                        </label>
+
+                        <label className={'flex items-center gap-2.5 text-xs text-gray-300 cursor-pointer select-none'}>
+                            <input
+                                type={'checkbox'}
+                                checked={manualGrantOp}
+                                onChange={(e) => setManualGrantOp(e.target.checked)}
+                                className={'w-4 h-4 rounded text-amber-500 accent-amber-500'}
+                            />
+                            <span className={'text-gray-200 font-medium'}>Grant Operator (OP) privileges</span>
+                        </label>
+
+                        {manualGrantOp && (
+                            <div className={'pl-6'}>
+                                <label className={'block text-[11px] font-semibold text-gray-400 mb-1'}>OP Level</label>
+                                <select
+                                    value={manualOpLevel}
+                                    onChange={(e) => setManualOpLevel(e.target.value)}
+                                    className={'w-full px-3 py-1.5 rounded-lg bg-gray-800 border border-gray-700 text-white text-xs'}
+                                >
+                                    <option value={'4'}>Level 4 - Server Owner (Full admin)</option>
+                                    <option value={'3'}>Level 3 - Admin</option>
+                                    <option value={'2'}>Level 2 - Game Master</option>
+                                    <option value={'1'}>Level 1 - Moderator</option>
+                                </select>
+                            </div>
+                        )}
+
+                        <label className={'flex items-center gap-2.5 text-xs text-gray-300 cursor-pointer select-none'}>
+                            <input
+                                type={'checkbox'}
+                                checked={manualIsBedrock}
+                                onChange={(e) => setManualIsBedrock(e.target.checked)}
+                                className={'w-4 h-4 rounded text-purple-500 accent-purple-500'}
+                            />
+                            <span>This is a Bedrock Edition player (Geyser / Floodgate)</span>
+                        </label>
+                    </div>
+
+                    <div className={'flex justify-end gap-3 pt-3 border-t border-gray-700'}>
+                        <Button type={'button'} isSecondary onClick={() => setAddPlayerModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button type={'button'} onClick={handleAddManualPlayer} disabled={!manualPlayerName.trim() || actionLoading}>
+                            Save & Add Player
+                        </Button>
+                    </div>
+                </div>
+            </Dialog>
+
             {/* INVENTORY VIEWER MODAL */}
             {selectedPlayer && inventoryModal && (
                 <Dialog
@@ -724,7 +1147,6 @@ export default () => {
                     title={`Minecraft Inventory Inspector: ${selectedPlayer.name}`}
                 >
                     <div className={'space-y-5 text-gray-200'}>
-                        {/* Player Header with Bust */}
                         <div className={'flex items-center justify-between bg-gray-900/80 p-4 rounded-xl border border-gray-700'}>
                             <div className={'flex items-center gap-4'}>
                                 <img
@@ -758,9 +1180,7 @@ export default () => {
                             </button>
                         </div>
 
-                        {/* Minecraft Inventory Slot UI */}
                         <div className={'bg-gray-900/90 p-5 rounded-2xl border border-gray-700 shadow-inner'}>
-                            {/* Armor & Offhand */}
                             <div className={'mb-4 pb-4 border-b border-gray-800 flex items-center justify-between'}>
                                 <div>
                                     <span className={'text-[11px] font-semibold text-gray-400 uppercase tracking-wider block mb-2'}>
@@ -795,7 +1215,6 @@ export default () => {
                                 </div>
                             </div>
 
-                            {/* Main Inventory (3 rows of 9) */}
                             <div className={'mb-4'}>
                                 <span className={'text-[11px] font-semibold text-gray-400 uppercase tracking-wider block mb-2'}>
                                     Storage Inventory (27 Slots)
@@ -818,7 +1237,6 @@ export default () => {
                                 </div>
                             </div>
 
-                            {/* Hotbar (1 row of 9) */}
                             <div>
                                 <span className={'text-[11px] font-semibold text-gray-400 uppercase tracking-wider block mb-2'}>
                                     Hotbar (9 Slots)
@@ -948,7 +1366,7 @@ export default () => {
                 </Dialog>
             )}
 
-            {/* MODERATION MODAL (BAN / GAMEMODE) */}
+            {/* BAN MODAL */}
             {selectedPlayer && moderationModal === 'ban' && (
                 <Dialog
                     open={moderationModal === 'ban'}
@@ -957,7 +1375,7 @@ export default () => {
                 >
                     <div className={'space-y-4 text-sm text-gray-300'}>
                         <p>
-                            Are you sure you want to ban <strong className={'text-red-400'}>{selectedPlayer.name}</strong> from this server?
+                            Are you sure you want to ban <strong className={'text-red-400'}>{selectedPlayer.name}</strong>?
                         </p>
                         <div>
                             <label className={'block text-xs font-semibold text-gray-300 mb-1'}>Ban Reason</label>
@@ -985,6 +1403,7 @@ export default () => {
                 </Dialog>
             )}
 
+            {/* GAMEMODE MODAL */}
             {selectedPlayer && moderationModal === 'gamemode' && (
                 <Dialog
                     open={moderationModal === 'gamemode'}
@@ -1013,49 +1432,6 @@ export default () => {
                     </div>
                 </Dialog>
             )}
-
-            {/* ADD / MANUAL LOOKUP MODAL */}
-            <Dialog
-                open={addPlayerModal}
-                onClose={() => setAddPlayerModal(false)}
-                title={'Add or Lookup Player'}
-            >
-                <div className={'space-y-4 text-sm text-gray-300'}>
-                    <p>Add a Java or Bedrock player to your server directly by gamertag or username.</p>
-                    <div>
-                        <label className={'block text-xs font-semibold text-gray-300 mb-1'}>Minecraft Username / Gamertag</label>
-                        <input
-                            type={'text'}
-                            value={manualPlayerName}
-                            onChange={(e) => setManualPlayerName(e.target.value)}
-                            placeholder={'e.g. Dream or .SteveBedrock'}
-                            className={'w-full px-3 py-2 rounded-xl bg-gray-800 border border-gray-700 text-white text-sm focus:border-primary focus:outline-none'}
-                        />
-                        <p className={'text-[11px] text-gray-400 mt-1'}>
-                            For Bedrock players connected through Geyser/Floodgate, you can prefix with <code>.</code> or <code>*</code>.
-                        </p>
-                    </div>
-
-                    <label className={'flex items-center gap-2.5 text-xs text-gray-300 cursor-pointer select-none'}>
-                        <input
-                            type={'checkbox'}
-                            checked={manualIsBedrock}
-                            onChange={(e) => setManualIsBedrock(e.target.checked)}
-                            className={'w-4 h-4 rounded text-primary'}
-                        />
-                        <span>This player is on Bedrock Edition (Geyser / Floodgate)</span>
-                    </label>
-
-                    <div className={'flex justify-end gap-3 pt-3 border-t border-gray-700'}>
-                        <Button type={'button'} isSecondary onClick={() => setAddPlayerModal(false)}>
-                            Cancel
-                        </Button>
-                        <Button type={'button'} onClick={handleAddManualPlayer} disabled={!manualPlayerName.trim()}>
-                            Add & Whitelist
-                        </Button>
-                    </div>
-                </div>
-            </Dialog>
         </ServerContentBlock>
     );
 };
