@@ -1,0 +1,45 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PTERODACTYL PANEL - PTERODACTYL.IO",
+    "meta": {
+        "version": "PTDL_v2",
+        "update_url": null
+    },
+    "exported_at": "2024-05-07T12:55:58+00:00",
+    "name": "Bedrock Dedicated Server",
+    "author": "support@pterodactyl.io",
+    "description": "Official Minecraft Bedrock Edition Dedicated Server provided by Mojang.",
+    "features": [
+        "eula",
+        "pid_limit"
+    ],
+    "docker_images": {
+        "Ubuntu": "ghcr.io\/pterodactyl\/yolks:debian"
+    },
+    "file_denylist": [],
+    "startup": "LD_LIBRARY_PATH=. .\/bedrock_server",
+    "config": {
+        "files": "{\r\n    \"server.properties\": {\r\n        \"parser\": \"properties\",\r\n        \"find\": {\r\n            \"server-port\": \"{{server.build.default.port}}\",\r\n            \"server-portv6\": \"{{server.build.default.port}}\"\r\n        }\r\n    }\r\n}",
+        "startup": "{\r\n    \"done\": \"Server started.\"\r\n}",
+        "logs": "{}",
+        "stop": "stop"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\r\n# Bedrock Installation Script\r\napt update && apt install -y curl unzip jq\r\nmkdir -p \/mnt\/server\r\ncd \/mnt\/server\r\n\r\nDOWNLOAD_URL=$(curl -H \"Accept-Encoding: identity\" -H \"Accept-Language: en\" -L -A \"Mozilla\/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit\/537.36 (KHTML, like Gecko) Chrome\/90.0.4.430 Safari\/537.36\" https:\/\/www.minecraft.net\/en-us\/download\/server\/bedrock | grep -o 'https:\/\/.*\/bin-linux\/bedrock-server-.*\\.zip' | head -1)\r\n\r\necho -e \"Downloading Bedrock Server from: ${DOWNLOAD_URL}\"\r\ncurl -sSL -A \"Mozilla\/5.0\" ${DOWNLOAD_URL} -o bedrock-server.zip\r\nunzip -o bedrock-server.zip\r\nrm bedrock-server.zip\r\nchmod +x bedrock_server\r\necho -e \"Bedrock Server installed successfully.\"",
+            "container": "ghcr.io\/pterodactyl\/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Bedrock Version",
+            "description": "Version of Minecraft Bedrock Dedicated Server.",
+            "env_variable": "BEDROCK_VERSION",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:20",
+            "field_type": "text"
+        }
+    ]
+}

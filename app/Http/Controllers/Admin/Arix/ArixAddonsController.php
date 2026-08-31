@@ -92,4 +92,20 @@ class ArixAddonsController extends Controller
 
         return redirect()->route('admin.arix.addons');
     }
+
+    public function importEggs(): RedirectResponse
+    {
+        try {
+            $exitCode = $this->kernel->call('arix:import-eggs');
+            if ($exitCode === 0) {
+                $this->alert->success('All Minecraft software eggs have been successfully imported and updated in your Minecraft nest!')->flash();
+            } else {
+                $this->alert->danger('Egg import finished with errors. Please check your console logs.')->flash();
+            }
+        } catch (\Exception $e) {
+            $this->alert->danger('Failed to import eggs: ' . $e->getMessage())->flash();
+        }
+
+        return redirect()->route('admin.arix.addons');
+    }
 }

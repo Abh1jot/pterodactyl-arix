@@ -251,9 +251,36 @@
             </div>
         </x-arix.form-wrapper>
 
+        {{-- EGG IMPORTER UTILITY --}}
+        <x-arix.form-wrapper 
+            title="Minecraft Software Eggs Auto-Importer" 
+            description="Automatically downloads, imports, or updates official eggs for Paper, Purpur, Fabric, Forge, Bedrock, Velocity, BungeeCord, Sponge, and Vanilla directly into your Minecraft Nest."
+        >
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:15px;background:var(--gray800);padding:16px;border-radius:var(--radiusInput);border:1px solid var(--gray600);">
+                <div>
+                    <div style="font-weight:600;font-size:14px;color:var(--gray100);">Auto-Import Minecraft Eggs</div>
+                    <div style="font-size:12px;color:var(--gray400);margin-top:3px;">
+                        Scans bundled seed eggs (Purpur, Paper, Fabric, Forge, Bedrock, Velocity, BungeeCord, Vanilla, Sponge) and registers them to your "Minecraft" Nest so the Version Changer can switch server eggs automatically.
+                    </div>
+                </div>
+                <button 
+                    type="button"
+                    onclick="if(confirm('Import/update all Minecraft software eggs into your panel now?')) document.getElementById('arix-import-eggs-form').submit();"
+                    class="button button-secondary"
+                    style="white-space:nowrap;background:linear-gradient(135deg, var(--primary) 0%, #6366f1 100%);color:#fff;border:none;padding:8px 18px;border-radius:6px;cursor:pointer;font-weight:600;"
+                >
+                    <i class="ri-download-cloud-2-line" style="margin-right:6px;"></i> Import Eggs to Nest
+                </button>
+            </div>
+        </x-arix.form-wrapper>
+
         <div class="floating-button">
             {!! csrf_field() !!}
             <button type="submit" class="button button-primary">Save changes</button>
         </div>
+    </form>
+
+    <form id="arix-import-eggs-form" action="{{ route('admin.arix.addons.import-eggs') }}" method="POST" style="display:none;">
+        {!! csrf_field() !!}
     </form>
 @endsection

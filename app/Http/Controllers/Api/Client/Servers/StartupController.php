@@ -96,4 +96,66 @@ class StartupController extends ClientApiController
             ])
             ->toArray();
     }
+
+    /**
+     * Switches the server's egg to match the selected Minecraft engine (e.g. Paper, Fabric, Purpur, Forge).
+     */
+    public function switchEgg(\Pterodactyl\Http\Requests\Api\Client\Servers\Startup\SwitchEggRequest $request, Server $server): \Illuminate\Http\JsonResponse
+    {
+        $software = strtolower($request->input('software'));
+        $eggId = $request->input('egg_id');
+
+        $egg = null;
+
+        if ($eggId) {
+            $egg = \Pterodactyl\Models\Egg::where('nest_id', $server->nest_id)->find($eggId);
+        }
+
+        if (!$egg) {
+            // Find an egg in the same nest matching the software name
+            $egg = \Pterodactyl\Models\Egg::where('nest_id', $server->nest_id)
+                ->where(function ($q) use ($software) {
+                    $q->where('name', 'LIKE', "%{$software}%")
+                      ->orWhere('description', 'LIKE', "%{$software}%");
+                })
+                ->first();
+        }
+
+        if ($egg && $egg->id !== $server->egg_id) {
+            $oldEggId = $server->egg_id;
+
+            // Pick default docker image from target egg
+            $defaultDockerImage = is_array($egg->docker_images) ? (array_values($egg->docker_images)[0] ?? $server->image) : $server->image;
+
+            $server->update([
+                'egg_id' => $egg->id,
+                'startup' => $egg->startup,
+                'image' => $defaultDockerImage,
+            ]);
+
+            Activity::event('server:startup.egg_switch')
+                ->property([
+                    'old_egg' => $oldEggId,
+                    'new_egg' => $egg->id,
+                    'software' => $software,
+                ])
+                ->log();
+
+            return new \Illuminate\Http\JsonResponse([
+                'success' => true,
+                'switched' => true,
+                'egg_id' => $egg->id,
+                'egg_name' => $egg->name,
+                'startup' => $egg->startup,
+                'image' => $defaultDockerImage,
+            ]);
+        }
+
+        return new \Illuminate\Http\JsonResponse([
+            'success' => true,
+            'switched' => false,
+            'egg_id' => $server->egg_id,
+            'message' => 'Current egg already matched or no dedicated egg found; startup command preserved.',
+        ]);
+    }
 }
