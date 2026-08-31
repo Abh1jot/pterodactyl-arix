@@ -10,7 +10,7 @@ return [
     | change this value if you are not maintaining your own internal versions.
     */
 
-    'version' => '1.12.2',
+    'version' => '1.15.1',
     
     /*
     |--------------------------------------------------------------------------
@@ -20,7 +20,7 @@ return [
     | change this value if you are not maintaining your own internal versions.
     */
 
-    'arix' => '2.0.7',
+    'arix' => '2.1.3',
 
     /*
     |--------------------------------------------------------------------------
