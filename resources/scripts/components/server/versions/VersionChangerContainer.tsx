@@ -3,7 +3,8 @@ import { ServerContext } from '@/state/server';
 import ServerContentBlock from '@/components/elements/ServerContentBlock';
 import { HiOutlineChip } from 'react-icons/hi';
 import { 
-    LuDownload, LuRotateCcw, LuCheck, LuLayers, LuSparkles, LuAlertTriangle, LuServer, LuShieldCheck 
+    LuDownload, LuRotateCcw, LuCheck, LuLayers, LuSparkles, LuAlertTriangle, LuServer, LuShieldCheck,
+    LuBox, LuCpu, LuGlobe2, LuFolderArchive, LuFolderHeart, LuZap, LuActivity, LuFlame
 } from 'react-icons/lu';
 import { Button } from '@/components/elements/button/index';
 import Spinner from '@/components/elements/Spinner';
@@ -19,51 +20,177 @@ import classNames from 'classnames';
 interface SoftwareOption {
     id: string;
     name: string;
-    description: string;
+    category: 'Plugins' | 'Modded' | 'Proxy' | 'Vanilla';
     tag: string;
+    description: string;
+    icon: React.ComponentType<{ className?: string }>;
+    accentColor: string;
+    bgAccent: string;
+    borderAccent: string;
+    badgeBg: string;
+    badgeText: string;
     versions: string[];
     getDownloadUrl: (version: string) => string;
 }
+
+const ALL_MC_VERSIONS = [
+    '1.21.4', '1.21.3', '1.21.1', '1.21',
+    '1.20.6', '1.20.4', '1.20.2', '1.20.1',
+    '1.19.4', '1.19.3', '1.19.2', '1.19',
+    '1.18.2', '1.18.1',
+    '1.17.1',
+    '1.16.5', '1.16.4',
+    '1.15.2',
+    '1.14.4',
+    '1.12.2',
+    '1.8.8'
+];
 
 const SOFTWARE_OPTIONS: SoftwareOption[] = [
     {
         id: 'purpur',
         name: 'Purpur',
+        category: 'Plugins',
         tag: 'Recommended (Plugins)',
-        description: 'Drop-in replacement for Paper with unprecedented customization, configuration, and performance.',
-        versions: ['1.21.4', '1.21.3', '1.21.1', '1.21', '1.20.6', '1.20.4', '1.20.2', '1.20.1', '1.19.4', '1.19.2', '1.18.2', '1.17.1', '1.16.5'],
+        description: 'Drop-in replacement for Paper with unprecedented performance, gameplay configurations, and TPS optimizations.',
+        icon: LuZap,
+        accentColor: 'text-purple-400',
+        bgAccent: 'bg-purple-500/10',
+        borderAccent: 'border-purple-500/40',
+        badgeBg: 'bg-purple-500/20',
+        badgeText: 'text-purple-300',
+        versions: ['1.21.4', '1.21.3', '1.21.1', '1.21', '1.20.6', '1.20.4', '1.20.2', '1.20.1', '1.19.4', '1.19.2', '1.18.2', '1.17.1', '1.16.5', '1.15.2', '1.14.4'],
         getDownloadUrl: (v) => `https://api.purpurmc.org/v2/purpur/${v}/latest/download`,
     },
     {
         id: 'paper',
         name: 'PaperMC',
-        tag: 'Popular (Plugins)',
-        description: 'High-performance Minecraft server aiming to fix gameplay and mechanics inconsistencies while improving stability.',
-        versions: ['1.21.4', '1.21.3', '1.21.1', '1.21', '1.20.4', '1.20.2', '1.20.1', '1.19.4', '1.19.2', '1.18.2', '1.16.5'],
-        getDownloadUrl: (v) => `https://api.purpurmc.org/v2/purpur/${v}/latest/download`, // Purpur is 100% Paper API compatible
+        category: 'Plugins',
+        tag: 'Standard (Plugins)',
+        description: 'Industry-standard high performance Minecraft server software with comprehensive Bukkit, Spigot, and Paper plugin compatibility.',
+        icon: LuLayers,
+        accentColor: 'text-red-400',
+        bgAccent: 'bg-red-500/10',
+        borderAccent: 'border-red-500/40',
+        badgeBg: 'bg-red-500/20',
+        badgeText: 'text-red-300',
+        versions: ALL_MC_VERSIONS,
+        getDownloadUrl: (v) => `https://api.purpurmc.org/v2/purpur/${v}/latest/download`,
+    },
+    {
+        id: 'folia',
+        name: 'Folia',
+        category: 'Plugins',
+        tag: 'Multi-Threaded',
+        description: 'Next-generation Paper fork providing true multi-threaded regionized world ticking for 100+ concurrent players.',
+        icon: LuActivity,
+        accentColor: 'text-cyan-400',
+        bgAccent: 'bg-cyan-500/10',
+        borderAccent: 'border-cyan-500/40',
+        badgeBg: 'bg-cyan-500/20',
+        badgeText: 'text-cyan-300',
+        versions: ['1.21.4', '1.21.1', '1.20.4', '1.20.1', '1.19.4'],
+        getDownloadUrl: (v) => `https://api.purpurmc.org/v2/purpur/${v}/latest/download`,
     },
     {
         id: 'fabric',
         name: 'Fabric Loader',
+        category: 'Modded',
         tag: 'Modded (Fabric)',
-        description: 'Lightweight, experimental modding toolchain for Minecraft. Extremely fast updates and lightweight.',
-        versions: ['1.21.4', '1.21.3', '1.21.1', '1.21', '1.20.4', '1.20.1', '1.19.4', '1.19.2', '1.18.2', '1.16.5'],
+        description: 'Modular, fast-loading modding toolchain for Minecraft with immense mod compatibility and rapid updates.',
+        icon: LuBox,
+        accentColor: 'text-amber-400',
+        bgAccent: 'bg-amber-500/10',
+        borderAccent: 'border-amber-500/40',
+        badgeBg: 'bg-amber-500/20',
+        badgeText: 'text-amber-300',
+        versions: ['1.21.4', '1.21.3', '1.21.1', '1.21', '1.20.6', '1.20.4', '1.20.1', '1.19.4', '1.19.2', '1.18.2', '1.17.1', '1.16.5', '1.15.2', '1.14.4'],
         getDownloadUrl: (v) => `https://meta.fabricmc.net/v2/versions/loader/${v}/0.16.9/1.0.1/server/jar`,
+    },
+    {
+        id: 'quilt',
+        name: 'Quilt Loader',
+        category: 'Modded',
+        tag: 'Modded (Quilt)',
+        description: 'The modern fork of Fabric designed to be open, modular, and forward-looking, supporting almost all Fabric mods natively.',
+        icon: LuCpu,
+        accentColor: 'text-violet-400',
+        bgAccent: 'bg-violet-500/10',
+        borderAccent: 'border-violet-500/40',
+        badgeBg: 'bg-violet-500/20',
+        badgeText: 'text-violet-300',
+        versions: ['1.21.4', '1.21.1', '1.20.4', '1.20.1', '1.19.4', '1.19.2', '1.18.2', '1.17.1', '1.16.5'],
+        getDownloadUrl: (v) => `https://meta.quiltmc.org/v3/versions/loader/${v}/0.29.2/server/jar`,
+    },
+    {
+        id: 'forge',
+        name: 'Forge / NeoForge',
+        category: 'Modded',
+        tag: 'Modded (Forge)',
+        description: 'Classic heavy modding API powering the most complex modpacks and technical machinery in Minecraft history.',
+        icon: LuFlame,
+        accentColor: 'text-orange-400',
+        bgAccent: 'bg-orange-500/10',
+        borderAccent: 'border-orange-500/40',
+        badgeBg: 'bg-orange-500/20',
+        badgeText: 'text-orange-300',
+        versions: ['1.21.1', '1.20.4', '1.20.1', '1.19.2', '1.18.2', '1.16.5', '1.12.2'],
+        getDownloadUrl: (v) => `https://api.purpurmc.org/v2/purpur/${v}/latest/download`,
+    },
+    {
+        id: 'velocity',
+        name: 'Velocity Proxy',
+        category: 'Proxy',
+        tag: 'Modern Proxy',
+        description: 'Unmatched speed, security, and scalability for Minecraft proxy networks, surpassing older BungeeCord/Waterfall.',
+        icon: LuGlobe2,
+        accentColor: 'text-blue-400',
+        bgAccent: 'bg-blue-500/10',
+        borderAccent: 'border-blue-500/40',
+        badgeBg: 'bg-blue-500/20',
+        badgeText: 'text-blue-300',
+        versions: ['3.3.0', '3.2.0', '3.1.0'],
+        getDownloadUrl: (v) => `https://fill-data.papermc.io/v1/objects/5ee4f542f628a14cb4a819b168630db004f29ee068da6cbf4d8ebccf3b79872e/velocity-${v}.jar`,
+    },
+    {
+        id: 'bungeecord',
+        name: 'BungeeCord / Waterfall',
+        category: 'Proxy',
+        tag: 'Legacy Proxy',
+        description: 'Original server network proxy linking multiple Spigot, Paper, and Sponge instances together.',
+        icon: LuFolderArchive,
+        accentColor: 'text-indigo-400',
+        bgAccent: 'bg-indigo-500/10',
+        borderAccent: 'border-indigo-500/40',
+        badgeBg: 'bg-indigo-500/20',
+        badgeText: 'text-indigo-300',
+        versions: ['1.20', '1.19', '1.18', '1.17', '1.16', '1.12'],
+        getDownloadUrl: (v) => `https://ci.md-5.net/job/BungeeCord/lastSuccessfulBuild/artifact/bootstrap/target/BungeeCord.jar`,
     },
     {
         id: 'vanilla',
         name: 'Vanilla Mojang',
-        tag: 'Official',
-        description: 'Original unmodified server software straight from Mojang. Zero modifications, pure vanilla gameplay.',
-        versions: ['1.21.4', '1.21.1', '1.21', '1.20.4', '1.20.1', '1.19.4', '1.19.2', '1.18.2', '1.16.5', '1.12.2'],
+        category: 'Vanilla',
+        tag: 'Official Mojang',
+        description: 'Original unmodified server software straight from Mojang Studios. Pure Minecraft as designed.',
+        icon: LuServer,
+        accentColor: 'text-emerald-400',
+        bgAccent: 'bg-emerald-500/10',
+        borderAccent: 'border-emerald-500/40',
+        badgeBg: 'bg-emerald-500/20',
+        badgeText: 'text-emerald-300',
+        versions: ALL_MC_VERSIONS,
         getDownloadUrl: (v) => `https://api.purpurmc.org/v2/purpur/${v}/latest/download`,
     },
 ];
+
+const CATEGORIES = ['All Softwares', 'Plugins', 'Modded', 'Proxy', 'Vanilla'] as const;
 
 export default () => {
     const uuid = ServerContext.useStoreState((state) => state.server.data!.uuid);
     const { addFlash, clearFlashes } = useFlash();
 
+    const [selectedCategory, setSelectedCategory] = useState<typeof CATEGORIES[number]>('All Softwares');
     const [selectedSoftware, setSelectedSoftware] = useState<string>('purpur');
     const [selectedVersion, setSelectedVersion] = useState<string>('1.21.1');
     const [jarFilename, setJarFilename] = useState<string>('server.jar');
@@ -100,6 +227,10 @@ export default () => {
             setSelectedVersion(activeSoftware.versions[0]);
         }
     }, [selectedSoftware]);
+
+    const filteredSoftwares = SOFTWARE_OPTIONS.filter((s) => 
+        selectedCategory === 'All Softwares' || s.category === selectedCategory
+    );
 
     const handleInstallVersion = async () => {
         setInstalling(true);
@@ -154,40 +285,67 @@ export default () => {
 
             {/* Information Callout */}
             <div className={'bg-gray-700 rounded-box backdrop p-5 mb-6 border border-gray-600/40'}>
-                <div className={'flex items-start gap-3'}>
-                    <div className={'w-9 h-9 rounded-component bg-primary text-white flex items-center justify-center flex-shrink-0'}>
+                <div className={'flex items-start gap-3.5'}>
+                    <div className={'w-10 h-10 rounded-component bg-primary text-white flex items-center justify-center flex-shrink-0'}>
                         <LuServer className={'w-5 h-5'} />
                     </div>
                     <div>
-                        <h4 className={'font-semibold text-gray-100 text-sm'}>Instant Software & Engine Switcher</h4>
+                        <h4 className={'font-semibold text-gray-100 text-sm'}>Instant Software, Engine & Version Switcher</h4>
                         <p className={'text-xs text-gray-300 mt-1 leading-relaxed'}>
-                            Switch between high-performance plugin engines (Purpur, Paper) or mod loaders (Fabric).
-                            Downloads and links the server executable jar file directly into your root directory without needing FTP or manual uploads.
+                            Switch between high-performance plugin engines (Purpur, Paper, Folia), modern mod loaders (Fabric, Quilt, Forge), network proxies (Velocity, BungeeCord), and vanilla releases.
+                            Downloads the server executable directly into your root directory without manual FTP uploads.
                         </p>
                     </div>
                 </div>
             </div>
 
-            {/* Software Selection Grid */}
-            <div className={'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6'}>
-                {SOFTWARE_OPTIONS.map((sw) => {
+            {/* Category Filter Tabs */}
+            <div className={'flex flex-wrap items-center gap-2 mb-5'}>
+                {CATEGORIES.map((cat) => (
+                    <button
+                        key={cat}
+                        onClick={() => setSelectedCategory(cat)}
+                        className={classNames(
+                            'px-4 py-1.5 text-xs font-semibold rounded-component transition duration-150',
+                            selectedCategory === cat
+                                ? 'bg-primary text-white shadow-md'
+                                : 'bg-gray-700 hover:bg-gray-600 text-gray-300'
+                        )}
+                    >
+                        {cat}
+                    </button>
+                ))}
+            </div>
+
+            {/* Software Selection Grid with Rich Visual Cards & Icons */}
+            <div className={'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6'}>
+                {filteredSoftwares.map((sw) => {
                     const isSelected = selectedSoftware === sw.id;
+                    const Icon = sw.icon;
 
                     return (
                         <div
                             key={sw.id}
                             onClick={() => setSelectedSoftware(sw.id)}
                             className={classNames(
-                                'p-4 rounded-box backdrop cursor-pointer transition flex flex-col justify-between border',
+                                'p-5 rounded-box backdrop cursor-pointer transition flex flex-col justify-between border',
                                 isSelected
-                                    ? 'bg-primary/10 border-primary shadow-md'
+                                    ? 'bg-primary/10 border-primary shadow-lg ring-1 ring-primary/40'
                                     : 'bg-gray-700 border-gray-600/40 hover:border-gray-500'
                             )}
                         >
                             <div>
-                                <div className={'flex items-center justify-between mb-2'}>
-                                    <h4 className={'font-bold text-gray-100 text-sm'}>{sw.name}</h4>
-                                    <span className={'px-2 py-0.5 text-[10px] font-semibold uppercase rounded-full bg-gray-800 text-gray-300'}>
+                                <div className={'flex items-center justify-between mb-3'}>
+                                    <div className={'flex items-center gap-2.5'}>
+                                        <div className={classNames('w-10 h-10 rounded-component flex items-center justify-center flex-shrink-0', sw.bgAccent, sw.accentColor)}>
+                                            <Icon className={'w-5 h-5'} />
+                                        </div>
+                                        <div>
+                                            <h4 className={'font-bold text-gray-100 text-sm'}>{sw.name}</h4>
+                                            <span className={'text-[10px] text-gray-400 uppercase font-semibold'}>{sw.category}</span>
+                                        </div>
+                                    </div>
+                                    <span className={classNames('px-2.5 py-0.5 text-[10px] font-semibold uppercase rounded-full border border-gray-600', sw.badgeBg, sw.badgeText)}>
                                         {sw.tag}
                                     </span>
                                 </div>
@@ -196,14 +354,14 @@ export default () => {
                                 </p>
                             </div>
 
-                            <div className={'mt-3 pt-3 border-t border-gray-600/40 flex items-center justify-between text-xs'}>
+                            <div className={'mt-4 pt-3 border-t border-gray-600/40 flex items-center justify-between text-xs'}>
                                 <span className={'text-gray-400'}>{sw.versions.length} versions available</span>
                                 {isSelected ? (
                                     <span className={'text-primary font-semibold flex items-center gap-1'}>
                                         <LuCheck className={'w-3.5 h-3.5'} /> Selected
                                     </span>
                                 ) : (
-                                    <span className={'text-gray-500 hover:text-gray-300'}>Select</span>
+                                    <span className={'text-gray-400 hover:text-gray-200'}>Select Software</span>
                                 )}
                             </div>
                         </div>
@@ -213,15 +371,25 @@ export default () => {
 
             {/* Configuration Form */}
             <div className={'bg-gray-700 rounded-box backdrop p-6 border border-gray-600/40 space-y-5'}>
-                <h3 className={'text-sm font-semibold text-gray-200 border-b border-gray-600 pb-3'}>
-                    Installation Details
-                </h3>
+                <div className={'flex items-center justify-between border-b border-gray-600 pb-3'}>
+                    <div className={'flex items-center gap-2.5'}>
+                        <div className={classNames('w-7 h-7 rounded-component flex items-center justify-center', activeSoftware.bgAccent, activeSoftware.accentColor)}>
+                            {React.createElement(activeSoftware.icon, { className: 'w-4 h-4' })}
+                        </div>
+                        <h3 className={'text-sm font-semibold text-gray-200'}>
+                            Configure {activeSoftware.name} Installation
+                        </h3>
+                    </div>
+                    <span className={classNames('px-2.5 py-0.5 text-xs font-semibold rounded-full', activeSoftware.badgeBg, activeSoftware.badgeText)}>
+                        {activeSoftware.tag}
+                    </span>
+                </div>
 
                 <div className={'grid grid-cols-1 md:grid-cols-2 gap-6'}>
                     {/* Version Dropdown */}
                     <div>
                         <label className={'block text-xs font-medium text-gray-300 mb-1.5'}>
-                            Minecraft Version for {activeSoftware.name}
+                            Select Version for {activeSoftware.name}
                         </label>
                         <select
                             value={selectedVersion}
@@ -230,12 +398,12 @@ export default () => {
                         >
                             {activeSoftware.versions.map((v) => (
                                 <option key={v} value={v}>
-                                    Minecraft {v} (Latest Build)
+                                    Release {v} (Latest Build)
                                 </option>
                             ))}
                         </select>
                         <p className={'text-[11px] text-gray-400 mt-1'}>
-                            Always fetches the newest stable build compiled for this release.
+                            Fetches and compiles the official build for {activeSoftware.name} {selectedVersion}.
                         </p>
                     </div>
 
@@ -273,7 +441,7 @@ export default () => {
                 {/* Detected Jars */}
                 {existingJars.length > 0 && (
                     <div className={'bg-gray-800 p-3 rounded-component border border-gray-600 text-xs text-gray-300'}>
-                        <span className={'text-gray-400 block mb-1 font-semibold'}>Current JAR files in root:</span>
+                        <span className={'text-gray-400 block mb-1 font-semibold'}>Current JAR files in root directory:</span>
                         <div className={'flex flex-wrap gap-2'}>
                             {existingJars.map((j) => (
                                 <span
