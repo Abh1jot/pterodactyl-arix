@@ -119,19 +119,19 @@ return [
         /* EMAIL */
         'mail_color' => '#4a35cf',
         'mail_backgroundColor' => '#F5F5FF',
-        'mail_logo' => 'https://arix.gg/arix.png',
+        'mail_logo' => '',
         'mail_logoFull' => false,
         'mail_mode' => 'light',
-        'mail_discord' => 'https://arix.gg/discord',
-        'mail_twitter' => 'https://x.com',
-        'mail_facebook' => 'https://facebook.com',
-        'mail_instagram' => 'https://instagram.com',
-        'mail_linkedin' => 'https://linkedin.com',
-        'mail_youtube' => 'https://youtube.com',
+        'mail_discord' => '',
+        'mail_twitter' => '',
+        'mail_facebook' => '',
+        'mail_instagram' => '',
+        'mail_linkedin' => '',
+        'mail_youtube' => '',
 
-        'mail_status' => 'https://arix.gg/status',
-        'mail_billing' => 'https://arix.gg/billing',
-        'mail_support' => 'https://arix.gg/support',
+        'mail_status' => '',
+        'mail_billing' => '',
+        'mail_support' => '',
         
         /* Advanced */
         'profileType'       => 'gravatar',
@@ -143,7 +143,7 @@ return [
         'dashboardPage'       => true,
         'registration'     => false,
         'defaultMode' => 'darkmode',
-        'copyright' => 'Designed by Weijers.one',
+        'copyright' => 'Powered by Azion Cloud',
 
         /* SOCIALS */
         'socials' => [],

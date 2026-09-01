@@ -39,7 +39,7 @@ class ArixAdvancedController extends Controller
         }
 
         return view('admin.arix.advanced', [
-            'copyright' => $this->settings->get('settings::arix:copyright', config('arix.copyright', 'Designed by Weijers.one')),
+            'copyright' => $this->settings->get('settings::arix:copyright', config('arix.copyright', 'Powered by Azion Cloud')),
             'defaultMode' => $this->settings->get('settings::arix:defaultMode', config('arix.defaultMode', 'darkmode')),
             'profileType' => $this->settings->get('settings::arix:profileType', config('arix.profileType', 'gravatar')),
             'lowResourcesAlert' => $this->settings->get('settings::arix:lowResourcesAlert', config('arix.lowResourcesAlert', false) ? 'true' : 'false'),

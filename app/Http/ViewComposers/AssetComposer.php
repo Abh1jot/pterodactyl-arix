@@ -142,20 +142,20 @@ class AssetComposer
                 /* EMAIL */
                 'mail_color' => $this->settings->get('settings::arix:mail_color', '#4a35cf'),
                 'mail_backgroundColor' => $this->settings->get('settings::arix:mail_backgroundColor', '#F5F5FF'),
-                'mail_logo' => $this->settings->get('settings::arix:mail_logo', 'https://arix.gg/arix.png'),
+                'mail_logo' => $this->settings->get('settings::arix:mail_logo', ''),
                 'mail_logoFull' => $this->settings->get('settings::arix:mail_logoFull', false),
                 'mail_mode' => $this->settings->get('settings::arix:mail_mode', 'light'),
 
-                'mail_discord' => $this->settings->get('settings::arix:mail_discord', 'https://arix.gg/discord'),
+                'mail_discord' => $this->settings->get('settings::arix:mail_discord', ''),
                 'mail_twitter' => $this->settings->get('settings::arix:mail_twitter', 'https://x.com'),
                 'mail_facebook' => $this->settings->get('settings::arix:mail_facebook', 'https://facebook.com'),
                 'mail_instagram' => $this->settings->get('settings::arix:mail_instagram', 'https://instagram.com'),
                 'mail_linkedin' => $this->settings->get('settings::arix:mail_linkedin', 'https://linkedin.com'),
                 'mail_youtube' => $this->settings->get('settings::arix:mail_youtube', 'https://youtube.com'),
 
-                'mail_status' => $this->settings->get('settings::arix:mail_status', 'https://arix.gg/status'),
-                'mail_billing' => $this->settings->get('settings::arix:mail_billing', 'https://arix.gg/billing'),
-                'mail_support' => $this->settings->get('settings::arix:mail_support', 'https://arix.gg/support'),
+                'mail_status' => $this->settings->get('settings::arix:mail_status', ''),
+                'mail_billing' => $this->settings->get('settings::arix:mail_billing', ''),
+                'mail_support' => $this->settings->get('settings::arix:mail_support', ''),
 
                 /* Advanced */
                 'profileType'       => $this->settings->get('settings::arix:profileType', 'gravatar'),
@@ -169,7 +169,7 @@ class AssetComposer
                 'dashboardPage'       => $this->settings->get('settings::arix:dashboardPage', true),
                 'registration'     => $this->settings->get('settings::arix:registration', false),
                 'defaultMode' => $this->settings->get('settings::arix:defaultMode', 'darkmode'),
-                'copyright' => $this->settings->get('settings::arix:copyright', 'Designed by Weijers.one'),
+                'copyright' => $this->settings->get('settings::arix:copyright', 'Powered by Azion Cloud'),
 
                 /* SOCIALS */
                 'socials' => json_decode($this->settings->get('settings::arix:socials', '[]'), true),

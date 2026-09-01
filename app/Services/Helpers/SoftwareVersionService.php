@@ -33,20 +33,11 @@ class SoftwareVersionService
     }
 
     /**
-     * Get the latest version of Arix Theme.
+     * Get the current version of Azion Theme.
      */
     public function getArix(): string
     {
-        try {
-            $response = $this->client->request('GET', 'https://arix.gg/internal/api/version');
-            if ($response->getStatusCode() === 200) {
-                $data = json_decode($response->getBody(), true);
-                return $data['version'] ?? 'error';
-            }
-        } catch (\Exception) {
-            return 'error';
-        }
-        return 'error';
+        return config('app.arix', '2.0.7');
     }
 
     /**

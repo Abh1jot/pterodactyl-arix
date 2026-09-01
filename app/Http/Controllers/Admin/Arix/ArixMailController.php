@@ -22,15 +22,15 @@ class ArixMailController extends Controller
     public function index(): View
     {
         return view('admin.arix.mail', [
-            'mail_logo' => $this->settings->get('settings::arix:mail_logo', config('arix.mail_logo', 'https://arix.gg/arix.png')),
+            'mail_logo' => $this->settings->get('settings::arix:mail_logo', config('arix.mail_logo', '')),
             'mail_logoFull' => $this->settings->get('settings::arix:mail_logoFull', config('arix.mail_logoFull', false) ? 'true' : 'false'),
             'mail_color' => $this->settings->get('settings::arix:mail_color', config('arix.mail_color', '#4a35cf')),
             'mail_backgroundColor' => $this->settings->get('settings::arix:mail_backgroundColor', config('arix.mail_backgroundColor', '#F5F5FF')),
             'mail_mode' => $this->settings->get('settings::arix:mail_mode', config('arix.mail_mode', 'light')),
-            'mail_status' => $this->settings->get('settings::arix:mail_status', config('arix.mail_status', 'https://arix.gg/status')),
-            'mail_billing' => $this->settings->get('settings::arix:mail_billing', config('arix.mail_billing', 'https://arix.gg/billing')),
-            'mail_support' => $this->settings->get('settings::arix:mail_support', config('arix.mail_support', 'https://arix.gg/support')),
-            'mail_discord' => $this->settings->get('settings::arix:mail_discord', config('arix.mail_discord', 'https://arix.gg/discord')),
+            'mail_status' => $this->settings->get('settings::arix:mail_status', config('arix.mail_status', '')),
+            'mail_billing' => $this->settings->get('settings::arix:mail_billing', config('arix.mail_billing', '')),
+            'mail_support' => $this->settings->get('settings::arix:mail_support', config('arix.mail_support', '')),
+            'mail_discord' => $this->settings->get('settings::arix:mail_discord', config('arix.mail_discord', '')),
             'mail_twitter' => $this->settings->get('settings::arix:mail_twitter', config('arix.mail_twitter', 'https://x.com')),
             'mail_facebook' => $this->settings->get('settings::arix:mail_facebook', config('arix.mail_facebook', 'https://facebook.com')),
             'mail_instagram' => $this->settings->get('settings::arix:mail_instagram', config('arix.mail_instagram', 'https://instagram.com')),

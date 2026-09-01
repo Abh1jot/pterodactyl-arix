@@ -141,12 +141,6 @@
                 </ul>
                 <ul class="sidebar-bottom">
                     <li>
-                        <a href="https://arix.gg/docs">
-                            <i data-lucide="help-circle"></i>
-                        </a>
-                        <span class="link-tooltip">Support</span>
-                    </li>
-                    <li>
                         <a href="{{ route('admin.index') }}">
                             <i data-lucide="corner-down-left"></i>
                         </a>

@@ -91,7 +91,7 @@ export default ({ activity, children }: Props) => {
         <div className={'grid relative grid-cols-10 py-5 mb-2 last:mb-0 bg-gray-700 backdrop rounded-box'}>
             <div className={'hidden sm:flex sm:col-span-1 items-center justify-center select-none'}>
                 <div className={'flex items-center w-10 h-10 rounded-full bg-gray-600 overflow-hidden'}>
-                    <UserAvatar uuid={actor?.uuid || 'system'} email={actor?.email || 'system@weijers.one'} user={actor?.username || 'system'} width={'40px'} />
+                    <UserAvatar uuid={actor?.uuid || 'system'} email={actor?.email || 'system@azioncloud.com'} user={actor?.username || 'system'} width={'40px'} />
                 </div>
             </div>
             <div className={'col-span-10 sm:col-span-9 flex'}>

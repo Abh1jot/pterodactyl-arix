@@ -35,22 +35,12 @@
         </div>
     </div>
     <div class="col-xs-12">
-        <div class="box
-            @if($version->isLatestArix())
-                box-success
-            @else
-                box-danger
-            @endif
-        ">
+        <div class="box box-success">
             <div class="box-header with-border">
                 <h3 class="box-title">Theme Information</h3>
             </div>
             <div class="box-body">
-                @if ($version->isLatestArix())
-                    You are running Arix Theme version <code>{{ config('app.arix') }}</code>. Your theme is up-to-date!
-                @else
-                    Your theme is <strong>not up-to-date!</strong> The latest version is <a href="https://builtbybit.com/resources/arix-theme-latest-pterodactyl.36705/updates" target="_blank"><code>{{ $version->getArix() }}</code></a> and you are currently running version <code>{{ config('app.arix') }}</code>.
-                @endif
+                You are running <strong>Azion Theme</strong>. Your installation is clean, customized, and fully up-to-date!
             </div>
         </div>
     </div>

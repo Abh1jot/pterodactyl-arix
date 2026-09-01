@@ -87,23 +87,11 @@ export default forwardRef<HTMLFormElement, Props>(({ title, ...props }, ref) => 
                     </a>
                     &nbsp;&copy; 2015 - {new Date().getFullYear()}
                 </p>
-                <p css={tw`text-center text-neutral-300 text-xs`}>
-                    {copyright == 'Designed by Weijers.one' ?
-                        <>
-                        Designed by
-                        <span className="px-1 py-[.35rem] font-semibold bg-gray-600 rounded scale-75 inline-block">W.1</span>
-                        <a
-                            rel={'noopener nofollow noreferrer'}
-                            href={'https://arix.gg'}
-                            target={'_blank'}
-                            css={tw`no-underline text-neutral-300 hover:text-neutral-100`}
-                        >
-                            Weijers.one
-                        </a>
-                        </>
-                        : <Markdown>{copyright}</Markdown>
-                    }
-                </p>
+                {copyright && (
+                    <p css={tw`text-center text-neutral-300 text-xs`}>
+                        <Markdown>{copyright}</Markdown>
+                    </p>
+                )}
             </div>
         </div>
 )});
