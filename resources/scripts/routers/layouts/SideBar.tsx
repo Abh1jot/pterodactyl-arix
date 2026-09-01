@@ -6,7 +6,7 @@ import {
     HiOutlineUserCircle, HiOutlineServer,
     HiUserCircle, HiServer
  } from "react-icons/hi";
-import { LuCircleUser, LuServer } from "react-icons/lu";
+import { LuUserCircle, LuServer } from "react-icons/lu";
 import {
     RiAccountCircle2Line, RiServerLine,
     RiAccountCircle2Fill, RiServerFill
@@ -116,7 +116,7 @@ const SideBar = ({ children, type }: Props) => {
                         : icon === 'heroiconsFilled' ?
                             <HiUserCircle className={'text-lg'} />
                             : icon === 'lucide' ?
-                                <LuCircleUser className={'text-lg'} />
+                                <LuUserCircle className={'text-lg'} />
                                 : icon === 'remixicon' ?
                                     <RiAccountCircle2Line className={'text-lg'} />
                                     :

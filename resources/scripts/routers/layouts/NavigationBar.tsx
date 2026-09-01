@@ -14,7 +14,7 @@ import {
     HiOutlineUserCircle, HiOutlineServer, HiOutlineSupport,
     HiUserCircle, HiServer, HiSupport
  } from "react-icons/hi";
-import { LuCircleUser, LuServer, LuLifeBuoy } from "react-icons/lu";
+import { LuUserCircle, LuServer, LuLifeBuoy } from "react-icons/lu";
 import {
     RiAccountCircle2Line, RiServerLine, RiLifebuoyLine,
     RiAccountCircle2Fill, RiServerFill, RiLifebuoyFill
@@ -200,7 +200,7 @@ export default ({ children }: Props) => {
                             : icon === 'heroiconsFilled' ?
                                 <HiUserCircle />
                                 : icon === 'lucide' ?
-                                    <LuCircleUser />
+                                    <LuUserCircle />
                                     : icon === 'remixicon' ?
                                         <RiAccountCircle2Line />
                                         :

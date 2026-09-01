@@ -130,9 +130,11 @@ const getAdjustedPath = (path: string, isDashboardDisabled: boolean) =>
     path === '/console' && isDashboardDisabled ? '/' : path;
 
 const renderIcon = (route: any, iconType: string) => {
-    const iconIndex = ICON_MAP[iconType];
-    const IconComponent = route.icon?.[iconIndex];
-    return IconComponent ? <IconComponent size="1.25rem" /> : null;
+    const iconIndex = ICON_MAP[iconType] ?? 0;
+    const IconComponent = route.icon?.[iconIndex] ?? route.icon?.[0];
+    return typeof IconComponent === 'function' || (typeof IconComponent === 'object' && IconComponent !== null)
+        ? <IconComponent size="1.25rem" />
+        : null;
 };
 
 const NavItem = ({ route }: { route: any }) => {
