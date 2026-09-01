@@ -148,7 +148,7 @@ class ArixMailManagerController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to send email: ' . $e->getMessage(),
-            ], 500);
+            ], 422);
         }
     }
 

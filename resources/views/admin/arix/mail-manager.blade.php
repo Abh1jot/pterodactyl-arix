@@ -641,6 +641,7 @@
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
+                'Accept': 'application/json',
                 'X-CSRF-TOKEN': '{{ csrf_token() }}'
             },
             body: JSON.stringify({
@@ -673,12 +674,15 @@
 
     function loadSelectedTemplate(templateId) {
         if (!templateId) return;
-        fetch('/admin/arix/mail-manager/templates/' + templateId)
+        fetch('/admin/arix/mail-manager/templates/' + templateId, {
+            headers: { 'Accept': 'application/json' }
+        })
             .then(res => res.json())
             .then(data => {
                 if (data.success) {
                     document.getElementById('subject').value = data.template.subject;
                     document.getElementById('content_html').value = data.template.content_html;
+                    refreshLivePreview();
                 }
             });
     }
@@ -704,6 +708,7 @@
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
+                'Accept': 'application/json',
                 'X-CSRF-TOKEN': '{{ csrf_token() }}'
             },
             body: JSON.stringify({
@@ -729,6 +734,7 @@
         fetch('/admin/arix/mail-manager/templates/' + id, {
             method: 'DELETE',
             headers: {
+                'Accept': 'application/json',
                 'X-CSRF-TOKEN': '{{ csrf_token() }}'
             }
         })
@@ -758,6 +764,7 @@
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
+                'Accept': 'application/json',
                 'X-CSRF-TOKEN': '{{ csrf_token() }}'
             },
             body: JSON.stringify({
@@ -768,31 +775,44 @@
                 reply_to: replyTo
             })
         })
-        .then(res => res.json())
+        .then(async res => {
+            const data = await res.json().catch(() => ({ success: false, message: 'Server error (HTTP ' + res.status + ')' }));
+            if (!res.ok && !data.message) {
+                data.message = 'HTTP ' + res.status;
+            }
+            return data;
+        })
         .then(data => {
-            alert(data.message);
+            alert(data.message || (data.success ? 'Test email sent successfully!' : 'Failed to send test email.'));
         })
         .catch(err => {
-            alert('Failed to send test email: ' + err);
+            alert('Failed to send test email: ' + (err.message || err));
         });
     }
 
     function refreshLivePreview() {
-        const html = document.getElementById('content_html').value;
+        const htmlInput = document.getElementById('content_html');
+        const html = htmlInput ? htmlInput.value : '';
         fetch('{{ route('admin.arix.mailmanager.preview') }}', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
+                'Accept': 'application/json',
                 'X-CSRF-TOKEN': '{{ csrf_token() }}'
             },
             body: JSON.stringify({ content_html: html })
         })
         .then(res => res.json())
         .then(data => {
-            if (data.success) {
+            if (data && data.success) {
                 const iframe = document.getElementById('livePreviewIframe');
-                iframe.srcdoc = data.html;
+                if (iframe) {
+                    iframe.srcdoc = data.html;
+                }
             }
+        })
+        .catch(err => {
+            console.warn('Live preview refresh warning:', err);
         });
     }
 
@@ -817,9 +837,10 @@
         return confirm('Are you sure you want to broadcast this email to ' + count + '? This action cannot be undone.');
     }
 
-    // Initial count update on load
+    // Initial count update and live preview on load
     document.addEventListener('DOMContentLoaded', function() {
         updateRecipientCount();
+        refreshLivePreview();
         if (typeof lucide !== 'undefined') {
             lucide.createIcons();
         }

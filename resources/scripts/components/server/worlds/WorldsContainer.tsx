@@ -99,19 +99,20 @@ export default () => {
         const fullPath = parentDir === '/' ? `/${dirName}` : `${parentDir}/${dirName}`;
         try {
             const subItems = await loadDirectory(uuid, fullPath);
-            const subNames = new Set(subItems.map((s) => s.name));
+            const subNames = new Set(subItems.map((s) => s.name.toLowerCase()));
 
             const hasLevelDat = subNames.has('level.dat');
             const hasRegion = subNames.has('region');
             const hasDb = subNames.has('db'); // Bedrock LevelDB
             const hasEntities = subNames.has('entities');
             const hasPoi = subNames.has('poi');
+            const hasData = subNames.has('data');
             const hasLevelnameTxt = subNames.has('levelname.txt');
-            const hasInternalNether = subNames.has('DIM-1');
-            const hasInternalEnd = subNames.has('DIM1');
+            const hasInternalNether = subNames.has('dim-1') || subNames.has('dim1');
+            const hasInternalEnd = subNames.has('dim1');
 
             // Strong world markers
-            const isWorld = hasLevelDat || hasRegion || hasDb || hasEntities || hasPoi || hasLevelnameTxt || hasInternalNether || hasInternalEnd;
+            const isWorld = hasLevelDat || hasRegion || hasDb || hasEntities || hasPoi || hasData || hasLevelnameTxt || hasInternalNether || hasInternalEnd || parentDir.includes('/dimensions');
 
             if (!isWorld) {
                 return {
@@ -125,14 +126,17 @@ export default () => {
 
             // Dimension detection
             let dimensionType: 'overworld' | 'nether' | 'the_end' | 'custom' = 'overworld';
-            if (dirName.endsWith('_nether') || dirName.includes('DIM-1')) {
+            const lowerName = dirName.toLowerCase();
+            if (lowerName.endsWith('_nether') || lowerName === 'the_nether' || lowerName.includes('dim-1')) {
                 dimensionType = 'nether';
-            } else if (dirName.endsWith('_the_end') || dirName.includes('DIM1')) {
+            } else if (lowerName.endsWith('_the_end') || lowerName === 'the_end' || lowerName.includes('dim1')) {
                 dimensionType = 'the_end';
+            } else if (parentDir.includes('/dimensions') && lowerName !== 'overworld') {
+                dimensionType = 'custom';
             }
 
             // Engine detection
-            const engineType = hasDb || hasLevelnameTxt || parentDir === '/worlds' ? 'bedrock' : 'java';
+            const engineType = hasDb || hasLevelnameTxt || parentDir.startsWith('/worlds') ? 'bedrock' : 'java';
 
             return {
                 isWorld: true,
@@ -208,6 +212,39 @@ export default () => {
                         hasInternalEnd: inspection.hasInternalEnd,
                     });
                 }
+            }
+
+            // 3. Scan for Nested Dimensions & Datapack Worlds (e.g. /world/dimensions/minecraft/* or /world/dimensions/*)
+            for (const rootWorld of detectedList.slice()) {
+                const worldPath = rootWorld.parentDirectory === '/' ? `/${rootWorld.name}` : `${rootWorld.parentDirectory}/${rootWorld.name}`;
+                try {
+                    const worldSubItems = await loadDirectory(uuid, worldPath);
+                    const hasDimensionsDir = worldSubItems.some((item) => !item.isFile && item.name.toLowerCase() === 'dimensions');
+                    if (hasDimensionsDir) {
+                        try {
+                            const dimNamespaces = await loadDirectory(uuid, `${worldPath}/dimensions`);
+                            for (const ns of dimNamespaces.filter((item) => !item.isFile)) {
+                                try {
+                                    const dimensionWorlds = await loadDirectory(uuid, `${worldPath}/dimensions/${ns.name}`);
+                                    for (const dWorld of dimensionWorlds.filter((item) => !item.isFile)) {
+                                        const subInspection = await inspectWorldFolder(`${worldPath}/dimensions/${ns.name}`, dWorld.name);
+                                        detectedList.push({
+                                            name: dWorld.name,
+                                            parentDirectory: `${worldPath}/dimensions/${ns.name}`,
+                                            isActive: false,
+                                            existsOnDisk: true,
+                                            dimensionType: subInspection.dimensionType === 'overworld' ? 'custom' : subInspection.dimensionType,
+                                            engineType: rootWorld.engineType,
+                                            fileObject: dWorld,
+                                            hasInternalNether: false,
+                                            hasInternalEnd: false,
+                                        });
+                                    }
+                                } catch {}
+                            }
+                        } catch {}
+                    }
+                } catch {}
             }
 
             // Scan /worlds Directory if present (Bedrock BDS / PocketMine / Nukkit)
