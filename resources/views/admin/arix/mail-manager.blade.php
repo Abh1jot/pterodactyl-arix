@@ -282,19 +282,19 @@
                         <label for="content_html" style="margin-bottom: 0;">Email Body HTML <span style="color:#f87171;">*</span></label>
                         <span style="font-size: 11px; color: #94a3b8;">Supports full HTML & external templates</span>
                     </div>
-                    <textarea id="content_html" name="content_html" rows="12" required class="form-control-custom" style="font-family: monospace; font-size: 13px;" placeholder="<p>Hello <strong>{{user_name}}</strong>,</p><p>We are excited to announce...</p>"></textarea>
+                    <textarea id="content_html" name="content_html" rows="12" required class="form-control-custom" style="font-family: monospace; font-size: 13px;" placeholder="<p>Hello <strong>@{{user_name}}</strong>,</p><p>We are excited to announce...</p>"></textarea>
                 </div>
 
                 <!-- Dynamic Placeholders Helper -->
                 <div style="background: rgba(0,0,0,0.2); padding: 12px 14px; border-radius: 8px; margin-bottom: 18px;">
                     <div style="font-size: 11.5px; font-weight: 600; color: #94a3b8; margin-bottom: 6px;">Click to insert dynamic placeholder:</div>
-                    <span class="mm-chip" onclick="insertPlaceholder('{{user_name}}')">{{user_name}}</span>
-                    <span class="mm-chip" onclick="insertPlaceholder('{{user_email}}')">{{user_email}}</span>
-                    <span class="mm-chip" onclick="insertPlaceholder('{{user_firstname}}')">{{user_firstname}}</span>
-                    <span class="mm-chip" onclick="insertPlaceholder('{{panel_name}}')">{{panel_name}}</span>
-                    <span class="mm-chip" onclick="insertPlaceholder('{{panel_url}}')">{{panel_url}}</span>
-                    <span class="mm-chip" onclick="insertPlaceholder('{{server_count}}')">{{server_count}}</span>
-                    <span class="mm-chip" onclick="insertPlaceholder('{{date}}')">{{date}}</span>
+                    <span class="mm-chip" onclick="insertPlaceholder('&#123;&#123;user_name&#125;&#125;')">&#123;&#123;user_name&#125;&#125;</span>
+                    <span class="mm-chip" onclick="insertPlaceholder('&#123;&#123;user_email&#125;&#125;')">&#123;&#123;user_email&#125;&#125;</span>
+                    <span class="mm-chip" onclick="insertPlaceholder('&#123;&#123;user_firstname&#125;&#125;')">&#123;&#123;user_firstname&#125;&#125;</span>
+                    <span class="mm-chip" onclick="insertPlaceholder('&#123;&#123;panel_name&#125;&#125;')">&#123;&#123;panel_name&#125;&#125;</span>
+                    <span class="mm-chip" onclick="insertPlaceholder('&#123;&#123;panel_url&#125;&#125;')">&#123;&#123;panel_url&#125;&#125;</span>
+                    <span class="mm-chip" onclick="insertPlaceholder('&#123;&#123;server_count&#125;&#125;')">&#123;&#123;server_count&#125;&#125;</span>
+                    <span class="mm-chip" onclick="insertPlaceholder('&#123;&#123;date&#125;&#125;')">&#123;&#123;date&#125;&#125;</span>
                 </div>
 
                 <!-- Action Toolbar -->
