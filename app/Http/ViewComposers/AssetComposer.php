@@ -213,6 +213,13 @@ class AssetComposer
                 'trustpilot_popup_title' => $this->settings->get('settings::arix:trustpilot_popup_title', 'Enjoying our server hosting?'),
                 'trustpilot_popup_message' => $this->settings->get('settings::arix:trustpilot_popup_message', 'We would really appreciate it if you could take 30 seconds to leave us a quick review on Trustpilot!'),
                 'trustpilot_popup_dismiss' => $this->settings->get('settings::arix:trustpilot_popup_dismiss', 'Maybe Later'),
+
+                /* PAYMENTER BILLING */
+                'paymenter_enabled' => $this->settings->get('settings::arix:paymenter_enabled', 'false') === 'true' || $this->settings->get('settings::arix:paymenter_enabled') === true,
+                'paymenter_url' => rtrim($this->settings->get('settings::arix:paymenter_url', ''), '/'),
+                'paymenter_renew_days' => (int) $this->settings->get('settings::arix:paymenter_renew_days', 6),
+                'paymenter_console_banner' => $this->settings->get('settings::arix:paymenter_console_banner', 'true') === 'true' || $this->settings->get('settings::arix:paymenter_console_banner') === true,
+                'paymenter_show_price' => $this->settings->get('settings::arix:paymenter_show_price', 'true') === 'true' || $this->settings->get('settings::arix:paymenter_show_price') === true,
             ],
             'locale' => config('app.locale') ?? 'en',
             'recaptcha' => [

@@ -109,6 +109,13 @@ export interface SiteSettings {
         trustpilot_popup_message?: string;
         trustpilot_popup_dismiss?: string;
 
+        /* PAYMENTER BILLING */
+        paymenter_enabled?: boolean;
+        paymenter_url?: string;
+        paymenter_renew_days?: number;
+        paymenter_console_banner?: boolean;
+        paymenter_show_price?: boolean;
+
         /* COLORS */
         primary: string,
     };

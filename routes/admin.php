@@ -62,6 +62,10 @@ Route::group(['prefix' => 'arix'], function () {
     Route::delete('/mail-manager/templates/{id}', [Admin\Arix\ArixMailManagerController::class, 'deleteTemplate'])->name('admin.arix.mailmanager.template.delete');
     Route::post('/mail-manager/settings', [Admin\Arix\ArixMailManagerController::class, 'saveSettings'])->name('admin.arix.mailmanager.settings');
 
+    Route::get('/billing', [Admin\Arix\ArixBillingController::class, 'index'])->name('admin.arix.billing');
+    Route::post('/billing', [Admin\Arix\ArixBillingController::class, 'store']);
+    Route::post('/billing/test', [Admin\Arix\ArixBillingController::class, 'test'])->name('admin.arix.billing.test');
+
     Route::get('/advanced', [Admin\Arix\ArixAdvancedController::class, 'index'])->name('admin.arix.advanced');
     Route::post('/advanced', [Admin\Arix\ArixAdvancedController::class, 'store']);
     

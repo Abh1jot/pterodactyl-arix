@@ -10,6 +10,7 @@ import Spinner from '@/components/elements/Spinner';
 import Features from '@feature/Features';
 import Console from '@/components/server/console/Console';
 import ServerDetailsBlock from '@/components/server/console/ServerDetailsBlock';
+import BillingAlert from '@/components/server/console/BillingAlert';
 import { Alert } from '@/components/elements/alert';
 import { TerminalIcon } from '@heroicons/react/outline';
 import { useTranslation } from 'react-i18next';
@@ -28,6 +29,7 @@ const ServerConsoleContainer = () => {
 
     return (
         <ServerContentBlock title={t('console')} icon={TerminalIcon}>
+            <BillingAlert />
             {(isNodeUnderMaintenance || isInstalling || isTransferring) && (
                 <Alert type={'warning'} className={'mb-4'}>
                     {isNodeUnderMaintenance

@@ -50,6 +50,11 @@
                 src="/arix/dashboard/SFTP.png"
             />
             <x-arix.drag-n-drop
+                name="billing"
+                label="Paymenter Billing"
+                src="/arix/dashboard/billing.png"
+            />
+            <x-arix.drag-n-drop
                 long
                 name="sideGraphs"
                 label="Vertical Graphs"

@@ -134,6 +134,12 @@
                         </a>
                         <span class="link-tooltip">Mail Manager</span>
                     </li>
+                    <li @if($navbar === 'billing')class="active"@endif>
+                        <a href="{{ route('admin.arix.billing') }}">
+                            <i data-lucide="credit-card"></i>
+                        </a>
+                        <span class="link-tooltip">Billing</span>
+                    </li>
                     <li @if($navbar === 'advanced')class="active"@endif>
                         <a href="{{ route('admin.arix.advanced') }}">
                             <i data-lucide="cog"></i>

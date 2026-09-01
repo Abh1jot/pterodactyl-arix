@@ -149,4 +149,12 @@ return [
         'socials' => [],
         'socialButtons' => false,
         'discordBox' => true,
+
+        /* PAYMENTER BILLING */
+        'paymenter_enabled' => false,
+        'paymenter_url' => '',
+        'paymenter_api_key' => '',
+        'paymenter_renew_days' => 6,
+        'paymenter_console_banner' => true,
+        'paymenter_show_price' => true,
 ];
