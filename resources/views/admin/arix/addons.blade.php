@@ -255,35 +255,35 @@
         <x-arix.form-wrapper 
             title="Minecraft Player Manager" 
             description="Control Player Manager addon availability, skin rendering, Bedrock/Java support, inventory viewing, and player moderation."
-            action="{{ route('admin.arix.addons') }}"
-            method="POST"
         >
-            <x-arix.form-element 
-                name="arix:players_enabled" 
-                label="Enable Player Manager" 
-                description="Toggle visibility of Player Manager on client navigation." 
-                type="select" 
-                :current="$playersEnabled" 
-                :values="['true' => 'Enabled', 'false' => 'Disabled']" 
+            <x-arix.switch 
+                id="arix:players_enabled"
+                name="arix:players_enabled"
+                :value="$playersEnabled"
+                label="Enable Player Manager"
+                helpText="If disabled, the Players tab will be completely hidden from all servers." 
             />
 
-            <x-arix.form-element 
-                name="arix:players_all_minecraft" 
-                label="Apply to All Minecraft Eggs" 
-                description="Automatically show Player Manager on any server belonging to the Minecraft Nest (#1)." 
-                type="select" 
-                :current="$playersAllMinecraft" 
-                :values="['true' => 'Yes (All Minecraft Servers)', 'false' => 'No (Only selected eggs below)']" 
+            <x-arix.switch 
+                hr="true"
+                id="arix:players_all_minecraft"
+                name="arix:players_all_minecraft"
+                :value="$playersAllMinecraft"
+                label="Show on All Minecraft Eggs"
+                helpText="When enabled, any server with a Minecraft egg will show the Players tab. When disabled, only the eggs selected below will show it." 
             />
 
-            <div style="margin-top:16px;">
-                <label style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px;display:block;">
-                    Specific Eggs to Enable (Optional overrides):
-                </label>
-                <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(220px, 1fr));gap:8px;max-height:220px;overflow-y:auto;background:var(--secondary);padding:12px;border-radius:10px;border:1px solid var(--border);">
+            <div class="input-field hr" style="margin-top: 15px;">
+                <label>Specific Allowed Eggs (Optional / Custom Filtering)</label>
+                <small style="display:block;margin-bottom:10px;color:var(--gray400);">Select which eggs are permitted to display the Player Manager tab:</small>
+                
+                <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(280px, 1fr));gap:10px;max-height:220px;overflow-y:auto;background:var(--gray800);padding:14px;border-radius:var(--radiusInput);border:1px solid var(--gray600);">
                     @foreach($nests as $nest)
+                        <div style="grid-column: 1 / -1; font-weight: 600; color: var(--primary); font-size: 11px; text-transform: uppercase; margin-top: 6px;">
+                            {{ $nest->name }}
+                        </div>
                         @foreach($nest->eggs as $egg)
-                            <label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer;color:var(--textSecondary);">
+                            <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--gray200);cursor:pointer;">
                                 <input 
                                     type="checkbox" 
                                     name="arix:players_eggs[]" 
