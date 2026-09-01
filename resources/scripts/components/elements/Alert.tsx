@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useStoreState } from 'easy-peasy';
 import { ApplicationStore } from '@/state';
-import { LuPartyPopper, LuMegaphone, LuInfo, LuCircleAlert, LuTriangleAlert, LuCircleCheck, LuCircleX, LuLifeBuoy, LuFlame } from "react-icons/lu";
+import { LuPartyPopper, LuMegaphone, LuInfo, LuAlertCircle, LuAlertTriangle, LuCheckCircle, LuXCircle, LuLifeBuoy, LuFlame } from "react-icons/lu";
 import Markdown from 'markdown-to-jsx';
 import styled from 'styled-components/macro';
 import tw from 'twin.macro';
@@ -44,9 +44,9 @@ const Alert = () => {
     }, [announcementMessage, announcement]);
 
     const handleClose = () => {
-        setIsOpen(false);
         const announcementKey = `${announcementMessage?.slice(0, 5)}-${announcementMessage?.slice(-5)}`;
         localStorage.setItem('closedAnnouncementKey', announcementKey);
+        setIsOpen(false);
     };
 
     return (
@@ -60,11 +60,11 @@ const Alert = () => {
                     : announcementIcon === 'info'
                     ? <LuInfo />
                     : announcementIcon === 'circle-check'
-                    ? <LuCircleCheck />
+                    ? <LuCheckCircle />
                     : announcementIcon === 'circle-alert'
-                    ? <LuCircleAlert />
+                    ? <LuAlertCircle />
                     : announcementIcon === 'triangle-alert'
-                    ? <LuTriangleAlert />
+                    ? <LuAlertTriangle />
                     : announcementIcon === 'life-buoy'
                     ? <LuLifeBuoy />
                     : announcementIcon === 'flame'
@@ -94,7 +94,7 @@ const Alert = () => {
                     }
                     {String(announcementDismissable) === 'true' &&
                         <button className={'p-2 hover:bg-white/20 duration-300 rounded'} onClick={handleClose}>
-                            <LuCircleX />
+                            <LuXCircle />
                         </button>
                     }
                 </div>

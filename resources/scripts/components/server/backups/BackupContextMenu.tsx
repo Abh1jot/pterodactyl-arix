@@ -17,7 +17,7 @@ import Input from '@/components/elements/Input';
 import { restoreServerBackup } from '@/api/server/backups';
 import http, { httpErrorToHuman } from '@/api/http';
 import { Dialog } from '@/components/elements/dialog';
-import { LuCloudDownload, LuArchiveRestore, LuLock, LuLockOpen, LuTrash2 } from "react-icons/lu";
+import { LuDownload, LuArchiveRestore, LuLock, LuLockOpen, LuTrash2 } from "react-icons/lu";
 import { useTranslation } from 'react-i18next';
 
 interface Props {
@@ -173,7 +173,7 @@ export default ({ backup }: Props) => {
                     <div css={tw`text-sm`}>
                         <Can action={'backup.download'}>
                             <DropdownButtonRow onClick={doDownload}>
-                                <LuCloudDownload />
+                                <LuDownload />
                                 <span css={tw`ml-2`}>{t('download')}</span>
                             </DropdownButtonRow>
                         </Can>

@@ -21,7 +21,7 @@ import MoveFileDialog from '@/components/server/files/MoveFileDialog';
 import { Dialog } from '@/components/elements/dialog';
 import { useTranslation } from 'react-i18next';
 import { dirname } from 'pathe';
-import { LuTextCursor, LuMove, LuKey, LuFileArchive, LuFolderOpenDot, LuTrash2, LuCopy, LuDownload } from "react-icons/lu";
+import { LuTextCursor, LuMove, LuKey, LuFileArchive, LuFolderOpen, LuTrash2, LuCopy, LuDownload } from "react-icons/lu";
 
 type ModalType = 'rename' | 'move' | 'chmod';
 
@@ -179,7 +179,7 @@ const FileDropdownMenu = ({ file, path, onRefresh }: FileDropdownMenuProps) => {
                 )}
                 {file.isArchiveType() ? (
                     <Can action={'file.create'}>
-                        <Row onClick={doUnarchive} icon={LuFolderOpenDot} title={t('unarchive')} />
+                        <Row onClick={doUnarchive} icon={LuFolderOpen} title={t('unarchive')} />
                     </Can>
                 ) : (
                     <Can action={'file.archive'}>

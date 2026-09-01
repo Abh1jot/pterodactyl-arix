@@ -25,7 +25,7 @@ import isEqual from 'react-fast-compare';
 import ChmodFileModal from '@/components/server/files/ChmodFileModal';
 import { Dialog } from '@/components/elements/dialog';
 import { useTranslation } from 'react-i18next';
-import { LuTextCursor, LuMove, LuKey, LuFileArchive, LuFolderOpenDot, LuTrash2, LuCopy, LuDownload } from "react-icons/lu";
+import { LuTextCursor, LuMove, LuKey, LuFileArchive, LuFolderOpen, LuTrash2, LuCopy, LuDownload } from "react-icons/lu";
 
 type ModalType = 'rename' | 'move' | 'chmod';
 
@@ -178,7 +178,7 @@ const FileDropdownMenu = ({ file }: { file: FileObject }) => {
                 )}
                 {file.isArchiveType() ? (
                     <Can action={'file.create'}>
-                        <Row onClick={doUnarchive} icon={LuFolderOpenDot} title={t('unarchive')} />
+                        <Row onClick={doUnarchive} icon={LuFolderOpen} title={t('unarchive')} />
                     </Can>
                 ) : (
                     <Can action={'file.archive'}>

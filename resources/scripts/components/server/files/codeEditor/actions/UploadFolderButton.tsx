@@ -13,7 +13,7 @@ import { WithClassname } from '@/components/types';
 import Portal from '@/components/elements/Portal';
 import { CloudUploadIcon } from '@heroicons/react/outline';
 import { useSignal } from '@preact/signals-react';
-import { LuFolderUp } from "react-icons/lu";
+import { LuFolderPlus } from "react-icons/lu";
 import { useTranslation } from 'react-i18next';
 import JSZip from 'jszip';
 import { DropdownButtonRow } from '@/components/elements/DropdownMenu';
@@ -152,7 +152,7 @@ export default ({ className, onRefresh }: UploadButtonProps) => {
                 }}
             />
             <DropdownButtonRow className={className} onClick={() => fileUploadInput.current && fileUploadInput.current.click()}>
-                <LuFolderUp /> {t('upload-folders')}
+                <LuFolderPlus /> {t('upload-folders')}
             </DropdownButtonRow>
         </>
     );

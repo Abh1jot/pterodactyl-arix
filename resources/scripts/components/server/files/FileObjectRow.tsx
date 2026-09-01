@@ -17,14 +17,12 @@ import styles from './style.module.css';
 import { useTranslation } from 'react-i18next';
 import * as locales from 'date-fns/locale';
 
-const getLocale = (localeKey: keyof typeof locales) => {
-    if (locales[localeKey]) {
-        return locales[localeKey];
-    } else {
-        const keyString = String(localeKey);
-        console.warn(`Locale '${keyString}' not found. Falling back to '${locales.enUS}'`);
-        return locales.enUS;
+const getLocale = (localeKey: keyof typeof locales | string) => {
+    if (localeKey === 'en') return locales.enUS;
+    if (locales[localeKey as keyof typeof locales]) {
+        return locales[localeKey as keyof typeof locales];
     }
+    return locales.enUS;
 };
 
 const Clickable: React.FC<{ file: FileObject }> = memo(({ file, children }) => {

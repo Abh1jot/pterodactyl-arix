@@ -4,7 +4,7 @@ import { ServerContext } from '@/state/server';
 import { Form, Formik, FormikHelpers } from 'formik';
 import Field from '@/components/elements/Field';
 import React, { useContext, useEffect, useState } from 'react'
-import { LuCloudDownload } from 'react-icons/lu'
+import { LuDownload } from 'react-icons/lu'
 import { Dialog, DialogWrapperContext } from '@/components/elements/dialog';
 import { Button } from '@/components/elements/button/index';
 import { useFlashKey } from '@/plugins/useFlash';
@@ -114,7 +114,7 @@ export default function UploadFromUrl({ className }: { className?: string }) {
         <>
         <PullFromUrl open={isOpen} onClose={() => setIsOpen(false)} />
         <DropdownButtonRow className={className} onClick={() => setIsOpen(true)}>
-            <LuCloudDownload /> {t('upload-from-url')}
+            <LuDownload /> {t('upload-from-url')}
         </DropdownButtonRow>
         </>
     )
