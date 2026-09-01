@@ -1,0 +1,135 @@
+import React, { useEffect, useState } from 'react';
+import { useStoreState } from 'easy-peasy';
+import { ApplicationStore } from '@/state';
+import { Dialog } from '@/components/elements/dialog';
+import { Button } from '@/components/elements/button/index';
+import classNames from 'classnames';
+
+export default () => {
+    const arixSettings = useStoreState((state: ApplicationStore) => state.settings.data?.arix);
+
+    const trustpilotUrl = arixSettings?.trustpilot_url || '';
+    const buttonEnabled = arixSettings?.trustpilot_button_enabled ?? false;
+    const buttonText = arixSettings?.trustpilot_button_text || 'Review us on Trustpilot';
+    const buttonPosition = arixSettings?.trustpilot_button_position || 'bottom-right';
+    const buttonBg = arixSettings?.trustpilot_button_bg || '#00b67a';
+    const buttonFg = arixSettings?.trustpilot_button_fg || '#ffffff';
+
+    const popupEnabled = arixSettings?.trustpilot_popup_enabled ?? false;
+    const popupFrequency = arixSettings?.trustpilot_popup_frequency ?? 7;
+    const popupTitle = arixSettings?.trustpilot_popup_title || 'Enjoying our server hosting?';
+    const popupMessage = arixSettings?.trustpilot_popup_message || 'We would really appreciate it if you could take 30 seconds to leave us a quick review on Trustpilot!';
+    const popupDismiss = arixSettings?.trustpilot_popup_dismiss || 'Maybe Later';
+
+    const [showPopup, setShowPopup] = useState(false);
+
+    useEffect(() => {
+        if (!trustpilotUrl || !popupEnabled) return;
+
+        const STORAGE_KEY = 'arix_tp_last_prompt';
+        const lastPrompt = localStorage.getItem(STORAGE_KEY);
+        const now = Date.now();
+        const intervalMs = popupFrequency * 24 * 60 * 60 * 1000;
+
+        if (!lastPrompt || (now - parseInt(lastPrompt, 10)) > intervalMs) {
+            // Display popup with a gentle 2.5s delay after page load
+            const timer = setTimeout(() => {
+                setShowPopup(true);
+            }, 2500);
+
+            return () => clearTimeout(timer);
+        }
+    }, [trustpilotUrl, popupEnabled, popupFrequency]);
+
+    const handleDismiss = () => {
+        localStorage.setItem('arix_tp_last_prompt', Date.now().toString());
+        setShowPopup(false);
+    };
+
+    const handleReviewClick = () => {
+        localStorage.setItem('arix_tp_last_prompt', Date.now().toString());
+        setShowPopup(false);
+        window.open(trustpilotUrl, '_blank', 'noopener,noreferrer');
+    };
+
+    if (!trustpilotUrl) {
+        return null;
+    }
+
+    // Position CSS classes for floating button
+    const positionClasses = {
+        'bottom-right': 'bottom-6 right-6',
+        'bottom-left': 'bottom-6 left-6',
+        'top-right': 'top-20 right-6',
+        'top-left': 'top-20 left-6',
+    }[buttonPosition] || 'bottom-6 right-6';
+
+    return (
+        <>
+            {/* Floating Review Pill Button */}
+            {buttonEnabled && (
+                <a
+                    href={trustpilotUrl}
+                    target={'_blank'}
+                    rel={'noopener noreferrer'}
+                    className={classNames(
+                        'fixed z-40 inline-flex items-center gap-2.5 px-4 py-2.5 rounded-full font-semibold text-xs transition duration-300 transform hover:-translate-y-1 hover:scale-105 shadow-lg backdrop-blur-md',
+                        positionClasses
+                    )}
+                    style={{
+                        backgroundColor: buttonBg,
+                        color: buttonFg,
+                        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.2)',
+                    }}
+                >
+                    {/* Trustpilot Star Icon SVG */}
+                    <svg className={'w-4 h-4 flex-shrink-0'} viewBox={'0 0 24 24'} fill={'currentColor'}>
+                        <path d={'M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z'} />
+                    </svg>
+                    <span>{buttonText}</span>
+                </a>
+            )}
+
+            {/* Periodic Review Prompt Dialog */}
+            <Dialog
+                open={showPopup}
+                onClose={handleDismiss}
+                title={''}
+            >
+                <div className={'text-center p-2'}>
+                    {/* Trustpilot 5 Stars Banner Graphic */}
+                    <div className={'flex items-center justify-center gap-1.5 mb-4 text-[#00b67a]'}>
+                        {[...Array(5)].map((_, i) => (
+                            <div key={i} className={'w-8 h-8 rounded bg-[#00b67a] text-white flex items-center justify-center shadow-md'}>
+                                <svg className={'w-5 h-5'} viewBox={'0 0 24 24'} fill={'currentColor'}>
+                                    <path d={'M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z'} />
+                                </svg>
+                            </div>
+                        ))}
+                    </div>
+
+                    <h3 className={'text-lg font-bold text-gray-100 mb-2'}>{popupTitle}</h3>
+                    <p className={'text-sm text-gray-300 leading-relaxed mb-6 max-w-md mx-auto'}>
+                        {popupMessage}
+                    </p>
+
+                    <div className={'flex items-center justify-center gap-3 pt-2'}>
+                        <Button.Text onClick={handleDismiss} className={'text-xs text-gray-400 hover:text-gray-200'}>
+                            {popupDismiss}
+                        </Button.Text>
+                        <button
+                            onClick={handleReviewClick}
+                            className={'px-5 py-2.5 rounded-component text-xs font-bold text-white transition duration-200 shadow-md flex items-center gap-2'}
+                            style={{ backgroundColor: buttonBg }}
+                        >
+                            <svg className={'w-4 h-4'} viewBox={'0 0 24 24'} fill={'currentColor'}>
+                                <path d={'M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z'} />
+                            </svg>
+                            Write a Review on Trustpilot
+                        </button>
+                    </div>
+                </div>
+            </Dialog>
+        </>
+    );
+};

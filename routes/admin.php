@@ -49,6 +49,19 @@ Route::group(['prefix' => 'arix'], function () {
     Route::post('/addons', [Admin\Arix\ArixAddonsController::class, 'store']);
     Route::post('/addons/import-eggs', [Admin\Arix\ArixAddonsController::class, 'importEggs'])->name('admin.arix.addons.import-eggs');
 
+    Route::get('/trustpilot', [Admin\Arix\ArixTrustpilotController::class, 'index'])->name('admin.arix.trustpilot');
+    Route::post('/trustpilot', [Admin\Arix\ArixTrustpilotController::class, 'store']);
+
+    Route::get('/mail-manager', [Admin\Arix\ArixMailManagerController::class, 'index'])->name('admin.arix.mailmanager');
+    Route::post('/mail-manager/broadcast', [Admin\Arix\ArixMailManagerController::class, 'broadcast'])->name('admin.arix.mailmanager.broadcast');
+    Route::post('/mail-manager/calculate-recipients', [Admin\Arix\ArixMailManagerController::class, 'calculateRecipients'])->name('admin.arix.mailmanager.calculate-recipients');
+    Route::post('/mail-manager/test-email', [Admin\Arix\ArixMailManagerController::class, 'sendTestEmail'])->name('admin.arix.mailmanager.test-email');
+    Route::post('/mail-manager/preview', [Admin\Arix\ArixMailManagerController::class, 'renderLivePreview'])->name('admin.arix.mailmanager.preview');
+    Route::get('/mail-manager/templates/{id}', [Admin\Arix\ArixMailManagerController::class, 'getTemplate'])->name('admin.arix.mailmanager.template.get');
+    Route::post('/mail-manager/templates/save', [Admin\Arix\ArixMailManagerController::class, 'saveTemplate'])->name('admin.arix.mailmanager.template.save');
+    Route::delete('/mail-manager/templates/{id}', [Admin\Arix\ArixMailManagerController::class, 'deleteTemplate'])->name('admin.arix.mailmanager.template.delete');
+    Route::post('/mail-manager/settings', [Admin\Arix\ArixMailManagerController::class, 'saveSettings'])->name('admin.arix.mailmanager.settings');
+
     Route::get('/advanced', [Admin\Arix\ArixAdvancedController::class, 'index'])->name('admin.arix.advanced');
     Route::post('/advanced', [Admin\Arix\ArixAdvancedController::class, 'store']);
     

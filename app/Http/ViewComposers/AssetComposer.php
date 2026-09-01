@@ -200,6 +200,19 @@ class AssetComposer
                 'players_enabled' => $this->settings->get('settings::arix:players_enabled', 'true') === 'true',
                 'players_all_minecraft' => $this->settings->get('settings::arix:players_all_minecraft', 'true') === 'true',
                 'players_eggs' => json_decode($this->settings->get('settings::arix:players_eggs', '[]'), true) ?? [],
+
+                /* TRUSTPILOT */
+                'trustpilot_url' => $this->settings->get('settings::arix:trustpilot_url', ''),
+                'trustpilot_button_enabled' => $this->settings->get('settings::arix:trustpilot_button_enabled', 'true') === 'true',
+                'trustpilot_button_text' => $this->settings->get('settings::arix:trustpilot_button_text', 'Review us on Trustpilot'),
+                'trustpilot_button_position' => $this->settings->get('settings::arix:trustpilot_button_position', 'bottom-right'),
+                'trustpilot_button_bg' => $this->settings->get('settings::arix:trustpilot_button_bg', '#00b67a'),
+                'trustpilot_button_fg' => $this->settings->get('settings::arix:trustpilot_button_fg', '#ffffff'),
+                'trustpilot_popup_enabled' => $this->settings->get('settings::arix:trustpilot_popup_enabled', 'true') === 'true',
+                'trustpilot_popup_frequency' => (int) $this->settings->get('settings::arix:trustpilot_popup_frequency', 7),
+                'trustpilot_popup_title' => $this->settings->get('settings::arix:trustpilot_popup_title', 'Enjoying our server hosting?'),
+                'trustpilot_popup_message' => $this->settings->get('settings::arix:trustpilot_popup_message', 'We would really appreciate it if you could take 30 seconds to leave us a quick review on Trustpilot!'),
+                'trustpilot_popup_dismiss' => $this->settings->get('settings::arix:trustpilot_popup_dismiss', 'Maybe Later'),
             ],
             'locale' => config('app.locale') ?? 'en',
             'recaptcha' => [

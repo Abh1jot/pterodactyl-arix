@@ -16,6 +16,7 @@ import { FloatingProvider } from '@/context/FloatingContext';
 import '@/assets/tailwind.css';
 import Spinner from '@/components/elements/Spinner';
 import i18n from '@/i18n';
+import TrustpilotWidget from '@/components/elements/TrustpilotWidget';
 
 const DashboardRouter = lazy(() => import(/* webpackChunkName: "dashboard" */ '@/routers/DashboardRouter'));
 const ServerRouter = lazy(() => import(/* webpackChunkName: "server" */ '@/routers/ServerRouter'));
@@ -88,6 +89,7 @@ const App = () => {
             <StoreProvider store={store}>
                 <FloatingProvider>
                     <ProgressBar />
+                    <TrustpilotWidget />
                     <div css={tw`mx-auto w-auto`}>
                         <Router history={history}>
                             <Switch>

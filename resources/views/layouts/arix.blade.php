@@ -120,6 +120,18 @@
                         </a>
                         <span class="link-tooltip">Addons</span>
                     </li>
+                    <li @if($navbar === 'trustpilot')class="active"@endif>
+                        <a href="{{ route('admin.arix.trustpilot') }}">
+                            <i data-lucide="star"></i>
+                        </a>
+                        <span class="link-tooltip">Trustpilot</span>
+                    </li>
+                    <li @if($navbar === 'mailmanager')class="active"@endif>
+                        <a href="{{ route('admin.arix.mailmanager') }}">
+                            <i data-lucide="send"></i>
+                        </a>
+                        <span class="link-tooltip">Mail Manager</span>
+                    </li>
                     <li @if($navbar === 'advanced')class="active"@endif>
                         <a href="{{ route('admin.arix.advanced') }}">
                             <i data-lucide="cog"></i>
