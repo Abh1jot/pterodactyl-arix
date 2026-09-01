@@ -3,7 +3,8 @@ import { ServerContext } from '@/state/server';
 import { useStoreState } from 'easy-peasy';
 import { ApplicationStore } from '@/state';
 import getPaymenterBilling, { PaymenterBillingData } from '@/api/server/billing/getPaymenterBilling';
-import { CreditCardIcon, ExternalLinkIcon, ClockIcon, ExclamationIcon } from '@heroicons/react/outline';
+import { CreditCardIcon, ClockIcon, ExclamationIcon } from '@heroicons/react/outline';
+import { LuExternalLink } from 'react-icons/lu';
 import { format, parseISO } from 'date-fns';
 
 const BillingAlert = () => {
@@ -98,7 +99,7 @@ const BillingAlert = () => {
                 >
                     <CreditCardIcon className="w-3.5 h-3.5" />
                     Renew Now
-                    <ExternalLinkIcon className="w-3 h-3 opacity-80" />
+                    <LuExternalLink className="w-3 h-3 opacity-80" />
                 </a>
             )}
         </div>

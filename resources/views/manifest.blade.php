@@ -9,10 +9,12 @@
     "theme_color": "{{ $siteConfiguration['arix']['meta_color'] ?? '#0e0e1a' }}",
     "orientation": "portrait-primary",
     "icons": [
+        @if(!empty($siteConfiguration['arix']['meta_favicon']) && !str_starts_with($siteConfiguration['arix']['meta_favicon'], 'http'))
         {
-            "src": "{{ $siteConfiguration['arix']['meta_favicon'] ?? '/favicons/android-chrome-192x192.png' }}",
+            "src": "{{ $siteConfiguration['arix']['meta_favicon'] }}",
             "sizes": "any"
         },
+        @endif
         {
             "src": "/favicons/android-chrome-192x192.png",
             "sizes": "192x192",

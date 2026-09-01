@@ -5,7 +5,8 @@ import { useStoreState } from 'easy-peasy';
 import { ApplicationStore } from '@/state';
 import getPaymenterBilling, { PaymenterBillingData } from '@/api/server/billing/getPaymenterBilling';
 import Spinner from '@/components/elements/Spinner';
-import { CreditCardIcon, ExternalLinkIcon, ClockIcon, ExclamationIcon, CheckCircleIcon } from '@heroicons/react/outline';
+import { CreditCardIcon, ClockIcon, ExclamationIcon, CheckCircleIcon } from '@heroicons/react/outline';
+import { LuExternalLink } from 'react-icons/lu';
 import { format, parseISO } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 
@@ -65,7 +66,7 @@ const BillingCard = () => {
                             rel="noreferrer"
                             className="inline-flex items-center gap-1 mt-3 text-xs text-primary-400 hover:text-primary-300 transition-colors"
                         >
-                            Open Billing Portal <ExternalLinkIcon className="w-3.5 h-3.5" />
+                            Open Billing Portal <LuExternalLink className="w-3.5 h-3.5" />
                         </a>
                     )}
                 </div>
@@ -191,7 +192,7 @@ const BillingCard = () => {
                     >
                         <CreditCardIcon className="w-4 h-4" />
                         Renew Now
-                        <ExternalLinkIcon className="w-3.5 h-3.5 opacity-80" />
+                        <LuExternalLink className="w-3.5 h-3.5 opacity-80" />
                     </a>
                 ) : null}
 
@@ -204,7 +205,7 @@ const BillingCard = () => {
                             !renewal_needed ? 'w-full' : ''
                         }`}
                     >
-                        Manage in Paymenter <ExternalLinkIcon className="w-3 h-3 opacity-70" />
+                        Manage in Paymenter <LuExternalLink className="w-3 h-3 opacity-70" />
                     </a>
                 )}
             </div>
