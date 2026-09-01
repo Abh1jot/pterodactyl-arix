@@ -203,7 +203,7 @@ const LoginContainer = ({ history }: RouteComponentProps) => {
                         </div>
                     </div>
 
-                    {String(registration) === 'true' && (
+                    {String(registration) !== 'false' && (
                         <div className={'mt-6 pt-4 border-t border-gray-600/40 text-center'}>
                             <p className={'text-xs text-gray-400 mb-2'}>Don&apos;t have an account yet?</p>
                             <Link

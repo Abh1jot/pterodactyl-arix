@@ -22,7 +22,7 @@ const Switches = () => {
     return (
         <Switch location={location}>
             <Route path={`${path}/login`} component={LoginContainer} exact />
-            {String(registration) === 'true' && (
+            {String(registration) !== 'false' && (
                 <Route path={`${path}/register`} component={RegisterContainer} exact />
             )}
             <Route path={`${path}/login/checkpoint`} component={LoginCheckpointContainer} />

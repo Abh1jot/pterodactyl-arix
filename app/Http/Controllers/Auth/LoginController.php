@@ -72,4 +72,24 @@ class LoginController extends AbstractLoginController
             ],
         ]);
     }
+
+    /**
+     * Handle a logout request to the application.
+     */
+    public function logout(Request $request): JsonResponse|\Illuminate\Http\RedirectResponse
+    {
+        $this->auth->guard()->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        if ($request->wantsJson() || $request->isJson() || $request->ajax()) {
+            return new JsonResponse([
+                'data' => [
+                    'complete' => true,
+                ],
+            ]);
+        }
+
+        return redirect('/auth/login');
+    }
 }

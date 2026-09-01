@@ -51,7 +51,7 @@ class ArixAdvancedController extends Controller
             'languageOptions' => $this->settings->get('settings::arix:languageOptions', json_encode([['key' => 'en', 'name' => 'English']])),
             'languages' => $this->getAvailableLanguages(),
             'dashboardPage' => $this->settings->get('settings::arix:dashboardPage', config('arix.dashboardPage', true) ? 'true' : 'false'),
-            'registration' => $this->settings->get('settings::arix:registration', config('arix.registration', false) ? 'true' : 'false'),
+            'registration' => $this->settings->get('settings::arix:registration', config('arix.registration', true) ? 'true' : 'false'),
             'arixSettings' => $arixSettings,
         ]);
     }

@@ -141,7 +141,7 @@ return [
         'lowResourcesAlert' => false,
         'alertLink'         => '',
         'dashboardPage'       => true,
-        'registration'     => false,
+        'registration'     => true,
         'defaultMode' => 'darkmode',
         'copyright' => 'Powered by Azion Cloud',
 

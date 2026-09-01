@@ -167,7 +167,7 @@ class AssetComposer
                 'lowResourcesAlert' => $this->settings->get('settings::arix:lowResourcesAlert', false),
                 'alertLink'         => $this->settings->get('settings::arix:alertLink', ''),
                 'dashboardPage'       => $this->settings->get('settings::arix:dashboardPage', true),
-                'registration'     => $this->settings->get('settings::arix:registration', false),
+                'registration'     => filter_var($this->settings->get('settings::arix:registration', config('arix.registration', true)), FILTER_VALIDATE_BOOLEAN),
                 'defaultMode' => $this->settings->get('settings::arix:defaultMode', 'darkmode'),
                 'copyright' => $this->settings->get('settings::arix:copyright', 'Powered by Azion Cloud'),
 
