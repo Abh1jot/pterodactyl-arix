@@ -19,7 +19,7 @@ import {
     HiOutlinePuzzle, HiPuzzle, HiOutlineCube, HiCube,
     HiOutlineGlobeAlt, HiGlobeAlt, HiOutlineSparkles, HiSparkles, HiOutlineChip, HiChip
  } from "react-icons/hi";
-import { LuUser, LuEye, LuLayoutGrid, LuTerminal, LuFolder, LuDatabase, LuCalendar, LuUsers, LuArchive, LuGlobe, LuSlidersVertical, LuCog, LuPuzzle, LuBox, LuGlobe2, LuWand2, LuCpu } from "react-icons/lu";
+import { LuUser, LuEye, LuLayoutGrid, LuTerminal, LuFolder, LuDatabase, LuCalendar, LuUsers, LuArchive, LuGlobe, LuSliders, LuCog, LuPuzzle, LuBox, LuGlobe2, LuWand2, LuCpu } from "react-icons/lu";
 import { 
     RiUserLine, RiEyeLine, RiLayoutGridLine, RiTerminalBoxLine, RiFolderOpenLine, RiDatabaseLine, RiCalendarLine, RiGroupLine, RiArchiveLine, RiGlobalLine, RiSoundModuleLine, RiSettings2Line,
     RiUserFill, RiEyeFill, RiLayoutGridFill, RiTerminalBoxFill, RiFolderOpenFill, RiDatabaseFill, RiCalendarFill, RiGroupFill, RiArchiveFill, RiGlobalFill, RiSoundModuleFill, RiSettings2Fill,
@@ -280,7 +280,7 @@ export default {
                 path: '/startup',
                 permission: 'startup.*',
                 name: 'startup',
-                icon: [HiOutlineAdjustments, HiAdjustments, LuSlidersVertical, RiSoundModuleLine, RiSoundModuleFill],
+                icon: [HiOutlineAdjustments, HiAdjustments, LuSliders, RiSoundModuleLine, RiSoundModuleFill],
                 component: StartupContainer,
             },
         ]
