@@ -9,7 +9,7 @@ use Pterodactyl\Models\Server;
 use Illuminate\Http\JsonResponse;
 use Pterodactyl\Facades\Activity;
 use Pterodactyl\Services\Nodes\NodeJWTService;
-use Pterodactyl\Repositories\Wings\DaemonFileRepository;
+use Pterodactyl\Exceptions\Http\Connection\DaemonConnectionException;
 use Pterodactyl\Transformers\Api\Client\FileObjectTransformer;
 use Pterodactyl\Http\Controllers\Api\Client\ClientApiController;
 use Pterodactyl\Http\Requests\Api\Client\Servers\Files\CopyFileRequest;
@@ -43,9 +43,23 @@ class FileController extends ClientApiController
      */
     public function directory(ListFilesRequest $request, Server $server): array
     {
-        $contents = $this->fileRepository
-            ->setServer($server)
-            ->getDirectory($request->get('directory') ?? '/');
+        $directory = $request->get('directory') ?? '/';
+
+        try {
+            $contents = $this->fileRepository
+                ->setServer($server)
+                ->getDirectory($directory);
+        } catch (DaemonConnectionException $exception) {
+            // If requesting a non-root subfolder that does not exist yet on Wings (e.g. /mods, /plugins),
+            // return an empty listing gracefully instead of throwing a 500 error.
+            if ($directory !== '/' && ($exception->getStatusCode() === 404 || $exception->getStatusCode() === 500)) {
+                return $this->fractal->collection([])
+                    ->transformWith($this->getTransformer(FileObjectTransformer::class))
+                    ->toArray();
+            }
+
+            throw $exception;
+        }
 
         return $this->fractal->collection($contents)
             ->transformWith($this->getTransformer(FileObjectTransformer::class))
