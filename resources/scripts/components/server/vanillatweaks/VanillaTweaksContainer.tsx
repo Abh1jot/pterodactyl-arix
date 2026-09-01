@@ -236,6 +236,11 @@ export default () => {
 
         try {
             const dir = await detectDatapacksDirectory();
+            try {
+                await createDirectory(uuid, dir.replace(/\/datapacks$/, ''), 'datapacks');
+            } catch {
+                // directory may already exist
+            }
             await pullFile(uuid, pack.downloadUrl, dir, pack.filename);
 
             addFlash({
