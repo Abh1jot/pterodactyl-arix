@@ -38,6 +38,7 @@ export interface PlayerData {
 export default () => {
     const uuid = ServerContext.useStoreState((state) => state.server.data!.uuid);
     const serverName = ServerContext.useStoreState((state) => state.server.data!.name);
+    const allocations = ServerContext.useStoreState((state) => state.server.data?.allocations || []);
     const { addFlash, clearFlashes } = useFlash();
 
     const [loading, setLoading] = useState(true);
@@ -344,6 +345,120 @@ export default () => {
                     }
                 }
             } catch {}
+
+            // 5. Detect Online Players from Logs (Vanilla, Spigot, Paper, Purpur, Forge, Fabric, Mohist, Bungee, Velocity, Bedrock)
+            const onlinePlayerNames = new Set<string>();
+
+            try {
+                let logData = '';
+                try {
+                    logData = await getFileContents(uuid, 'logs/latest.log');
+                } catch {
+                    try {
+                        logData = await getFileContents(uuid, 'logs/proxy.log');
+                    } catch {}
+                }
+
+                if (logData) {
+                    const lines = logData.split('\n');
+                    for (const line of lines) {
+                        if (/Stopping server|Closing Server|Stopping proxy/i.test(line)) {
+                            onlinePlayerNames.clear();
+                            continue;
+                        }
+
+                        // Match Join events
+                        const joinMatch = line.match(/(?:\[.*?\]:\s+|\s*)([a-zA-Z0-9_\.\*]{1,24})(?:\s*\[\/[0-9a-fA-F\.:]+\])?\s+(?:logged in with entity id|joined the game|has connected|connected to)/i)
+                            || line.match(/Player connected:\s*([a-zA-Z0-9_\.\*]{1,24})/i);
+
+                        if (joinMatch && joinMatch[1]) {
+                            const name = joinMatch[1].trim();
+                            if (!['Server', 'INFO', 'WARN', 'ERROR', 'User', 'Thread', 'Proxy'].includes(name)) {
+                                onlinePlayerNames.add(name.toLowerCase());
+                            }
+                        }
+
+                        // Match Leave events
+                        const leaveMatch = line.match(/(?:\[.*?\]:\s+|\s*)([a-zA-Z0-9_\.\*]{1,24})\s+(?:lost connection|left the game|disconnected|has disconnected)/i)
+                            || line.match(/Player disconnected:\s*([a-zA-Z0-9_\.\*]{1,24})/i);
+
+                        if (leaveMatch && leaveMatch[1]) {
+                            onlinePlayerNames.delete(leaveMatch[1].trim().toLowerCase());
+                        }
+
+                        // Match /list responses
+                        const listMatch = line.match(/(?:players online:\s*|Connected players:\s*|Online:\s*)([^\r\n]+)/i);
+                        if (listMatch && listMatch[1]) {
+                            const rawList = listMatch[1].trim();
+                            if (rawList && !rawList.startsWith('0/')) {
+                                const parsedNames = rawList.split(',').map(n => n.trim().replace(/^§[0-9a-fk-or]/g, '')).filter(Boolean);
+                                for (const pName of parsedNames) {
+                                    if (pName && pName.length <= 24 && !pName.includes(' ') && !['There', 'are', 'of', 'a', 'max'].includes(pName)) {
+                                        onlinePlayerNames.add(pName.toLowerCase());
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } catch (e) {
+                console.warn('Error reading server logs for online player tracking:', e);
+            }
+
+            // Method B: Live Minecraft Server Query Ping Status
+            try {
+                const defaultAllocation = allocations.find(a => a.isDefault) || allocations[0];
+                if (defaultAllocation) {
+                    const host = defaultAllocation.ipAlias || defaultAllocation.ip;
+                    const port = defaultAllocation.port;
+                    if (host && host !== '127.0.0.1' && host !== '0.0.0.0') {
+                        const controller = new AbortController();
+                        const timeoutId = setTimeout(() => controller.abort(), 3500);
+                        const res = await fetch(`https://api.mcstatus.io/v2/status/java/${host}:${port}`, { signal: controller.signal })
+                            .catch(() => null);
+                        clearTimeout(timeoutId);
+
+                        if (res && res.ok) {
+                            const statusData = await res.json();
+                            if (statusData && statusData.online && statusData.players?.list) {
+                                for (const p of statusData.players.list) {
+                                    if (p && (p.name_clean || p.name_raw || p.name)) {
+                                        const cleanName = (p.name_clean || p.name_raw || p.name).trim();
+                                        onlinePlayerNames.add(cleanName.toLowerCase());
+                                        const pKey = cleanName.toLowerCase();
+                                        if (!playerMap[pKey]) {
+                                            const isBedrock = checkIsBedrock(cleanName, p.uuid);
+                                            playerMap[pKey] = {
+                                                name: cleanName,
+                                                uuid: p.uuid || '',
+                                                isBedrock,
+                                                isOnline: true,
+                                                isOp: false,
+                                                isWhitelisted: false,
+                                                isBanned: false,
+                                                avatarUrl: getAvatarUrl(cleanName, isBedrock),
+                                                bustUrl: getBustUrl(cleanName, isBedrock),
+                                            };
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } catch (e) {
+                console.warn('Error querying live server status:', e);
+            }
+
+            // Apply online status to all matched players
+            for (const [key, player] of Object.entries(playerMap)) {
+                if (onlinePlayerNames.has(key) || onlinePlayerNames.has(player.name.toLowerCase())) {
+                    player.isOnline = true;
+                }
+            }
+
+            // Trigger non-blocking list command to ensure fresh logs for subsequent checks
+            sendCommand(uuid, 'list').catch(() => {});
 
             // Real server players only - NO FAKE DEMOS
             setPlayers(Object.values(playerMap));

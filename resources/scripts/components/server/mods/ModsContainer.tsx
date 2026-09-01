@@ -153,9 +153,12 @@ export default () => {
 
     useEffect(() => {
         if (tab === 'browse') {
-            handleSearch();
+            const timer = setTimeout(() => {
+                handleSearch();
+            }, 350);
+            return () => clearTimeout(timer);
         }
-    }, [loader, category, gameVersion, tab]);
+    }, [loader, category, gameVersion, query, tab]);
 
     // Install mod to /mods
     const installMod = async (mod: ModrinthMod) => {

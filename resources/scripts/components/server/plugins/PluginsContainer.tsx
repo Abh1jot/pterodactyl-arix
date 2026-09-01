@@ -152,9 +152,12 @@ export default () => {
 
     useEffect(() => {
         if (tab === 'browse') {
-            handleSearch();
+            const timer = setTimeout(() => {
+                handleSearch();
+            }, 350);
+            return () => clearTimeout(timer);
         }
-    }, [source, category, tab]);
+    }, [source, category, query, tab]);
 
     // Install plugin
     const installModrinthPlugin = async (plugin: ModrinthPlugin) => {

@@ -9,6 +9,7 @@ import Field from '@/components/elements/Field';
 import tw from 'twin.macro';
 import { ApplicationStore } from '@/state';
 import { UserCircleIcon, KeyIcon, EyeIcon, EyeOffIcon } from '@heroicons/react/outline';
+import { LuUserPlus } from 'react-icons/lu';
 import { Button } from '@/components/elements/button/index';
 import Reaptcha from 'reaptcha';
 import useFlash from '@/plugins/useFlash';
@@ -203,12 +204,14 @@ const LoginContainer = ({ history }: RouteComponentProps) => {
                     </div>
 
                     {String(registration) === 'true' && (
-                        <div css={tw`mt-6 text-center`}>
+                        <div className={'mt-6 pt-4 border-t border-gray-600/40 text-center'}>
+                            <p className={'text-xs text-gray-400 mb-2'}>Don&apos;t have an account yet?</p>
                             <Link
                                 to={'/auth/register'}
-                                css={tw`text-xs text-neutral-300 tracking-wide uppercase no-underline hover:text-neutral-200`}
+                                className={'inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-primary border border-primary/50 hover:bg-primary/20 hover:border-primary rounded transition-all duration-200 no-underline w-full'}
                             >
-                                {t('login.new-here')}
+                                <LuUserPlus className={'w-4 h-4'} />
+                                {t('login.new-here') || 'Create an account / Register here'}
                             </Link>
                         </div>
                     )}

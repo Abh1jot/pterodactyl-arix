@@ -119,8 +119,81 @@
             title="Social Login & OAuth Configuration" 
             description="Configure client credentials to enable 1-click Discord, Google, and GitHub social logins and automated account creation."
         >
+            {{-- Quick Documentation / Guide Box --}}
+            <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--gray600); border-radius: var(--radiusInput); padding: 18px; margin-bottom: 24px;">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <i class="fa fa-book" style="color: var(--primary); font-size: 16px;"></i>
+                        <span style="font-weight: 600; color: #fff; font-size: 14px;">Social Login Setup & API Key Guide</span>
+                    </div>
+                    <span style="font-size: 11px; background: rgba(59, 130, 246, 0.2); color: #93c5fd; padding: 3px 8px; border-radius: 4px; font-weight: 500;">
+                        Step-by-Step Instructions
+                    </span>
+                </div>
+                <p style="color: var(--gray300); font-size: 12px; margin-bottom: 14px; line-height: 1.5;">
+                    Follow these step-by-step instructions for each provider to generate your Client ID and Client Secret keys. Once filled in below, the respective login button will automatically appear on your login & register pages.
+                </p>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px;">
+                    {{-- Discord Guide Card --}}
+                    <div style="background: rgba(88, 101, 242, 0.08); border: 1px solid rgba(88, 101, 242, 0.3); border-radius: 6px; padding: 14px;">
+                        <div style="font-weight: 600; color: #5865F2; font-size: 13px; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
+                            <i class="fa-brands fa-discord"></i> Discord Setup
+                        </div>
+                        <ol style="margin: 0; padding-left: 18px; color: var(--gray300); font-size: 11.5px; line-height: 1.6;">
+                            <li>Open <a href="https://discord.com/developers/applications" target="_blank" style="color: #93c5fd; text-decoration: underline;">Discord Developer Portal</a>.</li>
+                            <li>Click <strong>New Application</strong> and give it a name.</li>
+                            <li>Navigate to <strong>OAuth2 &rarr; General</strong> on the left menu.</li>
+                            <li>Under <strong>Redirects</strong>, click <em>Add Redirect</em> and paste:
+                                <div style="margin-top: 4px; word-break: break-all; background: rgba(0,0,0,0.3); padding: 4px 6px; border-radius: 4px; font-family: monospace; color: #6ee7b7; font-size: 10.5px;">
+                                    {{ route('auth.social.callback', ['provider' => 'discord']) }}
+                                </div>
+                            </li>
+                            <li style="margin-top: 4px;">Copy <strong>Client ID</strong> and click <strong>Reset Secret</strong> to copy <strong>Client Secret</strong>.</li>
+                        </ol>
+                    </div>
+
+                    {{-- Google Guide Card --}}
+                    <div style="background: rgba(234, 67, 53, 0.08); border: 1px solid rgba(234, 67, 53, 0.3); border-radius: 6px; padding: 14px;">
+                        <div style="font-weight: 600; color: #EA4335; font-size: 13px; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
+                            <i class="fa-brands fa-google"></i> Google Setup
+                        </div>
+                        <ol style="margin: 0; padding-left: 18px; color: var(--gray300); font-size: 11.5px; line-height: 1.6;">
+                            <li>Open <a href="https://console.cloud.google.com/apis/credentials" target="_blank" style="color: #93c5fd; text-decoration: underline;">Google Cloud Console</a>.</li>
+                            <li>Set up your <strong>OAuth consent screen</strong> (External &rarr; Add app name & email).</li>
+                            <li>Click <strong>Create Credentials &rarr; OAuth client ID</strong>.</li>
+                            <li>Select <strong>Web application</strong> as the Application Type.</li>
+                            <li>Under <strong>Authorized redirect URIs</strong>, click <em>ADD URI</em> and paste:
+                                <div style="margin-top: 4px; word-break: break-all; background: rgba(0,0,0,0.3); padding: 4px 6px; border-radius: 4px; font-family: monospace; color: #6ee7b7; font-size: 10.5px;">
+                                    {{ route('auth.social.callback', ['provider' => 'google']) }}
+                                </div>
+                            </li>
+                            <li style="margin-top: 4px;">Copy <strong>Client ID</strong> and <strong>Client Secret</strong> into the inputs below.</li>
+                        </ol>
+                    </div>
+
+                    {{-- GitHub Guide Card --}}
+                    <div style="background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 6px; padding: 14px;">
+                        <div style="font-weight: 600; color: #e2e8f0; font-size: 13px; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
+                            <i class="fa-brands fa-github"></i> GitHub Setup
+                        </div>
+                        <ol style="margin: 0; padding-left: 18px; color: var(--gray300); font-size: 11.5px; line-height: 1.6;">
+                            <li>Open <a href="https://github.com/settings/developers" target="_blank" style="color: #93c5fd; text-decoration: underline;">GitHub Developer Settings</a>.</li>
+                            <li>Click <strong>New OAuth App</strong>.</li>
+                            <li>Set <strong>Homepage URL</strong> to: <code>{{ config('app.url') }}</code></li>
+                            <li>Set <strong>Authorization callback URL</strong> to:
+                                <div style="margin-top: 4px; word-break: break-all; background: rgba(0,0,0,0.3); padding: 4px 6px; border-radius: 4px; font-family: monospace; color: #6ee7b7; font-size: 10.5px;">
+                                    {{ route('auth.social.callback', ['provider' => 'github']) }}
+                                </div>
+                            </li>
+                            <li style="margin-top: 4px;">Click <strong>Register application</strong>, then copy <strong>Client ID</strong> and generate a <strong>Client Secret</strong>.</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+
             <div style="font-weight: 600; color: var(--primary); font-size: 13px; margin-bottom: 8px;">
-                Discord OAuth2 (Redirect URI: <code>{{ route('auth.social.callback', ['provider' => 'discord']) }}</code>)
+                Discord OAuth2 Credentials
             </div>
             <x-arix.input-field 
                 id="arix:discord_client_id" 
@@ -138,7 +211,7 @@
             <hr style="margin: 20px 0; border: 0; border-top: 1px solid var(--gray600);" />
 
             <div style="font-weight: 600; color: var(--primary); font-size: 13px; margin-bottom: 8px;">
-                Google OAuth2 (Redirect URI: <code>{{ route('auth.social.callback', ['provider' => 'google']) }}</code>)
+                Google OAuth2 Credentials
             </div>
             <x-arix.input-field 
                 id="arix:google_client_id" 
@@ -156,7 +229,7 @@
             <hr style="margin: 20px 0; border: 0; border-top: 1px solid var(--gray600);" />
 
             <div style="font-weight: 600; color: var(--primary); font-size: 13px; margin-bottom: 8px;">
-                GitHub OAuth2 (Redirect URI: <code>{{ route('auth.social.callback', ['provider' => 'github']) }}</code>)
+                GitHub OAuth2 Credentials
             </div>
             <x-arix.input-field 
                 id="arix:github_client_id" 

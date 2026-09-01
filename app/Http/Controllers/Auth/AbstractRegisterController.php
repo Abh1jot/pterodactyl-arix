@@ -70,17 +70,23 @@ abstract class AbstractRegisterController extends Controller
 
         $user = new UserCreationService($connection, $hasher, $passwordBroker, $repository);
 
-        $user->handle([
+        $data = [
             'email' => $request->input('email'),
             'username' => $request->input('username'),
             'name_first' => $request->input('firstname'),
-            'name_last' => $request->input('lastname')
-        ]);
+            'name_last' => $request->input('lastname'),
+        ];
+
+        if ($request->filled('password')) {
+            $data['password'] = $request->input('password');
+        }
+
+        $user->handle($data);
 
         return new JsonResponse([
             'data' => [
                 'complete' => true,
-                'intended' => $this->redirectPath()
+                'intended' => $this->redirectPath(),
             ],
         ]);
     }
