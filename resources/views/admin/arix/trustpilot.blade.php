@@ -66,7 +66,7 @@
             </select>
         </div>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-top: 12px;">
             <x-arix.color-input
                 id="trustpilot_button_bg" 
                 name="trustpilot_button_bg"

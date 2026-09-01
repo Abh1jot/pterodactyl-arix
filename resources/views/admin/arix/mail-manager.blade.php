@@ -15,42 +15,48 @@
         margin-bottom: 24px;
         box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
     }
+    @media (max-width: 640px) {
+        .mm-card {
+            padding: 16px;
+        }
+    }
     .mm-stat-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-        gap: 16px;
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        gap: 14px;
         margin-bottom: 24px;
     }
     .mm-stat-card {
         background: rgba(255, 255, 255, 0.03);
         border: 1px solid rgba(255, 255, 255, 0.06);
         border-radius: 10px;
-        padding: 16px 20px;
+        padding: 14px 16px;
         display: flex;
         align-items: center;
-        gap: 16px;
+        gap: 14px;
     }
     .mm-stat-icon {
-        width: 44px;
-        height: 44px;
+        width: 40px;
+        height: 40px;
         border-radius: 10px;
         background: rgba(74, 53, 207, 0.15);
         color: #7b68ee;
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 20px;
+        font-size: 18px;
+        flex-shrink: 0;
     }
     .mm-stat-val {
-        font-size: 22px;
+        font-size: 20px;
         font-weight: 700;
         color: #fff;
         line-height: 1.1;
     }
     .mm-stat-lbl {
-        font-size: 12px;
+        font-size: 11.5px;
         color: #94a3b8;
-        margin-top: 4px;
+        margin-top: 3px;
     }
     .mm-tabs {
         display: flex;
@@ -59,6 +65,8 @@
         padding-bottom: 12px;
         margin-bottom: 24px;
         overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        white-space: nowrap;
     }
     .mm-tab-btn {
         background: transparent;
@@ -73,6 +81,7 @@
         align-items: center;
         gap: 8px;
         transition: all 0.2s ease;
+        flex-shrink: 0;
     }
     .mm-tab-btn:hover {
         color: #fff;
@@ -135,6 +144,28 @@
     .form-control-custom:focus {
         border-color: #4a35cf;
         box-shadow: 0 0 0 2px rgba(74, 53, 207, 0.25);
+    }
+    .mm-compose-grid {
+        display: grid;
+        grid-template-columns: 1.4fr 1fr;
+        gap: 24px;
+    }
+    .mm-form-2col {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+    }
+    @media (max-width: 1024px) {
+        .mm-compose-grid {
+            grid-template-columns: 1fr;
+            gap: 18px;
+        }
+    }
+    @media (max-width: 640px) {
+        .mm-form-2col {
+            grid-template-columns: 1fr;
+            gap: 14px;
+        }
     }
     .preview-phone-frame {
         max-width: 380px;
@@ -213,7 +244,7 @@
 <div id="tab-compose" class="mm-tab-content">
     <form action="{{ route('admin.arix.mailmanager.broadcast') }}" method="POST" id="broadcastForm">
         {!! csrf_field() !!}
-        <div style="display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px;">
+        <div class="mm-compose-grid">
             <!-- Left Column: Message Content -->
             <div class="mm-card">
                 <h3 style="margin-top: 0; color: #fff; font-size: 16px; font-weight: 700; margin-bottom: 18px; display: flex; align-items: center; gap: 8px;">
@@ -235,7 +266,7 @@
                     <input type="text" id="subject" name="subject" required class="form-control-custom" placeholder="e.g. Scheduled Infrastructure Maintenance on {{ $settings['brand_name'] }}" />
                 </div>
 
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                <div class="mm-form-2col">
                     <div class="form-group-custom">
                         <label for="from_name">Sender Name</label>
                         <input type="text" id="from_name" name="from_name" class="form-control-custom" value="{{ $settings['default_from_name'] }}" placeholder="e.g. Server Administration" />
@@ -510,7 +541,7 @@
         <div class="mm-card">
             <h3 style="margin-top: 0; color: #fff; font-size: 17px; font-weight: 700; margin-bottom: 18px;">Email Branding & Master Layout</h3>
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+            <div class="mm-form-2col">
                 <div class="form-group-custom">
                     <label for="brand_name">Brand / Company Name</label>
                     <input type="text" id="brand_name" name="brand_name" class="form-control-custom" value="{{ $settings['brand_name'] }}" />
@@ -521,7 +552,7 @@
                 </div>
             </div>
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+            <div class="mm-form-2col">
                 <div class="form-group-custom">
                     <label for="logo_url">Header Logo Image URL</label>
                     <input type="url" id="logo_url" name="logo_url" class="form-control-custom" value="{{ $settings['logo_url'] }}" placeholder="https://domain.com/logo.png" />
@@ -532,7 +563,7 @@
                 </div>
             </div>
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+            <div class="mm-form-2col">
                 <div class="form-group-custom">
                     <label for="support_url">Support Desk URL</label>
                     <input type="url" id="support_url" name="support_url" class="form-control-custom" value="{{ $settings['support_url'] }}" placeholder="https://domain.com/support" />
@@ -556,7 +587,7 @@
             <hr style="margin: 20px 0; border-color: rgba(255,255,255,0.08);" />
 
             <h4 style="color: #fff; font-size: 15px; font-weight: 700; margin-bottom: 14px;">Throttled Batch Dispatching</h4>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+            <div class="mm-form-2col">
                 <div class="form-group-custom">
                     <label for="batch_size">Batch Chunk Size (Emails per batch)</label>
                     <input type="number" id="batch_size" name="batch_size" min="5" max="500" class="form-control-custom" value="{{ $settings['batch_size'] }}" />

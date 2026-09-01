@@ -56,13 +56,13 @@ export default () => {
         return null;
     }
 
-    // Position CSS classes for floating button
+    // Position CSS classes for floating button with mobile safe spacing
     const positionClasses = {
-        'bottom-right': 'bottom-6 right-6',
-        'bottom-left': 'bottom-6 left-6',
-        'top-right': 'top-20 right-6',
-        'top-left': 'top-20 left-6',
-    }[buttonPosition] || 'bottom-6 right-6';
+        'bottom-right': 'bottom-4 right-4 sm:bottom-6 sm:right-6',
+        'bottom-left': 'bottom-4 left-4 sm:bottom-6 sm:left-6',
+        'top-right': 'top-16 right-4 sm:top-20 sm:right-6',
+        'top-left': 'top-16 left-4 sm:top-20 sm:left-6',
+    }[buttonPosition] || 'bottom-4 right-4 sm:bottom-6 sm:right-6';
 
     return (
         <>
@@ -73,7 +73,7 @@ export default () => {
                     target={'_blank'}
                     rel={'noopener noreferrer'}
                     className={classNames(
-                        'fixed z-40 inline-flex items-center gap-2.5 px-4 py-2.5 rounded-full font-semibold text-xs transition duration-300 transform hover:-translate-y-1 hover:scale-105 shadow-lg backdrop-blur-md',
+                        'fixed z-40 inline-flex items-center gap-2 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-full font-semibold text-xs transition duration-300 transform hover:-translate-y-1 hover:scale-105 shadow-lg backdrop-blur-md',
                         positionClasses
                     )}
                     style={{
@@ -86,7 +86,7 @@ export default () => {
                     <svg className={'w-4 h-4 flex-shrink-0'} viewBox={'0 0 24 24'} fill={'currentColor'}>
                         <path d={'M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z'} />
                     </svg>
-                    <span>{buttonText}</span>
+                    <span className={'truncate max-w-[180px] sm:max-w-none'}>{buttonText}</span>
                 </a>
             )}
 
@@ -96,30 +96,30 @@ export default () => {
                 onClose={handleDismiss}
                 title={''}
             >
-                <div className={'text-center p-2'}>
+                <div className={'text-center p-1 sm:p-2'}>
                     {/* Trustpilot 5 Stars Banner Graphic */}
                     <div className={'flex items-center justify-center gap-1.5 mb-4 text-[#00b67a]'}>
                         {[...Array(5)].map((_, i) => (
-                            <div key={i} className={'w-8 h-8 rounded bg-[#00b67a] text-white flex items-center justify-center shadow-md'}>
-                                <svg className={'w-5 h-5'} viewBox={'0 0 24 24'} fill={'currentColor'}>
+                            <div key={i} className={'w-7 h-7 sm:w-8 sm:h-8 rounded bg-[#00b67a] text-white flex items-center justify-center shadow-md'}>
+                                <svg className={'w-4 h-4 sm:w-5 sm:h-5'} viewBox={'0 0 24 24'} fill={'currentColor'}>
                                     <path d={'M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z'} />
                                 </svg>
                             </div>
                         ))}
                     </div>
 
-                    <h3 className={'text-lg font-bold text-gray-100 mb-2'}>{popupTitle}</h3>
-                    <p className={'text-sm text-gray-300 leading-relaxed mb-6 max-w-md mx-auto'}>
+                    <h3 className={'text-base sm:text-lg font-bold text-gray-100 mb-2'}>{popupTitle}</h3>
+                    <p className={'text-xs sm:text-sm text-gray-300 leading-relaxed mb-6 max-w-md mx-auto'}>
                         {popupMessage}
                     </p>
 
-                    <div className={'flex items-center justify-center gap-3 pt-2'}>
-                        <Button.Text onClick={handleDismiss} className={'text-xs text-gray-400 hover:text-gray-200'}>
+                    <div className={'flex flex-col-reverse sm:flex-row items-center justify-center gap-2.5 pt-2'}>
+                        <Button.Text onClick={handleDismiss} className={'w-full sm:w-auto text-xs text-gray-400 hover:text-gray-200 py-2'}>
                             {popupDismiss}
                         </Button.Text>
                         <button
                             onClick={handleReviewClick}
-                            className={'px-5 py-2.5 rounded-component text-xs font-bold text-white transition duration-200 shadow-md flex items-center gap-2'}
+                            className={'w-full sm:w-auto px-5 py-2.5 rounded-component text-xs font-bold text-white transition duration-200 shadow-md flex items-center justify-center gap-2'}
                             style={{ backgroundColor: buttonBg }}
                         >
                             <svg className={'w-4 h-4'} viewBox={'0 0 24 24'} fill={'currentColor'}>
