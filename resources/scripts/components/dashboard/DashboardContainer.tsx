@@ -157,24 +157,37 @@ export default () => {
         if (!error) clearFlashes('dashboard');
     }, [error]);
 
+    const discordInviteLink = React.useMemo(() => {
+        if (!discord) return '';
+        if (guildData?.instant_invite) return guildData.instant_invite;
+        if (discord.startsWith('http://') || discord.startsWith('https://')) return discord;
+        if (discord.includes('discord.gg/') || discord.includes('discord.com/invite/')) {
+            return `https://${discord.replace(/^https?:\/\//, '')}`;
+        }
+        if (/^\d+$/.test(discord.trim())) {
+            return `https://discord.com/invite/${discord.trim()}`;
+        }
+        return `https://discord.gg/${discord.trim()}`;
+    }, [discord, guildData]);
+
     useEffect(() => {
+        if (!discord) return;
+        const trimmed = discord.trim();
+        if (!/^\d+$/.test(trimmed)) return;
+
         const fetchData = async () => {
             try {
-                const response = await fetch(`https://discord.com/api/guilds/${discord}/widget.json`);
-
-                if (!response.ok) {
-                    throw new Error('Failed to fetch guild data');
-                }
-
-            const data = await response.json();
+                const response = await fetch(`https://discord.com/api/guilds/${trimmed}/widget.json`);
+                if (!response.ok) return;
+                const data = await response.json();
                 setGuildData(data);
             } catch (error) {
-                console.error('Error fetching guild data:', error);
+                // Silently fallback to direct link
             }
         };
 
         fetchData();
-    }, []);
+    }, [discord]);
 
     // Handle drag end
     const handleDragEnd = (event: DragEndEvent) => {
@@ -295,14 +308,15 @@ export default () => {
                         </div>
                     )}
                 </div>
-                {String(discordBox) == 'true' &&
-                <a href={guildData ? guildData.instant_invite : ''} target="_blank" className={'group lg:max-w-[275px] w-full border border-[#6374AC] hover:border-[#97A8E0] rounded-box flex items-center justify-between px-6 py-5 duration-300'} css={'background-image:radial-gradient(circle, rgba(27,43,104,1) 0%, rgba(9,39,78,1) 100%);'}>
+                {String(discordBox) == 'true' && (
+                <a href={discordInviteLink || '#'} target="_blank" rel="noreferrer" className={'group lg:max-w-[275px] w-full border border-[#6374AC] hover:border-[#97A8E0] rounded-box flex items-center justify-between px-6 py-5 duration-300'} css={'background-image:radial-gradient(circle, rgba(27,43,104,1) 0%, rgba(9,39,78,1) 100%);'}>
                     <div>
                         <span className={'font-light text-sm text-white/70'}>{guildData ? guildData.presence_count : '000'} {t('members-online')}</span>
                         <p className={'font-medium text-white'}>{t('join-our-discord')}</p>
                     </div>
                     <FaDiscord className={'text-[2.5rem] text-white/70 group-hover:text-white duration-300'}/>
-                </a>}
+                </a>
+                )}
             </div>
             {!servers ? (
                 <Spinner centered size={'large'} />
