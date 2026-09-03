@@ -80,8 +80,17 @@ const TopBar = () => {
             </div>}
             {socialPosition == 1 &&
                 <div className={'flex gap-x-6'}>
-                    {discord && <>{guildData !== null ? <a className={'flex gap-x-1 items-center duration-300 hover:text-gray-100'} href={guildData.instant_invite}><FaDiscord /> Discord</a> : <a href={''}><FaDiscord />Discord</a>}</>}
-                    {support && <a className={'flex gap-x-1 items-center duration-300 hover:text-gray-100'} href={support}><SupportIcon className={'w-5'} />{t('support')}</a>}
+                    {discord && (
+                        <a
+                            className={'flex gap-x-1 items-center duration-300 hover:text-gray-100'}
+                            href={(guildData && guildData.instant_invite) ? guildData.instant_invite : (String(discord).startsWith('http') ? String(discord) : `https://discord.gg/${discord}`)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            <FaDiscord /> Discord
+                        </a>
+                    )}
+                    {support && <a className={'flex gap-x-1 items-center duration-300 hover:text-gray-100'} href={support} target="_blank" rel="noopener noreferrer"><SupportIcon className={'w-5'} />{t('support')}</a>}
                 </div>
             }
         </div>

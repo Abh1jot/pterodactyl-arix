@@ -142,7 +142,15 @@ export default ({ children }: Props) => {
                     </div>
                 </div>
                 <RightNavigation>
-                    {discord && <a href={guildData?.instant_invite}><FaDiscord /> Discord</a>}
+                    {discord && (
+                        <a
+                            href={(guildData && guildData.instant_invite) ? guildData.instant_invite : (String(discord).startsWith('http') ? String(discord) : `https://discord.gg/${discord}`)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            <FaDiscord /> Discord
+                        </a>
+                    )}
                     {support && 
                         <a href={support}>
                             {icon === 'heroicons' ?

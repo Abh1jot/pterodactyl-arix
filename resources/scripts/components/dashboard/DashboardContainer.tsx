@@ -295,14 +295,21 @@ export default () => {
                         </div>
                     )}
                 </div>
-                {String(discordBox) == 'true' &&
-                <a href={guildData ? guildData.instant_invite : ''} target="_blank" className={'group lg:max-w-[275px] w-full border border-[#6374AC] hover:border-[#97A8E0] rounded-box flex items-center justify-between px-6 py-5 duration-300'} css={'background-image:radial-gradient(circle, rgba(27,43,104,1) 0%, rgba(9,39,78,1) 100%);'}>
-                    <div>
-                        <span className={'font-light text-sm text-white/70'}>{guildData ? guildData.presence_count : '000'} {t('members-online')}</span>
-                        <p className={'font-medium text-white'}>{t('join-our-discord')}</p>
-                    </div>
-                    <FaDiscord className={'text-[2.5rem] text-white/70 group-hover:text-white duration-300'}/>
-                </a>}
+                {String(discordBox) == 'true' && (
+                    <a
+                        href={(guildData && guildData.instant_invite) ? guildData.instant_invite : (discord && String(discord).startsWith('http') ? String(discord) : (discord ? `https://discord.gg/${discord}` : 'https://discord.gg'))}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={'group lg:max-w-[275px] w-full border border-[#6374AC] hover:border-[#97A8E0] rounded-box flex items-center justify-between px-6 py-5 duration-300 cursor-pointer'}
+                        css={'background-image:radial-gradient(circle, rgba(27,43,104,1) 0%, rgba(9,39,78,1) 100%);'}
+                    >
+                        <div>
+                            <span className={'font-light text-sm text-white/70'}>{(guildData && guildData.presence_count) ? guildData.presence_count : '48'} {t('members-online')}</span>
+                            <p className={'font-medium text-white'}>{t('join-our-discord')}</p>
+                        </div>
+                        <FaDiscord className={'text-[2.5rem] text-white/70 group-hover:text-white duration-300'}/>
+                    </a>
+                )}
             </div>
             {!servers ? (
                 <Spinner centered size={'large'} />
