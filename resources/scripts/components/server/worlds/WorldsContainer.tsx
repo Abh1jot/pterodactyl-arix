@@ -88,74 +88,6 @@ export default () => {
         dimension: 'nether' | 'the_end';
     } | null>(null);
 
-    // Inspect if a folder is a genuine Minecraft world
-    const inspectWorldFolder = async (parentDir: string, dirName: string): Promise<{
-        isWorld: boolean;
-        dimensionType: 'overworld' | 'nether' | 'the_end' | 'custom';
-        engineType: 'java' | 'bedrock' | 'unknown';
-        hasInternalNether: boolean;
-        hasInternalEnd: boolean;
-    }> => {
-        const fullPath = parentDir === '/' ? `/${dirName}` : `${parentDir}/${dirName}`;
-        try {
-            const subItems = await loadDirectory(uuid, fullPath);
-            const subNames = new Set(subItems.map((s) => s.name.toLowerCase()));
-
-            const hasLevelDat = subNames.has('level.dat');
-            const hasRegion = subNames.has('region');
-            const hasDb = subNames.has('db'); // Bedrock LevelDB
-            const hasEntities = subNames.has('entities');
-            const hasPoi = subNames.has('poi');
-            const hasData = subNames.has('data');
-            const hasLevelnameTxt = subNames.has('levelname.txt');
-            const hasInternalNether = subNames.has('dim-1') || subNames.has('dim1');
-            const hasInternalEnd = subNames.has('dim1');
-
-            // Strong world markers
-            const isWorld = hasLevelDat || hasRegion || hasDb || hasEntities || hasPoi || hasData || hasLevelnameTxt || hasInternalNether || hasInternalEnd || parentDir.includes('/dimensions');
-
-            if (!isWorld) {
-                return {
-                    isWorld: false,
-                    dimensionType: 'custom',
-                    engineType: 'unknown',
-                    hasInternalNether: false,
-                    hasInternalEnd: false,
-                };
-            }
-
-            // Dimension detection
-            let dimensionType: 'overworld' | 'nether' | 'the_end' | 'custom' = 'overworld';
-            const lowerName = dirName.toLowerCase();
-            if (lowerName.endsWith('_nether') || lowerName === 'the_nether' || lowerName.includes('dim-1')) {
-                dimensionType = 'nether';
-            } else if (lowerName.endsWith('_the_end') || lowerName === 'the_end' || lowerName.includes('dim1')) {
-                dimensionType = 'the_end';
-            } else if (parentDir.includes('/dimensions') && lowerName !== 'overworld') {
-                dimensionType = 'custom';
-            }
-
-            // Engine detection
-            const engineType = hasDb || hasLevelnameTxt || parentDir.startsWith('/worlds') ? 'bedrock' : 'java';
-
-            return {
-                isWorld: true,
-                dimensionType,
-                engineType,
-                hasInternalNether,
-                hasInternalEnd,
-            };
-        } catch {
-            return {
-                isWorld: false,
-                dimensionType: 'custom',
-                engineType: 'unknown',
-                hasInternalNether: false,
-                hasInternalEnd: false,
-            };
-        }
-    };
-
     const fetchWorlds = async () => {
         setLoading(true);
         clearFlashes('worlds');
@@ -177,93 +109,66 @@ export default () => {
             }
             setActiveWorldName(currentLevel);
 
-            // 2. Read root directory files
+            // 2. Read root directory files (Fast single HTTP call)
             const rootFiles = await loadDirectory(uuid, '/');
             const rootDirectories = rootFiles.filter((f) => !f.isFile);
-            
+
             // Look for existing zip archives in root for import
-            const zipFiles = rootFiles.filter((f) => f.isFile && (f.name.endsWith('.zip') || f.name.endsWith('.tar.gz'))).map((f) => f.name);
+            const zipFiles = rootFiles
+                .filter((f) => f.isFile && (f.name.endsWith('.zip') || f.name.endsWith('.tar.gz')))
+                .map((f) => f.name);
             setAvailableZipFiles(zipFiles);
 
             // Check if /worlds folder exists (Bedrock Dedicated Server / PocketMine / Nukkit)
             const hasWorldsDir = rootDirectories.some((d) => d.name === 'worlds');
-            setIsBedrockServer(hasWorldsDir || props.includes('server-portv6') || serverEggName.toLowerCase().includes('bedrock'));
+            const isBedrock = hasWorldsDir || props.includes('server-portv6') || serverEggName.toLowerCase().includes('bedrock');
+            setIsBedrockServer(isBedrock);
 
             const detectedList: WorldItem[] = [];
+            const nonWorldFolders = new Set([
+                'plugins', 'mods', 'logs', 'crash-reports', 'config', 'libraries',
+                'versions', 'cache', '.cache', 'defaultconfig', 'worlds', 'theme-assets'
+            ]);
 
             // Scan Root Directory for Java / Paper / Spigot / Fabric worlds
             for (const dir of rootDirectories) {
-                // Skip common non-world folders immediately
-                if (['plugins', 'mods', 'logs', 'crash-reports', 'config', 'libraries', 'versions', 'cache', 'worlds'].includes(dir.name.toLowerCase())) {
+                const lowerName = dir.name.toLowerCase();
+                if (nonWorldFolders.has(lowerName)) {
                     continue;
                 }
 
-                const inspection = await inspectWorldFolder('/', dir.name);
-                if (inspection.isWorld) {
-                    detectedList.push({
-                        name: dir.name,
-                        parentDirectory: '/',
-                        isActive: dir.name === currentLevel,
-                        existsOnDisk: true,
-                        dimensionType: inspection.dimensionType,
-                        engineType: inspection.engineType,
-                        fileObject: dir,
-                        hasInternalNether: inspection.hasInternalNether,
-                        hasInternalEnd: inspection.hasInternalEnd,
-                    });
+                // Determine dimension type from folder name
+                let dimensionType: 'overworld' | 'nether' | 'the_end' | 'custom' = 'overworld';
+                if (lowerName.endsWith('_nether') || lowerName === 'the_nether' || lowerName.includes('dim-1')) {
+                    dimensionType = 'nether';
+                } else if (lowerName.endsWith('_the_end') || lowerName === 'the_end' || lowerName.includes('dim1')) {
+                    dimensionType = 'the_end';
                 }
+
+                detectedList.push({
+                    name: dir.name,
+                    parentDirectory: '/',
+                    isActive: dir.name.toLowerCase() === currentLevel.toLowerCase(),
+                    existsOnDisk: true,
+                    dimensionType,
+                    engineType: isBedrock ? 'bedrock' : 'java',
+                    fileObject: dir,
+                });
             }
 
-            // 3. Scan for Nested Dimensions & Datapack Worlds (e.g. /world/dimensions/minecraft/* or /world/dimensions/*)
-            for (const rootWorld of detectedList.slice()) {
-                const worldPath = rootWorld.parentDirectory === '/' ? `/${rootWorld.name}` : `${rootWorld.parentDirectory}/${rootWorld.name}`;
-                try {
-                    const worldSubItems = await loadDirectory(uuid, worldPath);
-                    const hasDimensionsDir = worldSubItems.some((item) => !item.isFile && item.name.toLowerCase() === 'dimensions');
-                    if (hasDimensionsDir) {
-                        try {
-                            const dimNamespaces = await loadDirectory(uuid, `${worldPath}/dimensions`);
-                            for (const ns of dimNamespaces.filter((item) => !item.isFile)) {
-                                try {
-                                    const dimensionWorlds = await loadDirectory(uuid, `${worldPath}/dimensions/${ns.name}`);
-                                    for (const dWorld of dimensionWorlds.filter((item) => !item.isFile)) {
-                                        const subInspection = await inspectWorldFolder(`${worldPath}/dimensions/${ns.name}`, dWorld.name);
-                                        detectedList.push({
-                                            name: dWorld.name,
-                                            parentDirectory: `${worldPath}/dimensions/${ns.name}`,
-                                            isActive: false,
-                                            existsOnDisk: true,
-                                            dimensionType: subInspection.dimensionType === 'overworld' ? 'custom' : subInspection.dimensionType,
-                                            engineType: rootWorld.engineType,
-                                            fileObject: dWorld,
-                                            hasInternalNether: false,
-                                            hasInternalEnd: false,
-                                        });
-                                    }
-                                } catch {}
-                            }
-                        } catch {}
-                    }
-                } catch {}
-            }
-
-            // Scan /worlds Directory if present (Bedrock BDS / PocketMine / Nukkit)
+            // Bedrock /worlds folder check (only 1 additional call if /worlds exists)
             if (hasWorldsDir) {
                 try {
                     const worldsSubFiles = await loadDirectory(uuid, '/worlds');
-                    const worldsSubDirs = worldsSubFiles.filter((f) => !f.isFile);
-                    for (const bDir of worldsSubDirs) {
-                        const inspection = await inspectWorldFolder('/worlds', bDir.name);
+                    for (const bDir of worldsSubFiles.filter((f) => !f.isFile)) {
                         detectedList.push({
                             name: bDir.name,
                             parentDirectory: '/worlds',
-                            isActive: bDir.name === currentLevel,
+                            isActive: bDir.name.toLowerCase() === currentLevel.toLowerCase(),
                             existsOnDisk: true,
-                            dimensionType: inspection.dimensionType,
+                            dimensionType: 'overworld',
                             engineType: 'bedrock',
                             fileObject: bDir,
-                            hasInternalNether: false,
-                            hasInternalEnd: false,
                         });
                     }
                 } catch {
@@ -271,42 +176,38 @@ export default () => {
                 }
             }
 
-            // Detect linked Paper/Spigot dimensions (_nether, _the_end)
-            const worldNamesSet = new Set(detectedList.map((w) => w.name));
+            // Link Paper/Spigot dimensions (_nether, _the_end)
             for (const w of detectedList) {
                 if (w.dimensionType === 'overworld') {
-                    const expectedNether = `${w.name}_nether`;
-                    const expectedEnd = `${w.name}_the_end`;
-                    if (worldNamesSet.has(expectedNether)) {
-                        w.linkedNetherFolder = expectedNether;
-                    }
-                    if (worldNamesSet.has(expectedEnd)) {
-                        w.linkedEndFolder = expectedEnd;
-                    }
+                    const expectedNether = `${w.name}_nether`.toLowerCase();
+                    const expectedEnd = `${w.name}_the_end`.toLowerCase();
+                    const matchNether = detectedList.find((x) => x.name.toLowerCase() === expectedNether);
+                    const matchEnd = detectedList.find((x) => x.name.toLowerCase() === expectedEnd);
+                    if (matchNether) w.linkedNetherFolder = matchNether.name;
+                    if (matchEnd) w.linkedEndFolder = matchEnd.name;
                 }
             }
 
             // Check if active level-name exists on disk
-            const activeFoundOnDisk = detectedList.some((w) => w.name === currentLevel);
+            const activeFoundOnDisk = detectedList.some((w) => w.name.toLowerCase() === currentLevel.toLowerCase());
             if (!activeFoundOnDisk) {
-                // Configured in server.properties but NOT created/generated on disk yet!
-                // Add an accurate "Pending Generation" entry without fake file data
                 detectedList.unshift({
                     name: currentLevel,
                     parentDirectory: hasWorldsDir ? '/worlds' : '/',
                     isActive: true,
                     existsOnDisk: false,
                     dimensionType: 'overworld',
-                    engineType: hasWorldsDir ? 'bedrock' : 'java',
+                    engineType: isBedrock ? 'bedrock' : 'java',
                 });
             }
 
             setWorlds(detectedList);
         } catch (err: any) {
+            console.error('Failed to load worlds:', err);
             addFlash({
                 key: 'worlds',
                 type: 'danger',
-                message: `Failed to load worlds: ${err?.message || 'Unknown error'}`,
+                message: `Failed to load worlds: ${err?.message || 'Connection timeout. Please refresh.'}`,
             });
         } finally {
             setLoading(false);
