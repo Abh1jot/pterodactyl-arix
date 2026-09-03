@@ -41,6 +41,18 @@ class ArixAddonsController extends Controller
         $rawPlayerEggs = $this->settings->get('settings::arix:players_eggs', '[]');
         $playerEggs = is_array($rawPlayerEggs) ? $rawPlayerEggs : (json_decode($rawPlayerEggs, true) ?? []);
 
+        $rawEnvEggs = $this->settings->get('settings::arix:env_eggs', '[]');
+        $envEggs = is_array($rawEnvEggs) ? $rawEnvEggs : (json_decode($rawEnvEggs, true) ?? []);
+
+        $rawPackagesEggs = $this->settings->get('settings::arix:packages_eggs', '[]');
+        $packagesEggs = is_array($rawPackagesEggs) ? $rawPackagesEggs : (json_decode($rawPackagesEggs, true) ?? []);
+
+        $rawTemplateEggs = $this->settings->get('settings::arix:bot_templates_eggs', '[]');
+        $templateEggs = is_array($rawTemplateEggs) ? $rawTemplateEggs : (json_decode($rawTemplateEggs, true) ?? []);
+
+        $rawGitEggs = $this->settings->get('settings::arix:git_eggs', '[]');
+        $gitEggs = is_array($rawGitEggs) ? $rawGitEggs : (json_decode($rawGitEggs, true) ?? []);
+
         $nests = Nest::with('eggs')->get();
 
         return view('admin.arix.addons', [
@@ -67,6 +79,22 @@ class ArixAddonsController extends Controller
             'playersEnabled' => $this->settings->get('settings::arix:players_enabled', 'true'),
             'playersAllMinecraft' => $this->settings->get('settings::arix:players_all_minecraft', 'true'),
             'playersEggs' => $playerEggs,
+
+            'envEnabled' => $this->settings->get('settings::arix:env_enabled', 'true'),
+            'envAllBots' => $this->settings->get('settings::arix:env_all_bots', 'true'),
+            'envEggs' => $envEggs,
+
+            'packagesEnabled' => $this->settings->get('settings::arix:packages_enabled', 'true'),
+            'packagesAllBots' => $this->settings->get('settings::arix:packages_all_bots', 'true'),
+            'packagesEggs' => $packagesEggs,
+
+            'botTemplatesEnabled' => $this->settings->get('settings::arix:bot_templates_enabled', 'true'),
+            'botTemplatesAllBots' => $this->settings->get('settings::arix:bot_templates_all_bots', 'true'),
+            'botTemplatesEggs' => $templateEggs,
+
+            'gitEnabled' => $this->settings->get('settings::arix:git_enabled', 'true'),
+            'gitAllBots' => $this->settings->get('settings::arix:git_all_bots', 'true'),
+            'gitEggs' => $gitEggs,
 
             'nests' => $nests,
         ]);
@@ -97,6 +125,22 @@ class ArixAddonsController extends Controller
         $this->settings->set('settings::arix:players_enabled', $request->input('arix:players_enabled'));
         $this->settings->set('settings::arix:players_all_minecraft', $request->input('arix:players_all_minecraft'));
         $this->settings->set('settings::arix:players_eggs', json_encode(array_map('intval', $request->input('arix:players_eggs', []))));
+
+        $this->settings->set('settings::arix:env_enabled', $request->input('arix:env_enabled'));
+        $this->settings->set('settings::arix:env_all_bots', $request->input('arix:env_all_bots'));
+        $this->settings->set('settings::arix:env_eggs', json_encode(array_map('intval', $request->input('arix:env_eggs', []))));
+
+        $this->settings->set('settings::arix:packages_enabled', $request->input('arix:packages_enabled'));
+        $this->settings->set('settings::arix:packages_all_bots', $request->input('arix:packages_all_bots'));
+        $this->settings->set('settings::arix:packages_eggs', json_encode(array_map('intval', $request->input('arix:packages_eggs', []))));
+
+        $this->settings->set('settings::arix:bot_templates_enabled', $request->input('arix:bot_templates_enabled'));
+        $this->settings->set('settings::arix:bot_templates_all_bots', $request->input('arix:bot_templates_all_bots'));
+        $this->settings->set('settings::arix:bot_templates_eggs', json_encode(array_map('intval', $request->input('arix:bot_templates_eggs', []))));
+
+        $this->settings->set('settings::arix:git_enabled', $request->input('arix:git_enabled'));
+        $this->settings->set('settings::arix:git_all_bots', $request->input('arix:git_all_bots'));
+        $this->settings->set('settings::arix:git_eggs', json_encode(array_map('intval', $request->input('arix:git_eggs', []))));
 
         $this->kernel->call('queue:restart');
         $this->alert->success('Addon settings have been updated successfully.')->flash();

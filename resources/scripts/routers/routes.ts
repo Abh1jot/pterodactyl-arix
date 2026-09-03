@@ -17,14 +17,16 @@ import {
     HiOutlineUser, HiOutlineEye, HiOutlineViewGrid, HiOutlineTerminal, HiOutlineFolderOpen, HiOutlineDatabase, HiOutlineCalendar, HiOutlineUserGroup, HiOutlineArchive, HiOutlineGlobe, HiOutlineAdjustments, HiOutlineCog,
     HiUser, HiEye, HiViewGrid, HiTerminal, HiFolderOpen, HiDatabase, HiCalendar, HiUserGroup, HiArchive, HiGlobe, HiAdjustments, HiCog,
     HiOutlinePuzzle, HiPuzzle, HiOutlineCube, HiCube,
-    HiOutlineGlobeAlt, HiGlobeAlt, HiOutlineSparkles, HiSparkles, HiOutlineChip, HiChip
+    HiOutlineGlobeAlt, HiGlobeAlt, HiOutlineSparkles, HiSparkles, HiOutlineChip, HiChip,
+    HiOutlineKey, HiKey, HiOutlineCollection, HiCollection, HiOutlineTemplate, HiTemplate, HiOutlineCloudUpload, HiCloudUpload
  } from "react-icons/hi";
-import { LuUser, LuEye, LuLayoutGrid, LuTerminal, LuFolder, LuDatabase, LuCalendar, LuUsers, LuArchive, LuGlobe, LuSliders, LuCog, LuPuzzle, LuBox, LuGlobe2, LuWand2, LuCpu } from "react-icons/lu";
+import { LuUser, LuEye, LuLayoutGrid, LuTerminal, LuFolder, LuDatabase, LuCalendar, LuUsers, LuArchive, LuGlobe, LuSliders, LuCog, LuPuzzle, LuBox, LuGlobe2, LuWand2, LuCpu, LuKey, LuPackage, LuGitBranch } from "react-icons/lu";
 import { 
     RiUserLine, RiEyeLine, RiLayoutGridLine, RiTerminalBoxLine, RiFolderOpenLine, RiDatabaseLine, RiCalendarLine, RiGroupLine, RiArchiveLine, RiGlobalLine, RiSoundModuleLine, RiSettings2Line,
     RiUserFill, RiEyeFill, RiLayoutGridFill, RiTerminalBoxFill, RiFolderOpenFill, RiDatabaseFill, RiCalendarFill, RiGroupFill, RiArchiveFill, RiGlobalFill, RiSoundModuleFill, RiSettings2Fill,
     RiPuzzleLine, RiPuzzleFill, RiBox3Line, RiBox3Fill,
-    RiEarthLine, RiEarthFill, RiMagicLine, RiMagicFill, RiCpuLine, RiCpuFill
+    RiEarthLine, RiEarthFill, RiMagicLine, RiMagicFill, RiCpuLine, RiCpuFill,
+    RiKeyLine, RiKeyFill, RiAppsLine, RiAppsFill, RiGitBranchLine, RiGitBranchFill
  } from "react-icons/ri";
 import CodeEditorContainer from '@/components/server/files/codeEditor/CodeEditorContainer';
 
@@ -34,6 +36,11 @@ const WorldsContainer = lazy(() => import('@/components/server/worlds/WorldsCont
 const VanillaTweaksContainer = lazy(() => import('@/components/server/vanillatweaks/VanillaTweaksContainer'));
 const VersionChangerContainer = lazy(() => import('@/components/server/versions/VersionChangerContainer'));
 const PlayerManagerContainer = lazy(() => import('@/components/server/players/PlayerManagerContainer'));
+
+const EnvManagerContainer = lazy(() => import('@/components/server/env/EnvManagerContainer'));
+const PackageManagerContainer = lazy(() => import('@/components/server/packages/PackageManagerContainer'));
+const BotTemplatesContainer = lazy(() => import('@/components/server/templates/BotTemplatesContainer'));
+const GitDeployContainer = lazy(() => import('@/components/server/git/GitDeployContainer'));
 
 const FileEditContainer = lazy(() => import('@/components/server/files/FileEditContainer'));
 const ScheduleEditContainer = lazy(() => import('@/components/server/schedules/ScheduleEditContainer'));
@@ -253,6 +260,34 @@ export default {
                 name: 'players',
                 icon: [HiOutlineUserGroup, HiUserGroup, LuUsers, RiGroupLine, RiGroupFill],
                 component: PlayerManagerContainer,
+            },
+            {
+                path: '/env',
+                permission: 'file.*',
+                name: 'env',
+                icon: [HiOutlineKey, HiKey, LuKey, RiKeyLine, RiKeyFill],
+                component: EnvManagerContainer,
+            },
+            {
+                path: '/packages',
+                permission: 'file.*',
+                name: 'packages',
+                icon: [HiOutlineCollection, HiCollection, LuPackage, RiAppsLine, RiAppsFill],
+                component: PackageManagerContainer,
+            },
+            {
+                path: '/bot-templates',
+                permission: 'file.*',
+                name: 'bot-templates',
+                icon: [HiOutlineTemplate, HiTemplate, LuWand2, RiMagicLine, RiMagicFill],
+                component: BotTemplatesContainer,
+            },
+            {
+                path: '/git',
+                permission: 'control.console',
+                name: 'git',
+                icon: [HiOutlineCloudUpload, HiCloudUpload, LuGitBranch, RiGitBranchLine, RiGitBranchFill],
+                component: GitDeployContainer,
             },
         ],
         configuration: [

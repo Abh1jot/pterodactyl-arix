@@ -149,9 +149,18 @@ Route::group([
         Route::put('/variable', [Client\Servers\StartupController::class, 'update']);
     });
 
+    Route::group(['prefix' => '/git'], function () {
+        Route::get('/', [Client\Servers\ArixGitDeployController::class, 'getSettings']);
+        Route::post('/', [Client\Servers\ArixGitDeployController::class, 'saveSettings']);
+        Route::post('/deploy', [Client\Servers\ArixGitDeployController::class, 'deploy']);
+    });
+
     Route::group(['prefix' => '/settings'], function () {
         Route::post('/rename', [Client\Servers\SettingsController::class, 'rename']);
         Route::post('/reinstall', [Client\Servers\SettingsController::class, 'reinstall']);
         Route::put('/docker-image', [Client\Servers\SettingsController::class, 'dockerImage']);
     });
 });
+
+Route::post('/servers/{server}/git/webhook', [Client\Servers\ArixGitDeployController::class, 'webhook'])->name('api:client:servers.git.webhook');
+

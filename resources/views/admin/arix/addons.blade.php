@@ -299,6 +299,198 @@
             </div>
         </x-arix.form-wrapper>
 
+        {{-- ENV & SECRETS MANAGER SETTINGS --}}
+        <x-arix.form-wrapper 
+            title=".env & Secrets Manager" 
+            description="Allows bot and application servers to visually manage environment variables, tokens, and secrets with masked fields and raw editor mode."
+        >
+            <x-arix.switch 
+                id="arix:env_enabled"
+                name="arix:env_enabled"
+                :value="$envEnabled"
+                label="Enable .env & Secrets Manager"
+                helpText="If disabled, the .env Manager tab will be completely hidden from all servers." 
+            />
+
+            <x-arix.switch 
+                hr="true"
+                id="arix:env_all_bots"
+                name="arix:env_all_bots"
+                :value="$envAllBots"
+                label="Show on All Generic / Bot Nests"
+                helpText="When enabled, any server with a generic, NodeJS, Python, Java, or Bot nest will display the .env Manager tab automatically. Or select specific eggs below." 
+            />
+
+            <div class="input-field hr" style="margin-top: 15px;">
+                <label>Specific Allowed Eggs (Optional / Custom Filtering)</label>
+                <small style="display:block;margin-bottom:10px;color:var(--gray400);">Select which eggs are permitted to display the .env Manager tab:</small>
+                
+                <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(280px, 1fr));gap:10px;max-height:220px;overflow-y:auto;background:var(--gray800);padding:14px;border-radius:var(--radiusInput);border:1px solid var(--gray600);">
+                    @foreach($nests as $nest)
+                        <div style="grid-column: 1 / -1; font-weight: 600; color: var(--primary); font-size: 11px; text-transform: uppercase; margin-top: 6px;">
+                            {{ $nest->name }}
+                        </div>
+                        @foreach($nest->eggs as $egg)
+                            <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--gray200);cursor:pointer;">
+                                <input 
+                                    type="checkbox" 
+                                    name="arix:env_eggs[]" 
+                                    value="{{ $egg->id }}"
+                                    {{ in_array($egg->id, $envEggs ?? []) ? 'checked' : '' }}
+                                    style="width:16px;height:16px;accent-color:var(--primary);"
+                                >
+                                <span>{{ $egg->name }} <span style="font-size:11px;color:var(--gray400);">(#{{ $egg->id }})</span></span>
+                            </label>
+                        @endforeach
+                    @endforeach
+                </div>
+            </div>
+        </x-arix.form-wrapper>
+
+        {{-- PACKAGE MANAGER SETTINGS --}}
+        <x-arix.form-wrapper 
+            title="Package & Dependency Manager (NPM & PIP)" 
+            description="Allows users to search and install NPM (package.json) and Python PIP (requirements.txt) dependencies visually."
+        >
+            <x-arix.switch 
+                id="arix:packages_enabled"
+                name="arix:packages_enabled"
+                :value="$packagesEnabled"
+                label="Enable Package Manager"
+                helpText="If disabled, the Packages tab will be completely hidden from all servers." 
+            />
+
+            <x-arix.switch 
+                hr="true"
+                id="arix:packages_all_bots"
+                name="arix:packages_all_bots"
+                :value="$packagesAllBots"
+                label="Show on All Generic / Bot Nests"
+                helpText="When enabled, any server with a generic, NodeJS, Python, Java, or Bot nest will display the Packages tab." 
+            />
+
+            <div class="input-field hr" style="margin-top: 15px;">
+                <label>Specific Allowed Eggs (Optional / Custom Filtering)</label>
+                <small style="display:block;margin-bottom:10px;color:var(--gray400);">Select which eggs are permitted to display the Packages tab:</small>
+                
+                <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(280px, 1fr));gap:10px;max-height:220px;overflow-y:auto;background:var(--gray800);padding:14px;border-radius:var(--radiusInput);border:1px solid var(--gray600);">
+                    @foreach($nests as $nest)
+                        <div style="grid-column: 1 / -1; font-weight: 600; color: var(--primary); font-size: 11px; text-transform: uppercase; margin-top: 6px;">
+                            {{ $nest->name }}
+                        </div>
+                        @foreach($nest->eggs as $egg)
+                            <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--gray200);cursor:pointer;">
+                                <input 
+                                    type="checkbox" 
+                                    name="arix:packages_eggs[]" 
+                                    value="{{ $egg->id }}"
+                                    {{ in_array($egg->id, $packagesEggs ?? []) ? 'checked' : '' }}
+                                    style="width:16px;height:16px;accent-color:var(--primary);"
+                                >
+                                <span>{{ $egg->name }} <span style="font-size:11px;color:var(--gray400);">(#{{ $egg->id }})</span></span>
+                            </label>
+                        @endforeach
+                    @endforeach
+                </div>
+            </div>
+        </x-arix.form-wrapper>
+
+        {{-- BOT STARTER TEMPLATES SETTINGS --}}
+        <x-arix.form-wrapper 
+            title="1-Click Bot Starter Templates" 
+            description="Allows users to deploy clean, ready-to-run starter templates for Discord.js (JS/TS), Discord.py, Disnake, Telegram Bots, Lavalink, and Express APIs."
+        >
+            <x-arix.switch 
+                id="arix:bot_templates_enabled"
+                name="arix:bot_templates_enabled"
+                :value="$botTemplatesEnabled"
+                label="Enable Bot Starter Templates"
+                helpText="If disabled, the Bot Templates tab will be completely hidden from all servers." 
+            />
+
+            <x-arix.switch 
+                hr="true"
+                id="arix:bot_templates_all_bots"
+                name="arix:bot_templates_all_bots"
+                :value="$botTemplatesAllBots"
+                label="Show on All Generic / Bot Nests"
+                helpText="When enabled, any bot/generic server will display the Templates tab." 
+            />
+
+            <div class="input-field hr" style="margin-top: 15px;">
+                <label>Specific Allowed Eggs (Optional / Custom Filtering)</label>
+                <small style="display:block;margin-bottom:10px;color:var(--gray400);">Select which eggs are permitted to display the Bot Templates tab:</small>
+                
+                <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(280px, 1fr));gap:10px;max-height:220px;overflow-y:auto;background:var(--gray800);padding:14px;border-radius:var(--radiusInput);border:1px solid var(--gray600);">
+                    @foreach($nests as $nest)
+                        <div style="grid-column: 1 / -1; font-weight: 600; color: var(--primary); font-size: 11px; text-transform: uppercase; margin-top: 6px;">
+                            {{ $nest->name }}
+                        </div>
+                        @foreach($nest->eggs as $egg)
+                            <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--gray200);cursor:pointer;">
+                                <input 
+                                    type="checkbox" 
+                                    name="arix:bot_templates_eggs[]" 
+                                    value="{{ $egg->id }}"
+                                    {{ in_array($egg->id, $botTemplatesEggs ?? []) ? 'checked' : '' }}
+                                    style="width:16px;height:16px;accent-color:var(--primary);"
+                                >
+                                <span>{{ $egg->name }} <span style="font-size:11px;color:var(--gray400);">(#{{ $egg->id }})</span></span>
+                            </label>
+                        @endforeach
+                    @endforeach
+                </div>
+            </div>
+        </x-arix.form-wrapper>
+
+        {{-- GIT AUTO-DEPLOY SETTINGS --}}
+        <x-arix.form-wrapper 
+            title="Git Auto-Deploy & Private Repo Sync" 
+            description="Allows bot developers to link public and private GitHub repositories (using Personal Access Tokens), select branch, configure webhooks, and trigger 1-click deployments."
+        >
+            <x-arix.switch 
+                id="arix:git_enabled"
+                name="arix:git_enabled"
+                :value="$gitEnabled"
+                label="Enable Git Auto-Deploy"
+                helpText="If disabled, the Git Deploy tab will be completely hidden from all servers." 
+            />
+
+            <x-arix.switch 
+                hr="true"
+                id="arix:git_all_bots"
+                name="arix:git_all_bots"
+                :value="$gitAllBots"
+                label="Show on All Generic / Bot Nests"
+                helpText="When enabled, any bot/generic server will display the Git Deploy tab." 
+            />
+
+            <div class="input-field hr" style="margin-top: 15px;">
+                <label>Specific Allowed Eggs (Optional / Custom Filtering)</label>
+                <small style="display:block;margin-bottom:10px;color:var(--gray400);">Select which eggs are permitted to display the Git Deploy tab:</small>
+                
+                <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(280px, 1fr));gap:10px;max-height:220px;overflow-y:auto;background:var(--gray800);padding:14px;border-radius:var(--radiusInput);border:1px solid var(--gray600);">
+                    @foreach($nests as $nest)
+                        <div style="grid-column: 1 / -1; font-weight: 600; color: var(--primary); font-size: 11px; text-transform: uppercase; margin-top: 6px;">
+                            {{ $nest->name }}
+                        </div>
+                        @foreach($nest->eggs as $egg)
+                            <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--gray200);cursor:pointer;">
+                                <input 
+                                    type="checkbox" 
+                                    name="arix:git_eggs[]" 
+                                    value="{{ $egg->id }}"
+                                    {{ in_array($egg->id, $gitEggs ?? []) ? 'checked' : '' }}
+                                    style="width:16px;height:16px;accent-color:var(--primary);"
+                                >
+                                <span>{{ $egg->name }} <span style="font-size:11px;color:var(--gray400);">(#{{ $egg->id }})</span></span>
+                            </label>
+                        @endforeach
+                    @endforeach
+                </div>
+            </div>
+        </x-arix.form-wrapper>
+
         {{-- EGG IMPORTER UTILITY --}}
         <x-arix.form-wrapper 
             title="Minecraft Software Eggs Auto-Importer" 

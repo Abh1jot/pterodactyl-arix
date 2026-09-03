@@ -43,6 +43,26 @@ class ArixAddonsRequest extends AdminFormRequest
             'arix:players_all_minecraft' => 'required|in:true,false',
             'arix:players_eggs' => 'nullable|array',
             'arix:players_eggs.*' => 'numeric',
+
+            'arix:env_enabled' => 'required|in:true,false',
+            'arix:env_all_bots' => 'required|in:true,false',
+            'arix:env_eggs' => 'nullable|array',
+            'arix:env_eggs.*' => 'numeric',
+
+            'arix:packages_enabled' => 'required|in:true,false',
+            'arix:packages_all_bots' => 'required|in:true,false',
+            'arix:packages_eggs' => 'nullable|array',
+            'arix:packages_eggs.*' => 'numeric',
+
+            'arix:bot_templates_enabled' => 'required|in:true,false',
+            'arix:bot_templates_all_bots' => 'required|in:true,false',
+            'arix:bot_templates_eggs' => 'nullable|array',
+            'arix:bot_templates_eggs.*' => 'numeric',
+
+            'arix:git_enabled' => 'required|in:true,false',
+            'arix:git_all_bots' => 'required|in:true,false',
+            'arix:git_eggs' => 'nullable|array',
+            'arix:git_eggs.*' => 'numeric',
         ];
     }
 }

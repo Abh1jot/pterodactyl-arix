@@ -100,6 +100,54 @@ const shouldDisplayRoute = (route: any, nestId?: number, eggId?: number, arixSet
         return false;
     }
 
+    // Dynamic Addon Filtering: .env Secrets Manager
+    if (route.path === '/env') {
+        if (arixSettings?.env_enabled === false || String(arixSettings?.env_enabled) === 'false') {
+            return false;
+        }
+        const allowAllBots = arixSettings?.env_all_bots !== false && String(arixSettings?.env_all_bots) !== 'false';
+        const allowedEggs = (arixSettings?.env_eggs || []).map((id: any) => Number(id));
+        if (allowedEggs.length > 0 && eggId && allowedEggs.includes(Number(eggId))) return true;
+        if (allowAllBots && (nestId !== 1 || allowedEggs.length === 0)) return true;
+        return false;
+    }
+
+    // Dynamic Addon Filtering: Package Manager
+    if (route.path === '/packages') {
+        if (arixSettings?.packages_enabled === false || String(arixSettings?.packages_enabled) === 'false') {
+            return false;
+        }
+        const allowAllBots = arixSettings?.packages_all_bots !== false && String(arixSettings?.packages_all_bots) !== 'false';
+        const allowedEggs = (arixSettings?.packages_eggs || []).map((id: any) => Number(id));
+        if (allowedEggs.length > 0 && eggId && allowedEggs.includes(Number(eggId))) return true;
+        if (allowAllBots && (nestId !== 1 || allowedEggs.length === 0)) return true;
+        return false;
+    }
+
+    // Dynamic Addon Filtering: Bot Starter Templates
+    if (route.path === '/bot-templates') {
+        if (arixSettings?.bot_templates_enabled === false || String(arixSettings?.bot_templates_enabled) === 'false') {
+            return false;
+        }
+        const allowAllBots = arixSettings?.bot_templates_all_bots !== false && String(arixSettings?.bot_templates_all_bots) !== 'false';
+        const allowedEggs = (arixSettings?.bot_templates_eggs || []).map((id: any) => Number(id));
+        if (allowedEggs.length > 0 && eggId && allowedEggs.includes(Number(eggId))) return true;
+        if (allowAllBots && (nestId !== 1 || allowedEggs.length === 0)) return true;
+        return false;
+    }
+
+    // Dynamic Addon Filtering: Git Auto-Deploy
+    if (route.path === '/git') {
+        if (arixSettings?.git_enabled === false || String(arixSettings?.git_enabled) === 'false') {
+            return false;
+        }
+        const allowAllBots = arixSettings?.git_all_bots !== false && String(arixSettings?.git_all_bots) !== 'false';
+        const allowedEggs = (arixSettings?.git_eggs || []).map((id: any) => Number(id));
+        if (allowedEggs.length > 0 && eggId && allowedEggs.includes(Number(eggId))) return true;
+        if (allowAllBots && (nestId !== 1 || allowedEggs.length === 0)) return true;
+        return false;
+    }
+
     const hasNestMatch = route.nestIds?.includes(nestId ?? 0) || route.nestId === nestId;
     const hasEggMatch = route.eggIds?.includes(eggId ?? 0) || route.eggId === eggId;
     const hasNoRestrictions = !route.eggIds && !route.nestIds && !route.nestId && !route.eggId;

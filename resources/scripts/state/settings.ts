@@ -96,6 +96,20 @@ export interface SiteSettings {
         players_all_minecraft?: boolean;
         players_eggs?: number[];
 
+        /* BOT & APPLICATION ADDONS */
+        env_enabled?: boolean;
+        env_all_bots?: boolean;
+        env_eggs?: number[];
+        packages_enabled?: boolean;
+        packages_all_bots?: boolean;
+        packages_eggs?: number[];
+        bot_templates_enabled?: boolean;
+        bot_templates_all_bots?: boolean;
+        bot_templates_eggs?: number[];
+        git_enabled?: boolean;
+        git_all_bots?: boolean;
+        git_eggs?: number[];
+
         /* TRUSTPILOT */
         trustpilot_url?: string;
         trustpilot_button_enabled?: boolean;

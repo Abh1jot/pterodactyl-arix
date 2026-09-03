@@ -201,6 +201,23 @@ class AssetComposer
                 'players_all_minecraft' => $this->settings->get('settings::arix:players_all_minecraft', 'true') === 'true',
                 'players_eggs' => json_decode($this->settings->get('settings::arix:players_eggs', '[]'), true) ?? [],
 
+                /* BOT & APPLICATION ADDONS */
+                'env_enabled' => $this->settings->get('settings::arix:env_enabled', 'true') === 'true',
+                'env_all_bots' => $this->settings->get('settings::arix:env_all_bots', 'true') === 'true',
+                'env_eggs' => json_decode($this->settings->get('settings::arix:env_eggs', '[]'), true) ?? [],
+
+                'packages_enabled' => $this->settings->get('settings::arix:packages_enabled', 'true') === 'true',
+                'packages_all_bots' => $this->settings->get('settings::arix:packages_all_bots', 'true') === 'true',
+                'packages_eggs' => json_decode($this->settings->get('settings::arix:packages_eggs', '[]'), true) ?? [],
+
+                'bot_templates_enabled' => $this->settings->get('settings::arix:bot_templates_enabled', 'true') === 'true',
+                'bot_templates_all_bots' => $this->settings->get('settings::arix:bot_templates_all_bots', 'true') === 'true',
+                'bot_templates_eggs' => json_decode($this->settings->get('settings::arix:bot_templates_eggs', '[]'), true) ?? [],
+
+                'git_enabled' => $this->settings->get('settings::arix:git_enabled', 'true') === 'true',
+                'git_all_bots' => $this->settings->get('settings::arix:git_all_bots', 'true') === 'true',
+                'git_eggs' => json_decode($this->settings->get('settings::arix:git_eggs', '[]'), true) ?? [],
+
                 /* TRUSTPILOT */
                 'trustpilot_url' => $this->settings->get('settings::arix:trustpilot_url', ''),
                 'trustpilot_button_enabled' => $this->settings->get('settings::arix:trustpilot_button_enabled', 'true') === 'true',

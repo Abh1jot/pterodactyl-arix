@@ -157,4 +157,21 @@ return [
         'paymenter_renew_days' => 6,
         'paymenter_console_banner' => true,
         'paymenter_show_price' => true,
+
+        /* BOT & APPLICATION ADDONS */
+        'env_enabled' => true,
+        'env_all_bots' => true,
+        'env_eggs' => [],
+
+        'packages_enabled' => true,
+        'packages_all_bots' => true,
+        'packages_eggs' => [],
+
+        'bot_templates_enabled' => true,
+        'bot_templates_all_bots' => true,
+        'bot_templates_eggs' => [],
+
+        'git_enabled' => true,
+        'git_all_bots' => true,
+        'git_eggs' => [],
 ];
