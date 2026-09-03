@@ -4,16 +4,18 @@ import ServerContentBlock from '@/components/elements/ServerContentBlock';
 import { HiOutlineChip } from 'react-icons/hi';
 import { 
     LuDownload, LuCheck, LuServer, LuSearch, LuSettings,
-    LuRefreshCw, LuLayers, LuSparkles
+    LuRefreshCw, LuLayers, LuSparkles, LuAlertTriangle, LuTrash2, LuRotateCcw
 } from 'react-icons/lu';
 import { Button } from '@/components/elements/button/index';
 import Spinner from '@/components/elements/Spinner';
 import pullFile from '@/api/server/files/pullFile';
 import loadDirectory from '@/api/server/files/loadDirectory';
 import renameFiles from '@/api/server/files/renameFiles';
+import deleteFiles from '@/api/server/files/deleteFiles';
 import updateStartupVariable from '@/api/server/updateStartupVariable';
 import switchEgg from '@/api/server/switchEgg';
-import { Dialog } from '@/components/elements/dialog';
+import reinstallServer from '@/api/server/reinstallServer';
+import Modal from '@/components/elements/Modal';
 import useFlash from '@/plugins/useFlash';
 import FlashMessageRender from '@/components/FlashMessageRender';
 import classNames from 'classnames';
@@ -429,6 +431,8 @@ export default () => {
     const [jarFilename, setJarFilename] = useState<string>('server.jar');
     const [backupExistingJar, setBackupExistingJar] = useState(true);
     const [syncEggAndStartup, setSyncEggAndStartup] = useState(true);
+    const [wipeExistingFiles, setWipeExistingFiles] = useState(false);
+    const [triggerReinstall, setTriggerReinstall] = useState(true);
 
     const [installing, setInstalling] = useState(false);
     const [confirmModal, setConfirmModal] = useState(false);
@@ -479,8 +483,19 @@ export default () => {
             const downloadUrl = activeSoftware.getDownloadUrl(selectedVersion);
             const targetJar = jarFilename.trim() || activeSoftware.defaultJar || 'server.jar';
 
-            // 1. Backup old jar/executable if it exists and backup checkbox is checked
-            if (backupExistingJar && existingJars.includes(targetJar)) {
+            // 1. Wipe all existing server files if Clean Install is requested
+            if (wipeExistingFiles) {
+                try {
+                    const currentFiles = await loadDirectory(uuid, '/');
+                    if (currentFiles && currentFiles.length > 0) {
+                        const fileNames = currentFiles.map((f) => f.name);
+                        await deleteFiles(uuid, '/', fileNames);
+                    }
+                } catch (e: any) {
+                    console.warn('File wipe warning:', e);
+                }
+            } else if (backupExistingJar && existingJars.includes(targetJar)) {
+                // Otherwise safely backup old binary if it exists
                 const backupName = `${targetJar}.bak-${Date.now()}`;
                 try {
                     await renameFiles(uuid, '/', [{ from: targetJar, to: backupName }]);
@@ -489,12 +504,9 @@ export default () => {
                 }
             }
 
-            // 2. Pull the new server binary directly into server root
-            await pullFile(uuid, downloadUrl, '/', targetJar);
-
             let eggSwitchMsg = '';
 
-            // 3. Switch Egg & Sync Startup Settings
+            // 2. Switch Egg & Sync Startup Settings
             if (syncEggAndStartup) {
                 try {
                     const eggRes = await switchEgg(uuid, activeSoftware.id);
@@ -505,8 +517,8 @@ export default () => {
                     console.warn('Egg switch error:', e);
                 }
 
-                // Sync variables: SERVER_JARFILE, MINECRAFT_VERSION / MC_VERSION / VANILLA_VERSION
-                const varKeys = ['SERVER_JARFILE', 'MINECRAFT_VERSION', 'MC_VERSION', 'VANILLA_VERSION', 'BEDROCK_VERSION', 'VERSION'];
+                // Sync variables: SERVER_JARFILE, MINECRAFT_VERSION / MC_VERSION / VANILLA_VERSION / etc.
+                const varKeys = ['SERVER_JARFILE', 'MINECRAFT_VERSION', 'MC_VERSION', 'VANILLA_VERSION', 'BEDROCK_VERSION', 'VERSION', 'FABRIC_VERSION', 'FORGE_VERSION', 'BUILD_NUMBER'];
                 for (const key of varKeys) {
                     try {
                         if (key === 'SERVER_JARFILE') {
@@ -520,10 +532,30 @@ export default () => {
                 }
             }
 
+            // 3. Pull the server binary directly into server root (ensures target jar exists)
+            try {
+                if (downloadUrl) {
+                    await pullFile(uuid, downloadUrl, '/', targetJar);
+                }
+            } catch (e: any) {
+                console.warn('Direct binary pull warning:', e);
+            }
+
+            // 4. Trigger Server Reinstallation (Runs Egg Installer Script on Wings)
+            let reinstallMsg = '';
+            if (triggerReinstall) {
+                try {
+                    await reinstallServer(uuid);
+                    reinstallMsg = ' Server reinstallation process started via egg installer.';
+                } catch (e: any) {
+                    console.warn('Egg reinstall warning:', e);
+                }
+            }
+
             addFlash({
                 key: 'versions',
                 type: 'success',
-                message: `Successfully installed ${activeSoftware.name} ${selectedVersion} as "${targetJar}"!${eggSwitchMsg} Please restart your server.`,
+                message: `Successfully configured ${activeSoftware.name} ${selectedVersion}!${eggSwitchMsg}${reinstallMsg} Please check your server console.`,
             });
 
             setConfirmModal(false);
@@ -775,26 +807,131 @@ export default () => {
                 </div>
             </div>
 
-            {/* Installation Confirmation Dialog */}
-            <Dialog.Confirm
-                open={confirmModal}
-                onClose={() => setConfirmModal(false)}
-                title={`Confirm Installation: ${activeSoftware.name} ${selectedVersion}`}
-                confirm={'Proceed with Installation'}
-                onConfirmed={handleInstallVersion}
+            {/* Installation & Reinstallation Confirmation Modal */}
+            <Modal
+                visible={confirmModal}
+                onDismissed={() => !installing && setConfirmModal(false)}
+                showSpinnerOverlay={installing}
             >
-                <div className={'space-y-3 text-sm text-gray-300 leading-relaxed'}>
-                    <p>
-                        Are you sure you want to install <strong className={'text-white'}>{activeSoftware.name} {selectedVersion}</strong>?
-                    </p>
-                    <ul className={'list-disc pl-5 space-y-1 text-xs text-gray-300'}>
-                        <li>Server executable target: <code className={'text-primary'}>{jarFilename}</code></li>
-                        {backupExistingJar && <li>Existing jar file will be safely backed up.</li>}
-                        {syncEggAndStartup && <li>Your server egg and startup variables will be updated automatically.</li>}
-                        <li>Ensure your server is stopped before launching with new software.</li>
-                    </ul>
+                <div className={'p-6 max-w-lg w-full space-y-5'}>
+                    {/* Modal Header */}
+                    <div className={'flex items-center justify-between border-b border-gray-700/80 pb-4'}>
+                        <div className={'flex items-center gap-3'}>
+                            {React.createElement(activeSoftware.logo, { className: 'w-10 h-10 rounded-xl shadow-md' })}
+                            <div>
+                                <h3 className={'text-base font-bold text-gray-100'}>
+                                    Install {activeSoftware.name} {selectedVersion}
+                                </h3>
+                                <p className={'text-xs text-gray-400'}>
+                                    Target server: <strong className={'text-gray-200'}>{serverName}</strong>
+                                </p>
+                            </div>
+                        </div>
+                        <span className={classNames('px-2.5 py-1 text-xs font-semibold rounded-full', activeSoftware.badgeBg, activeSoftware.badgeText)}>
+                            {activeSoftware.tag}
+                        </span>
+                    </div>
+
+                    {/* Wipe All Files Option */}
+                    <div className={classNames('p-4 rounded-xl border transition-colors', wipeExistingFiles ? 'bg-red-500/10 border-red-500/40' : 'bg-gray-800/80 border-gray-700')}>
+                        <label className={'flex items-start gap-3 cursor-pointer select-none'}>
+                            <input
+                                type={'checkbox'}
+                                checked={wipeExistingFiles}
+                                onChange={(e) => setWipeExistingFiles(e.target.checked)}
+                                className={'w-5 h-5 rounded text-red-500 accent-red-500 mt-0.5 shrink-0'}
+                            />
+                            <div>
+                                <div className={'flex items-center gap-1.5 font-bold text-sm text-gray-100'}>
+                                    <LuTrash2 className={wipeExistingFiles ? 'text-red-400' : 'text-gray-400'} />
+                                    <span>Delete all existing server files (Clean Install)</span>
+                                </div>
+                                <p className={'text-xs text-gray-300 mt-1'}>
+                                    Wipes all old files, mods, worlds, and plugins before changing software. Recommended when switching between software types (e.g. Paper ↔ Forge) to prevent crashes.
+                                </p>
+                                {wipeExistingFiles && (
+                                    <div className={'mt-2.5 flex items-center gap-2 text-xs font-semibold text-red-300 bg-red-500/20 px-3 py-1.5 rounded-lg border border-red-500/30'}>
+                                        <LuAlertTriangle className={'shrink-0 w-4 h-4 text-red-400'} />
+                                        <span>Warning: All current server files will be permanently deleted!</span>
+                                    </div>
+                                )}
+                            </div>
+                        </label>
+                    </div>
+
+                    {/* Server Reinstall via Egg Option */}
+                    <div className={'p-4 rounded-xl bg-gray-800/80 border border-gray-700'}>
+                        <label className={'flex items-start gap-3 cursor-pointer select-none'}>
+                            <input
+                                type={'checkbox'}
+                                checked={triggerReinstall}
+                                onChange={(e) => setTriggerReinstall(e.target.checked)}
+                                className={'w-4 h-4 rounded text-primary accent-primary mt-0.5 shrink-0'}
+                            />
+                            <div>
+                                <div className={'flex items-center gap-1.5 font-bold text-sm text-gray-100'}>
+                                    <LuRotateCcw className={'text-primary'} />
+                                    <span>Trigger Server Reinstallation via Egg</span>
+                                </div>
+                                <p className={'text-xs text-gray-300 mt-1'}>
+                                    Executes the egg installer script on Wings to generate official JARs, libraries, and launch scripts.
+                                </p>
+                            </div>
+                        </label>
+                    </div>
+
+                    {/* Additional Options */}
+                    <div className={'space-y-2.5 px-1'}>
+                        <label className={'flex items-center gap-3 text-xs text-gray-300 cursor-pointer select-none'}>
+                            <input
+                                type={'checkbox'}
+                                checked={syncEggAndStartup}
+                                onChange={(e) => setSyncEggAndStartup(e.target.checked)}
+                                className={'w-4 h-4 rounded text-primary accent-primary'}
+                            />
+                            <span>Switch server egg & sync startup parameters</span>
+                        </label>
+
+                        {!wipeExistingFiles && (
+                            <label className={'flex items-center gap-3 text-xs text-gray-300 cursor-pointer select-none'}>
+                                <input
+                                    type={'checkbox'}
+                                    checked={backupExistingJar}
+                                    onChange={(e) => setBackupExistingJar(e.target.checked)}
+                                    className={'w-4 h-4 rounded text-primary accent-primary'}
+                                />
+                                <span>Backup existing <code>{jarFilename}</code> as <code>.bak</code></span>
+                            </label>
+                        )}
+                    </div>
+
+                    {/* Modal Footer */}
+                    <div className={'pt-4 border-t border-gray-700/80 flex items-center justify-end gap-3'}>
+                        <Button
+                            isSecondary
+                            type={'button'}
+                            onClick={() => setConfirmModal(false)}
+                            disabled={installing}
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            type={'button'}
+                            onClick={handleInstallVersion}
+                            disabled={installing}
+                            className={classNames(
+                                'px-6 py-2.5 text-sm font-semibold flex items-center gap-2 text-white rounded-xl shadow-lg',
+                                wipeExistingFiles
+                                    ? 'bg-red-600 hover:bg-red-500 shadow-red-600/30'
+                                    : 'bg-gradient-to-r from-primary to-indigo-600 hover:from-primary/90 hover:to-indigo-500 shadow-primary/25'
+                            )}
+                        >
+                            {installing ? <Spinner size={'small'} /> : <LuCheck className={'w-4 h-4'} />}
+                            <span>{wipeExistingFiles ? 'Wipe & Install Software' : 'Confirm & Install Software'}</span>
+                        </Button>
+                    </div>
                 </div>
-            </Dialog.Confirm>
+            </Modal>
         </ServerContentBlock>
     );
 };
