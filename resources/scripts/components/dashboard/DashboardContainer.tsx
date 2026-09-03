@@ -25,7 +25,6 @@ import {
     LuGithub
 
 } from "react-icons/lu";
-import { RxDiscordLogo } from "react-icons/rx";
 import { FaDiscord } from "react-icons/fa";
 import { PaginatedResult } from '@/api/http';
 import Pagination from '@/components/elements/Pagination';

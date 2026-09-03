@@ -20,7 +20,7 @@ import {
     HiOutlineGlobeAlt, HiGlobeAlt, HiOutlineSparkles, HiSparkles, HiOutlineChip, HiChip,
     HiOutlineKey, HiKey, HiOutlineUpload, HiUpload
  } from "react-icons/hi";
-import { LuUser, LuEye, LuLayoutGrid, LuTerminal, LuFolder, LuDatabase, LuCalendar, LuUsers, LuArchive, LuGlobe, LuSliders, LuCog, LuPuzzle, LuBox, LuGlobe2, LuWand2, LuCpu, LuKey, LuPackage, LuGitBranch } from "react-icons/lu";
+import { LuUser, LuEye, LuLayoutGrid, LuTerminal, LuFolder, LuDatabase, LuCalendar, LuUsers, LuArchive, LuGlobe, LuSliders, LuCog, LuPuzzle, LuBox, LuWand2, LuCpu, LuKey, LuPackage, LuGitBranch } from "react-icons/lu";
 import { 
     RiUserLine, RiEyeLine, RiLayoutGridLine, RiTerminalBoxLine, RiFolderOpenLine, RiDatabaseLine, RiCalendarLine, RiGroupLine, RiArchiveLine, RiGlobalLine, RiSoundModuleLine, RiSettings2Line,
     RiUserFill, RiEyeFill, RiLayoutGridFill, RiTerminalBoxFill, RiFolderOpenFill, RiDatabaseFill, RiCalendarFill, RiGroupFill, RiArchiveFill, RiGlobalFill, RiSoundModuleFill, RiSettings2Fill,
@@ -238,7 +238,7 @@ export default {
                 path: '/worlds',
                 permission: 'file.*',
                 name: 'worlds',
-                icon: [HiOutlineGlobeAlt, HiGlobeAlt, LuGlobe2, RiEarthLine, RiEarthFill],
+                icon: [HiOutlineGlobeAlt, HiGlobeAlt, LuGlobe, RiEarthLine, RiEarthFill],
                 component: WorldsContainer,
             },
             {

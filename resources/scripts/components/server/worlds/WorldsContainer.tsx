@@ -5,8 +5,8 @@ import { HiOutlineGlobeAlt, HiGlobeAlt } from 'react-icons/hi';
 import { 
     LuLayers, LuPlus, LuRotateCcw, LuCheck, LuTrash2, LuDownload, 
     LuCopy, LuSearch, LuFileArchive, LuFolder, LuHardDrive, LuFlame, 
-    LuSparkles, LuTrees, LuCompass, LuUploadCloud, LuAlertTriangle,
-    LuRefreshCw, LuShieldAlert, LuArchive, LuInfo
+    LuSparkles, LuCompass, LuUpload, LuAlertTriangle,
+    LuRefreshCw, LuArchive, LuInfo
 } from 'react-icons/lu';
 import { Button } from '@/components/elements/button/index';
 import Spinner from '@/components/elements/Spinner';

@@ -6,14 +6,11 @@ import { format } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import * as locales from 'date-fns/locale';
 
-const getLocale = (localeKey: keyof typeof locales) => {
-    if (locales[localeKey]) {
-        return locales[localeKey];
-    } else {
-        const keyString = String(localeKey);
-        console.warn(`Locale '${keyString}' not found. Falling back to '${locales.enUS}'`);
+const getLocale = (localeKey: string) => {
+    if (localeKey === 'en' || localeKey === 'en-US' || !locales[localeKey as keyof typeof locales]) {
         return locales.enUS;
     }
+    return locales[localeKey as keyof typeof locales] || locales.enUS;
 };
 
 export default ({ schedule }: { schedule: Schedule }) => {

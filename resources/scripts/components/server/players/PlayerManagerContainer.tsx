@@ -62,7 +62,7 @@ export default () => {
     const [banReason, setBanReason] = useState('Banned by server administrator.');
     const [selectedGamemode, setSelectedGamemode] = useState('survival');
     const [xpAmount, setXpAmount] = useState('30');
-    
+
     // Add player form
     const [manualPlayerName, setManualPlayerName] = useState('');
     const [manualIsBedrock, setManualIsBedrock] = useState(false);
@@ -254,7 +254,7 @@ export default () => {
                         };
                     }
                 }
-            } catch {}
+            } catch { }
 
             // 2. ops.json
             try {
@@ -286,7 +286,7 @@ export default () => {
                         }
                     }
                 }
-            } catch {}
+            } catch { }
 
             // 3. whitelist.json
             try {
@@ -314,7 +314,7 @@ export default () => {
                         }
                     }
                 }
-            } catch {}
+            } catch { }
 
             // 4. banned-players.json
             try {
@@ -344,7 +344,7 @@ export default () => {
                         }
                     }
                 }
-            } catch {}
+            } catch { }
 
             // 5. Detect Online Players from Logs (Vanilla, Spigot, Paper, Purpur, Forge, Fabric, Mohist, Bungee, Velocity, Bedrock)
             const onlinePlayerNames = new Set<string>();
@@ -356,7 +356,7 @@ export default () => {
                 } catch {
                     try {
                         logData = await getFileContents(uuid, 'logs/proxy.log');
-                    } catch {}
+                    } catch { }
                 }
 
                 if (logData) {
@@ -458,7 +458,7 @@ export default () => {
             }
 
             // Trigger non-blocking list command to ensure fresh logs for subsequent checks
-            sendCommand(uuid, 'list').catch(() => {});
+            sendCommand(uuid, 'list').catch(() => { });
 
             // Real server players only - NO FAKE DEMOS
             setPlayers(Object.values(playerMap));
@@ -484,7 +484,7 @@ export default () => {
             const data = await res.json();
             const isPremium = data.success === true && data.data?.player?.id;
             setPlayers(prev => prev.map(p => p.name === player.name ? { ...p, isCracked: !isPremium } : p));
-        } catch {}
+        } catch { }
     };
 
     // Generic command execution helper with offline file sync
@@ -570,7 +570,7 @@ export default () => {
         try {
             await sendCommand(uuid, cmd);
             liveSuccess = true;
-        } catch (e) {}
+        } catch (e) { }
 
         const fileSuccess = await updateWhitelistFile(player.name, nextWlState, player.uuid);
 
@@ -611,7 +611,7 @@ export default () => {
         try {
             await sendCommand(uuid, `op ${name}`);
             liveSuccess = true;
-        } catch (e) {}
+        } catch (e) { }
 
         const fileSuccess = await updateOpsFile(name, true, levelNum, opBypassLimit);
 
@@ -646,14 +646,14 @@ export default () => {
 
         // Whitelist if checked
         if (manualAddToWhitelist) {
-            try { await sendCommand(uuid, `whitelist add ${name}`); } catch (e) {}
+            try { await sendCommand(uuid, `whitelist add ${name}`); } catch (e) { }
             await updateWhitelistFile(name, true);
         }
 
         // OP if checked
         if (manualGrantOp) {
             const levelNum = parseInt(manualOpLevel) || 4;
-            try { await sendCommand(uuid, `op ${name}`); } catch (e) {}
+            try { await sendCommand(uuid, `op ${name}`); } catch (e) { }
             await updateOpsFile(name, true, levelNum, false);
         }
 
@@ -682,7 +682,7 @@ export default () => {
         try {
             await sendCommand(uuid, `ban ${player.name} ${banReason}`);
             liveSuccess = true;
-        } catch (e) {}
+        } catch (e) { }
 
         const fileSuccess = await updateBannedFile(player.name, true, banReason, player.uuid);
 
@@ -706,7 +706,7 @@ export default () => {
         try {
             await sendCommand(uuid, `pardon ${player.name}`);
             liveSuccess = true;
-        } catch (e) {}
+        } catch (e) { }
 
         const fileSuccess = await updateBannedFile(player.name, false, '', player.uuid);
 
