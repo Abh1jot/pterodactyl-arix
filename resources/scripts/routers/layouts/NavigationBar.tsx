@@ -93,37 +93,24 @@ export default ({ children }: Props) => {
 
     const darkMode = localStorage.getItem('darkMode') === 'true';
 
-    const discordInviteLink = React.useMemo(() => {
-        if (!discord) return '';
-        if (guildData?.instant_invite) return guildData.instant_invite;
-        if (discord.startsWith('http://') || discord.startsWith('https://')) return discord;
-        if (discord.includes('discord.gg/') || discord.includes('discord.com/invite/')) {
-            return `https://${discord.replace(/^https?:\/\//, '')}`;
-        }
-        if (/^\d+$/.test(discord.trim())) {
-            return `https://discord.com/invite/${discord.trim()}`;
-        }
-        return `https://discord.gg/${discord.trim()}`;
-    }, [discord, guildData]);
-
     useEffect(() => {
-        if (!discord) return;
-        const trimmed = discord.trim();
-        if (!/^\d+$/.test(trimmed)) return;
-
         const fetchData = async () => {
           try {
-            const response = await fetch(`https://discord.com/api/guilds/${trimmed}/widget.json`);
-            if (!response.ok) return;
+            const response = await fetch(`https://discord.com/api/guilds/${discord}/widget.json`);
+    
+            if (!response.ok) {
+              throw new Error('Failed to fetch guild data');
+            }
+    
             const data = await response.json();
             setGuildData(data);
           } catch (error) {
-            // Silently fallback to direct link
+            console.error('Error fetching guild data:', error);
           }
         };
     
         fetchData();
-    }, [discord]);
+    }, []);
 
     useEffect(() => {
         isOpen ? document.body.classList.add('overflow-hidden') : document.body.classList.remove('overflow-hidden');
@@ -155,7 +142,7 @@ export default ({ children }: Props) => {
                     </div>
                 </div>
                 <RightNavigation>
-                    {discord && <a href={discordInviteLink} target="_blank" rel="noreferrer"><FaDiscord /> Discord</a>}
+                    {discord && <a href={guildData?.instant_invite}><FaDiscord /> Discord</a>}
                     {support && 
                         <a href={support}>
                             {icon === 'heroicons' ?

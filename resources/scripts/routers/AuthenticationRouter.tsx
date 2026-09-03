@@ -52,37 +52,24 @@ const TopBar = () => {
 
     const darkMode = localStorage.getItem('darkMode') === 'true';
 
-    const discordInviteLink = React.useMemo(() => {
-        if (!discord) return '';
-        if (guildData?.instant_invite) return guildData.instant_invite;
-        if (discord.startsWith('http://') || discord.startsWith('https://')) return discord;
-        if (discord.includes('discord.gg/') || discord.includes('discord.com/invite/')) {
-            return `https://${discord.replace(/^https?:\/\//, '')}`;
-        }
-        if (/^\d+$/.test(discord.trim())) {
-            return `https://discord.com/invite/${discord.trim()}`;
-        }
-        return `https://discord.gg/${discord.trim()}`;
-    }, [discord, guildData]);
-
     useEffect(() => {
-        if (!discord) return;
-        const trimmed = discord.trim();
-        if (!/^\d+$/.test(trimmed)) return;
-
         const fetchData = async () => {
           try {
-            const response = await fetch(`https://discord.com/api/guilds/${trimmed}/widget.json`);
-            if (!response.ok) return;
+            const response = await fetch(`https://discord.com/api/guilds/${discord}/widget.json`);
+    
+            if (!response.ok) {
+              throw new Error('Failed to fetch guild data');
+            }
+    
             const data = await response.json();
             setGuildData(data);
           } catch (error) {
-            // Silently fallback to direct link
+            console.error('Error fetching guild data:', error);
           }
         };
     
         fetchData();
-    }, [discord]);
+      }, []);
 
     return(
         <div className={'flex items-center justify-between p-5'}>
@@ -93,7 +80,7 @@ const TopBar = () => {
             </div>}
             {socialPosition == 1 &&
                 <div className={'flex gap-x-6'}>
-                    {discord && <a className={'flex gap-x-1 items-center duration-300 hover:text-gray-100'} href={discordInviteLink} target="_blank" rel="noreferrer"><FaDiscord /> Discord</a>}
+                    {discord && <>{guildData !== null ? <a className={'flex gap-x-1 items-center duration-300 hover:text-gray-100'} href={guildData.instant_invite}><FaDiscord /> Discord</a> : <a href={''}><FaDiscord />Discord</a>}</>}
                     {support && <a className={'flex gap-x-1 items-center duration-300 hover:text-gray-100'} href={support}><SupportIcon className={'w-5'} />{t('support')}</a>}
                 </div>
             }

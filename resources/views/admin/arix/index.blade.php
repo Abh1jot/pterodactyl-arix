@@ -49,8 +49,7 @@
             hr="true"
             id="arix:discord" 
             :value="$discord" 
-            label="Discord ID or Invite Link"
-            helpText="Enter your numeric Server ID (for live member count widget) or direct invite URL (e.g. https://discord.gg/yourserver)."
+            label="Discord ID"
         />
         <x-arix.input-field
             id="arix:support" 
