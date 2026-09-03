@@ -40,12 +40,18 @@ const PROPERTY_DEFINITIONS: PropertyDefinition[] = [
     { key: 'pvp', label: 'Player vs Player (PvP)', description: 'Enable or disable combat between players', type: 'boolean', category: 'gameplay' },
     { key: 'hardcore', label: 'Hardcore Mode', description: 'Players are banned upon death if enabled', type: 'boolean', category: 'gameplay' },
     { key: 'allow-flight', label: 'Allow Flight', description: 'Allows players to fly in Survival mode with flight mods', type: 'boolean', category: 'gameplay' },
+    { key: 'allow-cheats', label: 'Allow In-Game Cheats (Bedrock)', description: 'Allows players with permissions to use slash commands in Bedrock', type: 'boolean', category: 'gameplay' },
     { key: 'enable-command-block', label: 'Command Blocks', description: 'Enable or disable command blocks in-game', type: 'boolean', category: 'gameplay' },
     { key: 'spawn-monsters', label: 'Spawn Monsters', description: 'Determines if hostile mobs will spawn', type: 'boolean', category: 'gameplay' },
     { key: 'spawn-animals', label: 'Spawn Animals', description: 'Determines if friendly animals will spawn', type: 'boolean', category: 'gameplay' },
     { key: 'spawn-npcs', label: 'Spawn Villagers/NPCs', description: 'Determines if villagers will spawn in villages', type: 'boolean', category: 'gameplay' },
     { key: 'spawn-protection', label: 'Spawn Protection Radius', description: 'Side length of spawn protection zone (in blocks, 0 to disable)', type: 'number', category: 'gameplay' },
     { key: 'max-world-size', label: 'Max World Size', description: 'Maximum radius of the world border in blocks', type: 'number', category: 'gameplay' },
+    { key: 'default-player-permission-level', label: 'Default Player Permissions (Bedrock)', description: 'Permission level granted to newly joining Bedrock players', type: 'select', category: 'gameplay', options: [
+        { label: 'Visitor (Cannot build/interact)', value: 'visitor' },
+        { label: 'Member (Normal survival player)', value: 'member' },
+        { label: 'Operator (Server admin)', value: 'operator' },
+    ]},
 
     // World
     { key: 'level-name', label: 'World Name (Folder)', description: 'Name of the world folder on disk', type: 'string', category: 'world' },
@@ -60,7 +66,8 @@ const PROPERTY_DEFINITIONS: PropertyDefinition[] = [
     { key: 'allow-nether', label: 'Allow Nether Dimension', description: 'Allows players to travel to the Nether', type: 'boolean', category: 'world' },
 
     // Networking & Access
-    { key: 'server-port', label: 'Server Port', description: 'Network port the server listens on', type: 'number', category: 'networking' },
+    { key: 'server-port', label: 'Server Port (IPv4)', description: 'Network port the server listens on (Java: 25565, Bedrock: 19132)', type: 'number', category: 'networking' },
+    { key: 'server-portv6', label: 'Server Port (IPv6 / Bedrock)', description: 'Bedrock IPv6 listening port (default: 19133)', type: 'number', category: 'networking' },
     { key: 'server-ip', label: 'Server IP Binding', description: 'Leave blank to bind to all available IP addresses', type: 'string', category: 'networking' },
     { key: 'max-players', label: 'Max Players', description: 'Maximum number of concurrent players allowed', type: 'number', category: 'networking' },
     { key: 'online-mode', label: 'Online Mode (Authentication)', description: 'Verify player accounts with Mojang/Microsoft authentication. Disable for offline/cracked servers.', type: 'boolean', category: 'networking' },
@@ -72,14 +79,17 @@ const PROPERTY_DEFINITIONS: PropertyDefinition[] = [
     // Performance
     { key: 'view-distance', label: 'View Distance (Chunks)', description: 'Server-side chunk render distance (4 - 32)', type: 'number', category: 'performance' },
     { key: 'simulation-distance', label: 'Simulation Distance (Chunks)', description: 'Chunk tick simulation radius around players (3 - 32)', type: 'number', category: 'performance' },
+    { key: 'tick-distance', label: 'Tick Distance (Bedrock Chunks)', description: 'Bedrock chunk ticking radius around players (4 - 12)', type: 'number', category: 'performance' },
     { key: 'network-compression-threshold', label: 'Network Compression Threshold', description: 'Packet size threshold before compression (-1 = disabled, 256 = default)', type: 'number', category: 'performance' },
     { key: 'max-tick-time', label: 'Max Tick Time (Watchdog)', description: 'Max milliseconds a tick can take before watchdog crash (-1 to disable)', type: 'number', category: 'performance' },
     { key: 'entity-broadcast-range-percentage', label: 'Entity Broadcast Range %', description: 'Percentage of default distance to send entity updates to clients', type: 'number', category: 'performance' },
 
     // Appearance & MOTD
     { key: 'motd', label: 'Server MOTD (Message of the Day)', description: 'Displayed in the Minecraft multiplayer server list', type: 'string', category: 'appearance' },
+    { key: 'server-name', label: 'Server Display Name (Bedrock)', description: 'Server name shown in the Bedrock friend list and LAN tab', type: 'string', category: 'appearance' },
     { key: 'resource-pack', label: 'Server Resource Pack URL', description: 'Direct URL to a .zip resource pack downloaded on join', type: 'string', category: 'appearance' },
     { key: 'resource-pack-sha1', label: 'Resource Pack SHA-1 Hash', description: 'SHA-1 hash for verifying the downloaded resource pack', type: 'string', category: 'appearance' },
+    { key: 'texturepack-required', label: 'Force Texture Pack (Bedrock)', description: 'Requires Bedrock clients to download server texture pack', type: 'boolean', category: 'appearance' },
     { key: 'hide-online-players', label: 'Hide Online Players', description: 'Hide the player count and names from multiplayer ping', type: 'boolean', category: 'appearance' },
     { key: 'enable-status', label: 'Enable Server Status Query', description: 'Shows server as online in server list', type: 'boolean', category: 'appearance' },
 ];
