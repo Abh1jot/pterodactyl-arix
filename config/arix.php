@@ -174,4 +174,13 @@ return [
         'git_enabled' => true,
         'git_all_bots' => true,
         'git_eggs' => [],
+
+        /* MINECRAFT PROPERTIES & SERVER ICON */
+        'properties_enabled' => true,
+        'properties_all_minecraft' => true,
+        'properties_eggs' => [],
+
+        'server_icon_enabled' => true,
+        'server_icon_all_minecraft' => true,
+        'server_icon_eggs' => [],
 ];

@@ -96,6 +96,14 @@ export interface SiteSettings {
         players_all_minecraft?: boolean;
         players_eggs?: number[];
 
+        /* MINECRAFT PROPERTIES & SERVER ICON */
+        properties_enabled?: boolean;
+        properties_all_minecraft?: boolean;
+        properties_eggs?: number[];
+        server_icon_enabled?: boolean;
+        server_icon_all_minecraft?: boolean;
+        server_icon_eggs?: number[];
+
         /* BOT & APPLICATION ADDONS */
         env_enabled?: boolean;
         env_all_bots?: boolean;

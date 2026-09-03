@@ -44,6 +44,16 @@ class ArixAddonsRequest extends AdminFormRequest
             'arix:players_eggs' => 'nullable|array',
             'arix:players_eggs.*' => 'numeric',
 
+            'arix:properties_enabled' => 'required|in:true,false',
+            'arix:properties_all_minecraft' => 'required|in:true,false',
+            'arix:properties_eggs' => 'nullable|array',
+            'arix:properties_eggs.*' => 'numeric',
+
+            'arix:server_icon_enabled' => 'required|in:true,false',
+            'arix:server_icon_all_minecraft' => 'required|in:true,false',
+            'arix:server_icon_eggs' => 'nullable|array',
+            'arix:server_icon_eggs.*' => 'numeric',
+
             'arix:env_enabled' => 'required|in:true,false',
             'arix:env_all_bots' => 'required|in:true,false',
             'arix:env_eggs' => 'nullable|array',

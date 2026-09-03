@@ -18,7 +18,7 @@ import {
     HiUser, HiEye, HiViewGrid, HiTerminal, HiFolderOpen, HiDatabase, HiCalendar, HiUserGroup, HiArchive, HiGlobe, HiAdjustments, HiCog,
     HiOutlinePuzzle, HiPuzzle, HiOutlineCube, HiCube,
     HiOutlineGlobeAlt, HiGlobeAlt, HiOutlineSparkles, HiSparkles, HiOutlineChip, HiChip,
-    HiOutlineKey, HiKey, HiOutlineCollection, HiCollection, HiOutlineTemplate, HiTemplate, HiOutlineCloudUpload, HiCloudUpload
+    HiOutlineKey, HiKey, HiOutlineUpload, HiUpload
  } from "react-icons/hi";
 import { LuUser, LuEye, LuLayoutGrid, LuTerminal, LuFolder, LuDatabase, LuCalendar, LuUsers, LuArchive, LuGlobe, LuSliders, LuCog, LuPuzzle, LuBox, LuGlobe2, LuWand2, LuCpu, LuKey, LuPackage, LuGitBranch } from "react-icons/lu";
 import { 
@@ -36,6 +36,7 @@ const WorldsContainer = lazy(() => import('@/components/server/worlds/WorldsCont
 const VanillaTweaksContainer = lazy(() => import('@/components/server/vanillatweaks/VanillaTweaksContainer'));
 const VersionChangerContainer = lazy(() => import('@/components/server/versions/VersionChangerContainer'));
 const PlayerManagerContainer = lazy(() => import('@/components/server/players/PlayerManagerContainer'));
+const PropertiesContainer = lazy(() => import('@/components/server/properties/PropertiesContainer'));
 
 const EnvManagerContainer = lazy(() => import('@/components/server/env/EnvManagerContainer'));
 const PackageManagerContainer = lazy(() => import('@/components/server/packages/PackageManagerContainer'));
@@ -262,6 +263,13 @@ export default {
                 component: PlayerManagerContainer,
             },
             {
+                path: '/properties',
+                permission: 'file.*',
+                name: 'properties',
+                icon: [HiOutlineAdjustments, HiAdjustments, LuSliders, RiSoundModuleLine, RiSoundModuleFill],
+                component: PropertiesContainer,
+            },
+            {
                 path: '/env',
                 permission: 'file.*',
                 name: 'env',
@@ -272,21 +280,21 @@ export default {
                 path: '/packages',
                 permission: 'file.*',
                 name: 'packages',
-                icon: [HiOutlineCollection, HiCollection, LuPackage, RiAppsLine, RiAppsFill],
+                icon: [HiOutlineViewGrid, HiViewGrid, LuPackage, RiAppsLine, RiAppsFill],
                 component: PackageManagerContainer,
             },
             {
                 path: '/bot-templates',
                 permission: 'file.*',
                 name: 'bot-templates',
-                icon: [HiOutlineTemplate, HiTemplate, LuWand2, RiMagicLine, RiMagicFill],
+                icon: [HiOutlineSparkles, HiSparkles, LuWand2, RiMagicLine, RiMagicFill],
                 component: BotTemplatesContainer,
             },
             {
                 path: '/git',
                 permission: 'control.console',
                 name: 'git',
-                icon: [HiOutlineCloudUpload, HiCloudUpload, LuGitBranch, RiGitBranchLine, RiGitBranchFill],
+                icon: [HiOutlineUpload, HiUpload, LuGitBranch, RiGitBranchLine, RiGitBranchFill],
                 component: GitDeployContainer,
             },
         ],

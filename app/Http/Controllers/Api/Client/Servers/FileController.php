@@ -74,10 +74,15 @@ class FileController extends ClientApiController
      */
     public function contents(GetFileContentsRequest $request, Server $server): Response
     {
-        $response = $this->fileRepository->setServer($server)->getContent(
-            $request->get('file'),
-            config('pterodactyl.files.max_edit_size')
-        );
+        try {
+            $response = $this->fileRepository->setServer($server)->getContent(
+                $request->get('file'),
+                config('pterodactyl.files.max_edit_size')
+            );
+        } catch (\Exception $e) {
+            // If file does not exist or daemon connection fails, return 404
+            return new Response('', Response::HTTP_NOT_FOUND, ['Content-Type' => 'text/plain']);
+        }
 
         Activity::event('server:file.read')->property('file', $request->get('file'))->log();
 

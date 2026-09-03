@@ -218,6 +218,15 @@ class AssetComposer
                 'git_all_bots' => $this->settings->get('settings::arix:git_all_bots', 'true') === 'true',
                 'git_eggs' => json_decode($this->settings->get('settings::arix:git_eggs', '[]'), true) ?? [],
 
+                /* MINECRAFT PROPERTIES & SERVER ICON */
+                'properties_enabled' => $this->settings->get('settings::arix:properties_enabled', 'true') === 'true',
+                'properties_all_minecraft' => $this->settings->get('settings::arix:properties_all_minecraft', 'true') === 'true',
+                'properties_eggs' => json_decode($this->settings->get('settings::arix:properties_eggs', '[]'), true) ?? [],
+
+                'server_icon_enabled' => $this->settings->get('settings::arix:server_icon_enabled', 'true') === 'true',
+                'server_icon_all_minecraft' => $this->settings->get('settings::arix:server_icon_all_minecraft', 'true') === 'true',
+                'server_icon_eggs' => json_decode($this->settings->get('settings::arix:server_icon_eggs', '[]'), true) ?? [],
+
                 /* TRUSTPILOT */
                 'trustpilot_url' => $this->settings->get('settings::arix:trustpilot_url', ''),
                 'trustpilot_button_enabled' => $this->settings->get('settings::arix:trustpilot_button_enabled', 'true') === 'true',

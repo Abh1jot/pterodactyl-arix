@@ -36,10 +36,8 @@ class ArixGitDeployController extends ClientApiController
         $hasToken = !empty($config['access_token']);
         $maskedToken = $hasToken ? (substr($config['access_token'], 0, 4) . '••••••••••••••••' . substr($config['access_token'], -4)) : '';
 
-        $webhookUrl = route('api:client:servers.git.webhook', [
-            'server' => $server->uuid,
-            'secret' => $config['webhook_secret'] ?? '',
-        ]);
+        $secretParam = !empty($config['webhook_secret']) ? ('?secret=' . $config['webhook_secret']) : '';
+        $webhookUrl = url("/api/client/servers/{$server->uuid}/git/webhook{$secretParam}");
 
         return new JsonResponse([
             'repo_url' => $config['repo_url'] ?? '',

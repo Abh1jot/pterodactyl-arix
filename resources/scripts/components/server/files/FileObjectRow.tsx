@@ -29,15 +29,21 @@ const Clickable: React.FC<{ file: FileObject }> = memo(({ file, children }) => {
     const [canRead] = usePermissions(['file.read']);
     const [canReadContents] = usePermissions(['file.read-content']);
     const directory = ServerContext.useStoreState((state) => state.files.directory);
+    const id = ServerContext.useStoreState((state) => state.server.data!.id);
 
     const match = useRouteMatch();
+    const isMinecraftProperties = file.isFile && file.name.toLowerCase() === 'server.properties' && (directory === '/' || directory === '');
 
     return (file.isFile && (!file.isEditable() || !canReadContents)) || (!file.isFile && !canRead) ? (
         <div className={styles.details}>{children}</div>
     ) : (
         <NavLink
             className={styles.details}
-            to={`${match.url}${file.isFile ? '/edit' : ''}#${encodePathSegments(join(directory, file.name))}`}
+            to={
+                isMinecraftProperties
+                    ? `/server/${id}/properties`
+                    : `${match.url}${file.isFile ? '/edit' : ''}#${encodePathSegments(join(directory, file.name))}`
+            }
         >
             {children}
         </NavLink>

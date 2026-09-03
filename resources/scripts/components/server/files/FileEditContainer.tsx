@@ -5,6 +5,7 @@ import SpinnerOverlay from '@/components/elements/SpinnerOverlay';
 import saveFileContents from '@/api/server/files/saveFileContents';
 import FileManagerBreadcrumbs from '@/components/server/files/FileManagerBreadcrumbs';
 import { useHistory, useLocation, useParams } from 'react-router';
+import { NavLink } from 'react-router-dom';
 import FileNameModal from '@/components/server/files/FileNameModal';
 import Can from '@/components/elements/Can';
 import FlashMessageRender from '@/components/FlashMessageRender';
@@ -125,6 +126,27 @@ export default () => {
                         {t('edit.will-be-exluded')} (<code css={tw`font-mono bg-black rounded py-px px-1`}>*</code>).
                         {t('edit.you-can-negate')} (<code css={tw`font-mono bg-black rounded py-px px-1`}>!</code>).
                     </p>
+                </div>
+            )}
+            {hash.replace(/^#/, '').endsWith('server.properties') && (
+                <div className="mb-4 p-4 rounded-2xl bg-gradient-to-r from-primary/20 to-gray-800/80 border border-primary/40 flex items-center justify-between gap-4 backdrop-blur-md">
+                    <div className="flex items-center gap-3">
+                        <span className="text-2xl">⚙️</span>
+                        <div>
+                            <p className="text-xs font-bold text-gray-100">
+                                Editing Minecraft server.properties?
+                            </p>
+                            <p className="text-[11px] text-gray-300 mt-0.5">
+                                You can configure world settings, difficulty, ports, and MOTD visually without editing raw text.
+                            </p>
+                        </div>
+                    </div>
+                    <NavLink
+                        to={`/server/${id}/properties`}
+                        className="px-4 py-2 rounded-xl text-xs font-bold bg-primary hover:bg-primary-hover text-white shadow-md duration-150 whitespace-nowrap"
+                    >
+                        Open Visual Properties Manager &rarr;
+                    </NavLink>
                 </div>
             )}
             <FileNameModal

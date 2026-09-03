@@ -7,8 +7,8 @@ import getGitSettings, { GitSettings } from '@/api/server/git/getGitSettings';
 import saveGitSettings from '@/api/server/git/saveGitSettings';
 import deployGit from '@/api/server/git/deployGit';
 import { 
-    LuGitBranch, LuSave, LuCloudUpload, LuKey, LuCopy, LuCheck, 
-    LuRotateCw, LuShieldCheck, LuTerminal, LuExternalLink, LuGitPullRequest, LuHelpCircle 
+    LuGitBranch, LuSave, LuUpload, LuKey, LuCopy, LuCheck, 
+    LuRotateCcw, LuShieldCheck, LuTerminal, LuExternalLink, LuHelpCircle 
 } from 'react-icons/lu';
 import { FaGithub } from 'react-icons/fa';
 
@@ -142,7 +142,7 @@ export default () => {
                             disabled={deploying || !repoUrl.trim()}
                             className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-primary hover:bg-primary-hover text-white shadow-lg shadow-primary/25 duration-200 disabled:opacity-50"
                         >
-                            <LuCloudUpload className="text-sm" />
+                            <LuUpload className="text-sm" />
                             {deploying ? 'Deploying...' : 'Pull & Deploy Now'}
                         </button>
                     </div>
@@ -273,7 +273,7 @@ export default () => {
                             {/* Webhook Card */}
                             <div className="bg-gray-700/50 border border-gray-600/50 rounded-2xl p-5 backdrop-blur-md space-y-4">
                                 <h3 className="text-sm font-bold text-gray-200 flex items-center gap-2 border-b border-gray-600/40 pb-3">
-                                    <LuGitPullRequest className="text-primary" /> GitHub Webhook Setup
+                                    <LuGitBranch className="text-primary" /> GitHub Webhook Setup
                                 </h3>
 
                                 <div>

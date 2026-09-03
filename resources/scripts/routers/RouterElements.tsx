@@ -100,6 +100,18 @@ const shouldDisplayRoute = (route: any, nestId?: number, eggId?: number, arixSet
         return false;
     }
 
+    // Dynamic Addon Filtering: Minecraft server.properties Manager
+    if (route.path === '/properties') {
+        if (arixSettings?.properties_enabled === false || String(arixSettings?.properties_enabled) === 'false') {
+            return false;
+        }
+        const allowAllMc = arixSettings?.properties_all_minecraft !== false && String(arixSettings?.properties_all_minecraft) !== 'false';
+        const allowedEggs = (arixSettings?.properties_eggs || []).map((id: any) => Number(id));
+        if (allowAllMc && nestId === 1) return true;
+        if (allowedEggs.length > 0 && eggId && allowedEggs.includes(Number(eggId))) return true;
+        return false;
+    }
+
     // Dynamic Addon Filtering: .env Secrets Manager
     if (route.path === '/env') {
         if (arixSettings?.env_enabled === false || String(arixSettings?.env_enabled) === 'false') {

@@ -53,6 +53,12 @@ class ArixAddonsController extends Controller
         $rawGitEggs = $this->settings->get('settings::arix:git_eggs', '[]');
         $gitEggs = is_array($rawGitEggs) ? $rawGitEggs : (json_decode($rawGitEggs, true) ?? []);
 
+        $rawPropertiesEggs = $this->settings->get('settings::arix:properties_eggs', '[]');
+        $propertiesEggs = is_array($rawPropertiesEggs) ? $rawPropertiesEggs : (json_decode($rawPropertiesEggs, true) ?? []);
+
+        $rawServerIconEggs = $this->settings->get('settings::arix:server_icon_eggs', '[]');
+        $serverIconEggs = is_array($rawServerIconEggs) ? $rawServerIconEggs : (json_decode($rawServerIconEggs, true) ?? []);
+
         $nests = Nest::with('eggs')->get();
 
         return view('admin.arix.addons', [
@@ -79,6 +85,14 @@ class ArixAddonsController extends Controller
             'playersEnabled' => $this->settings->get('settings::arix:players_enabled', 'true'),
             'playersAllMinecraft' => $this->settings->get('settings::arix:players_all_minecraft', 'true'),
             'playersEggs' => $playerEggs,
+
+            'propertiesEnabled' => $this->settings->get('settings::arix:properties_enabled', 'true'),
+            'propertiesAllMinecraft' => $this->settings->get('settings::arix:properties_all_minecraft', 'true'),
+            'propertiesEggs' => $propertiesEggs,
+
+            'serverIconEnabled' => $this->settings->get('settings::arix:server_icon_enabled', 'true'),
+            'serverIconAllMinecraft' => $this->settings->get('settings::arix:server_icon_all_minecraft', 'true'),
+            'serverIconEggs' => $serverIconEggs,
 
             'envEnabled' => $this->settings->get('settings::arix:env_enabled', 'true'),
             'envAllBots' => $this->settings->get('settings::arix:env_all_bots', 'true'),
@@ -125,6 +139,14 @@ class ArixAddonsController extends Controller
         $this->settings->set('settings::arix:players_enabled', $request->input('arix:players_enabled'));
         $this->settings->set('settings::arix:players_all_minecraft', $request->input('arix:players_all_minecraft'));
         $this->settings->set('settings::arix:players_eggs', json_encode(array_map('intval', $request->input('arix:players_eggs', []))));
+
+        $this->settings->set('settings::arix:properties_enabled', $request->input('arix:properties_enabled'));
+        $this->settings->set('settings::arix:properties_all_minecraft', $request->input('arix:properties_all_minecraft'));
+        $this->settings->set('settings::arix:properties_eggs', json_encode(array_map('intval', $request->input('arix:properties_eggs', []))));
+
+        $this->settings->set('settings::arix:server_icon_enabled', $request->input('arix:server_icon_enabled'));
+        $this->settings->set('settings::arix:server_icon_all_minecraft', $request->input('arix:server_icon_all_minecraft'));
+        $this->settings->set('settings::arix:server_icon_eggs', json_encode(array_map('intval', $request->input('arix:server_icon_eggs', []))));
 
         $this->settings->set('settings::arix:env_enabled', $request->input('arix:env_enabled'));
         $this->settings->set('settings::arix:env_all_bots', $request->input('arix:env_all_bots'));

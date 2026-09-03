@@ -299,6 +299,102 @@
             </div>
         </x-arix.form-wrapper>
 
+        {{-- VISUAL SERVER.PROPERTIES MANAGER SETTINGS --}}
+        <x-arix.form-wrapper 
+            title="Minecraft server.properties Manager" 
+            description="Allows Minecraft server owners to visually configure server.properties with categorized settings, colorized MOTD preview, and instant redirection from File Manager."
+        >
+            <x-arix.switch 
+                id="arix:properties_enabled"
+                name="arix:properties_enabled"
+                :value="$propertiesEnabled"
+                label="Enable server.properties Manager"
+                helpText="If disabled, the Properties tab and File Manager redirection will be disabled." 
+            />
+
+            <x-arix.switch 
+                hr="true"
+                id="arix:properties_all_minecraft"
+                name="arix:properties_all_minecraft"
+                :value="$propertiesAllMinecraft"
+                label="Show on All Minecraft Eggs"
+                helpText="When enabled, any server with a Minecraft egg will show the Properties tab. When disabled, only the eggs selected below will show it." 
+            />
+
+            <div class="input-field hr" style="margin-top: 15px;">
+                <label>Specific Allowed Eggs (Optional / Custom Filtering)</label>
+                <small style="display:block;margin-bottom:10px;color:var(--gray400);">Select which eggs are permitted to display the Properties Manager tab:</small>
+                
+                <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(280px, 1fr));gap:10px;max-height:220px;overflow-y:auto;background:var(--gray800);padding:14px;border-radius:var(--radiusInput);border:1px solid var(--gray600);">
+                    @foreach($nests as $nest)
+                        <div style="grid-column: 1 / -1; font-weight: 600; color: var(--primary); font-size: 11px; text-transform: uppercase; margin-top: 6px;">
+                            {{ $nest->name }}
+                        </div>
+                        @foreach($nest->eggs as $egg)
+                            <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--gray200);cursor:pointer;">
+                                <input 
+                                    type="checkbox" 
+                                    name="arix:properties_eggs[]" 
+                                    value="{{ $egg->id }}"
+                                    {{ in_array($egg->id, $propertiesEggs ?? []) ? 'checked' : '' }}
+                                    style="width:16px;height:16px;accent-color:var(--primary);"
+                                >
+                                <span>{{ $egg->name }} <span style="font-size:11px;color:var(--gray400);">(#{{ $egg->id }})</span></span>
+                            </label>
+                        @endforeach
+                    @endforeach
+                </div>
+            </div>
+        </x-arix.form-wrapper>
+
+        {{-- MINECRAFT SERVER ICON UPLOADER SETTINGS --}}
+        <x-arix.form-wrapper 
+            title="Minecraft Server Icon Uploader" 
+            description="Adds a 1-click 'Set Server Icon' button to the File Manager with strict 64x64 pixel validation, canvas auto-resizer, and server restart trigger."
+        >
+            <x-arix.switch 
+                id="arix:server_icon_enabled"
+                name="arix:server_icon_enabled"
+                :value="$serverIconEnabled"
+                label="Enable Server Icon Uploader"
+                helpText="If disabled, the Server Icon button in the File Manager toolbar will be hidden." 
+            />
+
+            <x-arix.switch 
+                hr="true"
+                id="arix:server_icon_all_minecraft"
+                name="arix:server_icon_all_minecraft"
+                :value="$serverIconAllMinecraft"
+                label="Show on All Minecraft Eggs"
+                helpText="When enabled, any Minecraft server will show the Server Icon button in the File Manager." 
+            />
+
+            <div class="input-field hr" style="margin-top: 15px;">
+                <label>Specific Allowed Eggs (Optional / Custom Filtering)</label>
+                <small style="display:block;margin-bottom:10px;color:var(--gray400);">Select which eggs are permitted to display the Server Icon button:</small>
+                
+                <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(280px, 1fr));gap:10px;max-height:220px;overflow-y:auto;background:var(--gray800);padding:14px;border-radius:var(--radiusInput);border:1px solid var(--gray600);">
+                    @foreach($nests as $nest)
+                        <div style="grid-column: 1 / -1; font-weight: 600; color: var(--primary); font-size: 11px; text-transform: uppercase; margin-top: 6px;">
+                            {{ $nest->name }}
+                        </div>
+                        @foreach($nest->eggs as $egg)
+                            <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--gray200);cursor:pointer;">
+                                <input 
+                                    type="checkbox" 
+                                    name="arix:server_icon_eggs[]" 
+                                    value="{{ $egg->id }}"
+                                    {{ in_array($egg->id, $serverIconEggs ?? []) ? 'checked' : '' }}
+                                    style="width:16px;height:16px;accent-color:var(--primary);"
+                                >
+                                <span>{{ $egg->name }} <span style="font-size:11px;color:var(--gray400);">(#{{ $egg->id }})</span></span>
+                            </label>
+                        @endforeach
+                    @endforeach
+                </div>
+            </div>
+        </x-arix.form-wrapper>
+
         {{-- ENV & SECRETS MANAGER SETTINGS --}}
         <x-arix.form-wrapper 
             title=".env & Secrets Manager" 

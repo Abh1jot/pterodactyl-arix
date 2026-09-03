@@ -21,7 +21,7 @@ import ServerContentBlock from '@/components/elements/ServerContentBlock';
 import { useStoreActions } from '@/state/hooks';
 import ErrorBoundary from '@/components/elements/ErrorBoundary';
 import { FileActionCheckbox } from '@/components/server/files/SelectFileCheckbox';
-import { LuCode, LuFilePlus, LuUpload } from "react-icons/lu";
+import { LuCode, LuFilePlus, LuUpload, LuImage } from "react-icons/lu";
 import { FolderOpenIcon, ArrowNarrowDownIcon, SearchIcon } from '@heroicons/react/outline';
 import { Formik } from 'formik';
 import Field from '@/components/elements/Field';
@@ -30,6 +30,9 @@ import { useTranslation } from 'react-i18next';
 import { ChevronDownIcon } from '@heroicons/react/solid';
 import UploadFromUrl from './UploadFromUrl';
 import Tooltip from '@/components/elements/tooltip/Tooltip';
+import ServerIconModal from '@/components/server/files/ServerIconModal';
+import { useStoreState } from 'easy-peasy';
+import { ApplicationStore } from '@/state';
 
 interface SortButtonProps {
     label: string;
@@ -57,7 +60,21 @@ export default () => {
     const setDirectory = ServerContext.useStoreActions((actions) => actions.files.setDirectory);
 
     const [isOpen, setIsOpen] = useState(false);
+    const [showIconModal, setShowIconModal] = useState(false);
     const uploadRef = useRef<HTMLDivElement | null>(null);
+
+    const nestId = ServerContext.useStoreState((state) => state.server.data?.nestId);
+    const eggId = ServerContext.useStoreState((state) => state.server.data?.eggId);
+    const arixSettings = useStoreState((state: ApplicationStore) => state.settings.data?.arix);
+
+    const showServerIcon = React.useMemo(() => {
+        if (arixSettings?.server_icon_enabled === false || String(arixSettings?.server_icon_enabled) === 'false') return false;
+        const allowAllMc = arixSettings?.server_icon_all_minecraft !== false && String(arixSettings?.server_icon_all_minecraft) !== 'false';
+        const allowedEggs = (arixSettings?.server_icon_eggs || []).map((id: any) => Number(id));
+        if (allowAllMc && nestId === 1) return true;
+        if (allowedEggs.length > 0 && eggId && allowedEggs.includes(Number(eggId))) return true;
+        return false;
+    }, [arixSettings, nestId, eggId]);
 
     const [searchTerm, setSearchTerm] = useState<string>('');
     const [filteredFiles, setFilteredFiles] = useState<FileObject[]>([]);
@@ -189,6 +206,12 @@ export default () => {
                                             <UploadFromUrl className={'flex items-center gap-2'} />
                                         </div>
                                     </div>
+                                    {showServerIcon && (
+                                        <Button.Text onClick={() => setShowIconModal(true)} className={'flex items-center gap-2'}>
+                                            <LuImage />
+                                            <span>Server Icon</span>
+                                        </Button.Text>
+                                    )}
                                     <NavLink to={`/server/${id}/files/new${window.location.hash}`}>
                                         <Button className={'h-full flex items-center gap-2'}>
                                             <LuFilePlus /> {t('new-file')}
@@ -252,6 +275,11 @@ export default () => {
                     </div>
                 )}
             </div>
+            <ServerIconModal
+                visible={showIconModal}
+                onDismissed={() => setShowIconModal(false)}
+                onUploaded={() => mutate()}
+            />
         </ServerContentBlock>
     );
 };
