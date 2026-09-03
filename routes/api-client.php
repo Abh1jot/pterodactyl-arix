@@ -147,6 +147,7 @@ Route::group([
     Route::group(['prefix' => '/startup'], function () {
         Route::get('/', [Client\Servers\StartupController::class, 'index']);
         Route::put('/variable', [Client\Servers\StartupController::class, 'update']);
+        Route::post('/switch-egg', [Client\Servers\StartupController::class, 'switchEgg']);
     });
 
     Route::group(['prefix' => '/git'], function () {

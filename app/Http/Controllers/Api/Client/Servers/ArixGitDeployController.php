@@ -179,9 +179,11 @@ class ArixGitDeployController extends ClientApiController
     /**
      * Webhook endpoint called by GitHub on push events.
      */
-    public function webhook(Request $request, string $serverUuid): JsonResponse
+    public function webhook(Request $request, $server): JsonResponse
     {
-        $server = Server::where('uuid', $serverUuid)->firstOrFail();
+        if (!$server instanceof Server) {
+            $server = Server::where('uuid', (string) $server)->orWhere('id', (string) $server)->firstOrFail();
+        }
         $config = $this->loadConfig($server);
 
         // Verify webhook secret

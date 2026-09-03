@@ -5,7 +5,7 @@ import { ApplicationStore } from '@/state';
 import { useStoreState } from 'easy-peasy';
 import { CheckCircleIcon, InformationCircleIcon, ExclamationCircleIcon, ExclamationIcon } from '@heroicons/react/outline'
 
-export type FlashMessageType = 'success' | 'info' | 'warning' | 'error';
+export type FlashMessageType = 'success' | 'info' | 'warning' | 'error' | 'danger';
 
 const Message = styled.div`
     ${tw`relative max-w-[320px] w-full px-4 pt-3 pb-4 rounded-component pointer-events-auto flex gap-4 shadow-lg overflow-hidden`};
@@ -43,6 +43,8 @@ interface Props {
 const MessageBox = ({ title, children, type }: Props) => {
     const flashMessage = useStoreState((state: ApplicationStore) => state.settings.data!.arix.flashMessage);
 
+    const isError = type === 'error' || type === 'danger';
+
     return (
         String(flashMessage) === "0" ? 
         <Message className={`bg-gray-600 text-gray-200 items-start !gap-x-2
@@ -50,7 +52,7 @@ const MessageBox = ({ title, children, type }: Props) => {
                 ? 'after:bg-green-600'
                 : type === 'info'
                 ? 'after:bg-blue-600'
-                : type === 'error'
+                : isError
                 ? 'after:bg-red-600'
                 : type === 'warning'
                 ? 'after:bg-yellow-600'
@@ -61,7 +63,7 @@ const MessageBox = ({ title, children, type }: Props) => {
                 <CheckCircleIcon className={'shrink-0 w-5 text-green-600 mt-1'}/>
             : type === 'info' ?
                 <InformationCircleIcon className={'shrink-0 w-5 text-blue-600 mt-1'}/>
-            : type === 'error' ?
+            : isError ?
                 <ExclamationCircleIcon className={'shrink-0 w-5 text-red-600 mt-1'}/>
             : type === 'warning' ?
                 <ExclamationIcon className={'shrink-0 w-5 text-yellow-600 mt-1'}/>
@@ -77,7 +79,7 @@ const MessageBox = ({ title, children, type }: Props) => {
                     ? 'border border-green-600/40 bg-green-600/20 after:bg-green-600' 
                     : type === 'info' 
                     ? 'border border-blue-600/40 bg-blue-600/20 after:bg-blue-600' 
-                    : type === 'error' 
+                    : isError 
                     ? 'border border-red-600/40 bg-red-600/20 after:bg-red-600' 
                     : type === 'warning' 
                     ? 'border border-yellow-600/40 bg-yellow-600/20 after:bg-yellow-600'
@@ -91,7 +93,7 @@ const MessageBox = ({ title, children, type }: Props) => {
             ?<div className={'icon bg-blue-600 p-2 rounded-md'}>
                 <InformationCircleIcon className={'w-6 text-blue-200'}/>
             </div>
-            : type === 'error'
+            : isError
             ? <div className={'icon bg-red-600 p-2 rounded-md'}>
                 <ExclamationCircleIcon className={'w-6 text-red-200'}/>
             </div>
