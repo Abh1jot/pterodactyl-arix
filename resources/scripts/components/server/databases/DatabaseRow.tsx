@@ -155,7 +155,7 @@ export default ({ database, className }: Props) => {
                     </CopyOnClick>
                 </td>
                 <td className={'w-1'}>
-                    <div className={'flex justify-end items-centet gap-x-2'}>
+                    <div className={'flex justify-end items-center gap-x-2'}>
                         <Button.Text onClick={() => setConnectionVisible(true)}>
                             {t('database-details')}
                         </Button.Text>

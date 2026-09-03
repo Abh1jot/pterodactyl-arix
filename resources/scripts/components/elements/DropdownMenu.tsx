@@ -11,25 +11,26 @@ interface Props {
 }
 
 export const DropdownButtonRow = styled.button<{ danger?: boolean }>`
-    ${tw`p-2 flex items-center rounded w-full text-neutral-200 gap-1`};
+    ${tw`p-2 flex items-center rounded w-full text-neutral-200 gap-2 text-sm`};
     transition: 150ms all ease;
 
     &:hover {
         ${(props) => (props.danger ? tw`text-red-200 bg-red-700` : tw`text-neutral-100 bg-neutral-500`)};
     }
 `;
+
 export const DropdownLinkRow = styled.a<{ danger?: boolean }>`
-    ${tw`p-2 flex items-center rounded w-full text-neutral-200 gap-1`};
+    ${tw`p-2 flex items-center rounded w-full text-neutral-200 gap-2 text-sm`};
     transition: 150ms all ease;
 
-    & > svg{
-        ${tw`text-gray-300`}
+    & > svg {
+        ${tw`text-gray-300`};
     }
 
     &:hover {
         ${(props) => (props.danger ? tw`text-red-200 bg-red-700` : tw`text-neutral-100 bg-neutral-500`)};
 
-        & > svg{
+        & > svg {
             ${(props) => (props.danger ? tw`text-red-300` : tw`text-neutral-200`)};
         }
     }
@@ -59,9 +60,34 @@ class DropdownMenu extends React.PureComponent<Props, State> {
 
         if (this.state.visible && !prevState.visible && menu) {
             document.addEventListener('click', this.windowListener);
+            document.addEventListener('touchstart', this.touchListener, { passive: true });
             document.addEventListener('contextmenu', this.contextMenuListener);
-            menu.style.left = `${Math.round(this.state.posX - menu.clientWidth)}px`;
-            menu.style.top = `${Math.round(this.state.posY) + 10}px`;
+            window.addEventListener('resize', this.closeListener);
+            window.addEventListener('scroll', this.closeListener, true);
+
+            const menuWidth = menu.clientWidth || 192;
+            const menuHeight = menu.clientHeight || 150;
+            const screenWidth = window.innerWidth;
+            const screenHeight = window.innerHeight;
+
+            let left = this.state.posX;
+            // Ensure dropdown doesn't overflow right edge
+            if (left + menuWidth > screenWidth - 12) {
+                left = screenWidth - menuWidth - 12;
+            }
+            // Ensure dropdown doesn't overflow left edge (critical for mobile)
+            if (left < 12) {
+                left = 12;
+            }
+
+            let top = this.state.posY;
+            // If overflowing bottom, flip upwards
+            if (top + menuHeight > screenHeight - 12) {
+                top = Math.max(12, this.state.posY - menuHeight - 35);
+            }
+
+            menu.style.left = `${Math.round(left)}px`;
+            menu.style.top = `${Math.round(top)}px`;
         }
 
         if (!this.state.visible && prevState.visible) {
@@ -71,12 +97,44 @@ class DropdownMenu extends React.PureComponent<Props, State> {
 
     removeListeners = () => {
         document.removeEventListener('click', this.windowListener);
+        document.removeEventListener('touchstart', this.touchListener);
         document.removeEventListener('contextmenu', this.contextMenuListener);
+        window.removeEventListener('resize', this.closeListener);
+        window.removeEventListener('scroll', this.closeListener, true);
+    };
+
+    closeListener = () => {
+        if (this.state.visible) {
+            this.setState({ visible: false });
+        }
+    };
+
+    touchListener = (e: TouchEvent) => {
+        const menu = this.menu.current;
+        if (!this.state.visible || !menu) return;
+        if (e.target && (e.target === menu || menu.contains(e.target as Node))) {
+            return;
+        }
+        this.setState({ visible: false });
     };
 
     onClickHandler = (e: React.MouseEvent<any, MouseEvent>) => {
         e.preventDefault();
-        this.triggerMenu(e.clientX, e.clientY);
+        e.stopPropagation();
+
+        const target = e.currentTarget as HTMLElement;
+        const rect = target.getBoundingClientRect();
+        const menuWidth = 192;
+
+        // Default: align right edge of menu with right edge of button
+        let posX = rect.right - menuWidth;
+        let posY = rect.bottom + 6;
+
+        this.setState((s) => ({
+            posX: !s.visible ? posX : s.posX,
+            posY: !s.visible ? posY : s.posY,
+            visible: !s.visible,
+        }));
     };
 
     contextMenuListener = () => this.setState({ visible: false });
@@ -92,21 +150,8 @@ class DropdownMenu extends React.PureComponent<Props, State> {
             return;
         }
 
-        if (e.target !== menu && !menu.contains(e.target as Node)) {
-            this.setState({ visible: false });
-        }
+        this.setState({ visible: false });
     };
-
-    triggerMenu = (posX: number, posY: number) => {
-        const rect = document.body.getBoundingClientRect();
-        const mouseY = posY - rect.top; // Adjust for the body's position on the document
-    
-            this.setState((s) => ({
-                posX: !s.visible ? posX : s.posX,
-                posY: !s.visible ? mouseY : s.posY,
-                visible: !s.visible,
-            }));
-        };
 
     render() {
         return (
@@ -121,7 +166,9 @@ class DropdownMenu extends React.PureComponent<Props, State> {
                                 this.setState({ visible: false });
                             }}
                             style={{ width: '12rem' }}
-                            className={`absolute bg-neutral-600 p-2 rounded-lg border border-neutral-500 shadow-lg text-neutral-200 z-50 ${this.props.sideBar ? '!left-10 !bottom-[3rem] !top-[auto] !fixed !z-[100]' : ''}`}
+                            className={`fixed bg-neutral-800/95 backdrop-blur-md p-2 rounded-xl border border-neutral-600/80 shadow-2xl text-neutral-200 z-[9999] ${
+                                this.props.sideBar ? '!left-10 !bottom-[3.5rem] !top-[auto] !fixed !z-[9999]' : ''
+                            }`}
                         >
                             {this.props.children}
                         </div>
