@@ -17,7 +17,7 @@ import Input from '@/components/elements/Input';
 import { restoreServerBackup } from '@/api/server/backups';
 import http, { httpErrorToHuman } from '@/api/http';
 import { Dialog } from '@/components/elements/dialog';
-import { LuDownload, LuArchiveRestore, LuLock, LuLockOpen, LuTrash2 } from "react-icons/lu";
+import { LuDownload, LuRotateCcw, LuLock, LuUnlock, LuTrash2 } from "react-icons/lu";
 import { useTranslation } from 'react-i18next';
 
 interface Props {
@@ -179,14 +179,14 @@ export default ({ backup }: Props) => {
                         </Can>
                         <Can action={'backup.restore'}>
                             <DropdownButtonRow onClick={() => setModal('restore')}>
-                                <LuArchiveRestore />
+                                <LuRotateCcw />
                                 <span css={tw`ml-2`}>{t('restore')}</span>
                             </DropdownButtonRow>
                         </Can>
                         <Can action={'backup.delete'}>
                             <>
                                 <DropdownButtonRow onClick={onLockToggle}>
-                                    {backup.isLocked ? <LuLockOpen /> : <LuLock />}
+                                    {backup.isLocked ? <LuUnlock /> : <LuLock />}
                                     <span css={tw`ml-2`}>{backup.isLocked ? t('unlock') : t('lock')}</span>
                                 </DropdownButtonRow>
                                 {!backup.isLocked && (

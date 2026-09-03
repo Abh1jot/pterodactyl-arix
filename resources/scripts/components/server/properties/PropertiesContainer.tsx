@@ -10,7 +10,7 @@ import setServerPowerState from '@/api/server/setServerPowerState';
 import { NavLink } from 'react-router-dom';
 import { 
     LuSliders, LuSave, LuRotateCcw, LuFileText, LuSparkles, 
-    LuSearch, LuHelpCircle, LuGamepad2, LuGlobe2, LuShield, LuCpu, LuPalette, LuCheck, LuArrowRight 
+    LuSearch, LuHelpCircle, LuGamepad, LuGlobe, LuShield, LuCpu, LuPalette, LuCheck, LuArrowRight 
 } from 'react-icons/lu';
 
 interface PropertyDefinition {
@@ -96,8 +96,8 @@ const PROPERTY_DEFINITIONS: PropertyDefinition[] = [
 
 const CATEGORIES = [
     { id: 'all', label: 'All Settings', icon: LuSliders },
-    { id: 'gameplay', label: 'Gameplay & Rules', icon: LuGamepad2 },
-    { id: 'world', label: 'World & Dimensions', icon: LuGlobe2 },
+    { id: 'gameplay', label: 'Gameplay & Rules', icon: LuGamepad },
+    { id: 'world', label: 'World & Dimensions', icon: LuGlobe },
     { id: 'networking', label: 'Networking & Access', icon: LuShield },
     { id: 'performance', label: 'Performance & Chunks', icon: LuCpu },
     { id: 'appearance', label: 'Appearance & MOTD', icon: LuPalette },
