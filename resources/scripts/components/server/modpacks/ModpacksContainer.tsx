@@ -273,7 +273,7 @@ export default () => {
             // Step 2: Download the Modpack Server Archive
             setInstallStep(`Downloading "${selectedPack.title}" server pack archive...`);
             const archiveName = `${selectedPack.id}-server.zip`;
-            await pullFile(uuid, selectedPack.serverDownloadUrl, '/', archiveName);
+            await pullFile(uuid, selectedPack.serverDownloadUrl, '/', archiveName, true);
 
             // Step 3: Sync Startup Variables safely
             setInstallStep('Configuring startup parameters for modpack...');

@@ -454,97 +454,96 @@ export default () => {
         setJarFilename(sw.defaultJar || 'server.jar');
         setBuildType('official');
         setWipeFiles(false);
-        setTriggerReinstall(true);
+        setTriggerReinstall(false);
         setSyncEggAndStartup(true);
     };
 
-    // Robust Download URL Resolver
+    // Robust Download URL Resolver using PaperMC Fill v3, Mojang, and Fabric
     const resolveDownloadUrl = async (swId: string, version: string, isDev: boolean): Promise<string> => {
-        // PaperMC Official API
+        // 1. PaperMC Fill v3 Official API
         if (swId === 'paper') {
             try {
-                const vRes = await fetch(`https://api.papermc.io/v2/projects/paper/versions/${version}`);
-                if (vRes.ok) {
-                    const vData = await vRes.json();
-                    const builds: number[] = vData.builds;
-                    if (builds && builds.length > 0) {
-                        const buildNum = isDev ? builds[builds.length - 1] : builds[builds.length - 1];
-                        const bRes = await fetch(`https://api.papermc.io/v2/projects/paper/versions/${version}/builds/${buildNum}`);
-                        if (bRes.ok) {
-                            const bData = await bRes.json();
-                            const appName = bData.downloads?.application?.name;
-                            if (appName) {
-                                return `https://api.papermc.io/v2/projects/paper/versions/${version}/builds/${buildNum}/downloads/${appName}`;
+                const res = await fetch(`https://fill.papermc.io/v3/projects/paper/versions/${version}/builds`, {
+                    headers: { 'User-Agent': 'AzionCloud-VersionChanger/1.0 (contact@azioncloud.com)' },
+                });
+                if (res.ok) {
+                    const builds = await res.json();
+                    if (Array.isArray(builds) && builds.length > 0) {
+                        const targetBuild = isDev
+                            ? builds[0]
+                            : (builds.find((b: any) => b.channel === 'STABLE' || b.channel === 'RECOMMENDED') || builds[0]);
+                        const appUrl = targetBuild?.downloads?.['server:default']?.url;
+                        if (appUrl) {
+                            return appUrl;
+                        }
+                    }
+                }
+            } catch (e) {
+                console.warn('PaperMC Fill v3 API fetch error, falling back:', e);
+            }
+            return `https://api.purpurmc.org/v2/purpur/${version}/latest/download`;
+        }
+
+        // 2. Vanilla: Official Mojang Version Manifest
+        if (swId === 'vanilla') {
+            try {
+                const mRes = await fetch('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json');
+                if (mRes.ok) {
+                    const mData = await mRes.json();
+                    const verObj = mData.versions?.find((v: any) => v.id === version);
+                    if (verObj?.url) {
+                        const pRes = await fetch(verObj.url);
+                        if (pRes.ok) {
+                            const pData = await pRes.json();
+                            if (pData?.downloads?.server?.url) {
+                                return pData.downloads.server.url;
                             }
                         }
                     }
                 }
             } catch (e) {
-                console.warn('PaperMC API fetch error, falling back:', e);
+                console.warn('Vanilla Mojang manifest error:', e);
             }
-            return `https://api.purpurmc.org/v2/purpur/${version}/latest/download`;
         }
 
+        // 3. Purpur API
         if (swId === 'purpur') {
             return `https://api.purpurmc.org/v2/purpur/${version}/latest/download`;
         }
 
-        if (swId === 'folia') {
+        // 4. Folia, Velocity, Waterfall: PaperMC Fill v3
+        if (swId === 'folia' || swId === 'velocity' || swId === 'waterfall') {
             try {
-                const vRes = await fetch(`https://api.papermc.io/v2/projects/folia/versions/${version}`);
-                if (vRes.ok) {
-                    const vData = await vRes.json();
-                    const builds: number[] = vData.builds;
-                    if (builds && builds.length > 0) {
-                        const buildNum = builds[builds.length - 1];
-                        const bRes = await fetch(`https://api.papermc.io/v2/projects/folia/versions/${version}/builds/${buildNum}`);
-                        if (bRes.ok) {
-                            const bData = await bRes.json();
-                            const appName = bData.downloads?.application?.name;
-                            if (appName) {
-                                return `https://api.papermc.io/v2/projects/folia/versions/${version}/builds/${buildNum}/downloads/${appName}`;
-                            }
-                        }
+                const res = await fetch(`https://fill.papermc.io/v3/projects/${swId}/versions/${version}/builds`, {
+                    headers: { 'User-Agent': 'AzionCloud-VersionChanger/1.0 (contact@azioncloud.com)' },
+                });
+                if (res.ok) {
+                    const builds = await res.json();
+                    if (Array.isArray(builds) && builds.length > 0) {
+                        const appUrl = builds[0]?.downloads?.['server:default']?.url;
+                        if (appUrl) return appUrl;
                     }
                 }
             } catch (e) {
-                console.warn('Folia API error:', e);
+                console.warn(`${swId} Fill v3 error:`, e);
             }
-            return `https://api.purpurmc.org/v2/purpur/${version}/latest/download`;
-        }
-
-        if (swId === 'velocity') {
-            try {
-                const vRes = await fetch(`https://api.papermc.io/v2/projects/velocity/versions/${version}`);
-                if (vRes.ok) {
-                    const vData = await vRes.json();
-                    const builds: number[] = vData.builds;
-                    if (builds && builds.length > 0) {
-                        const buildNum = builds[builds.length - 1];
-                        const bRes = await fetch(`https://api.papermc.io/v2/projects/velocity/versions/${version}/builds/${buildNum}`);
-                        if (bRes.ok) {
-                            const bData = await bRes.json();
-                            const appName = bData.downloads?.application?.name;
-                            if (appName) {
-                                return `https://api.papermc.io/v2/projects/velocity/versions/${version}/builds/${buildNum}/downloads/${appName}`;
-                            }
-                        }
-                    }
-                }
-            } catch (e) {
-                console.warn('Velocity API error:', e);
+            if (swId === 'folia') {
+                return `https://api.purpurmc.org/v2/purpur/${version}/latest/download`;
             }
         }
 
+        // 5. Fabric Meta API
         if (swId === 'fabric') {
             const loaderVer = isDev ? '0.16.10' : '0.16.9';
             return `https://meta.fabricmc.net/v2/versions/loader/${version}/${loaderVer}/1.0.1/server/jar`;
         }
 
+        // 6. Quilt Meta API
         if (swId === 'quilt') {
             return `https://meta.quiltmc.org/v3/versions/loader/${version}/0.26.4/server/jar`;
         }
 
+        // 7. Geyser Standalone
         if (swId === 'geyser') {
             return `https://download.geysermc.org/v2/projects/geyser/versions/latest/builds/latest/downloads/standalone`;
         }
@@ -630,22 +629,38 @@ export default () => {
                 }
             }
 
-            // Step 3: Resolve official download URL & pull binary
+            // Step 3: Resolve official download URL & pull binary with FOREGROUND = TRUE
             setInstallStep(`Resolving official build for ${activeModalSoftware.name} ${selectedVersion}...`);
             const downloadUrl = await resolveDownloadUrl(activeModalSoftware.id, selectedVersion, buildType === 'dev');
 
             if (downloadUrl) {
-                setInstallStep(`Pulling official binary (${targetJar})...`);
+                setInstallStep(`Downloading official ${activeModalSoftware.name} binary (${targetJar})...`);
                 try {
-                    await pullFile(uuid, downloadUrl, '/', targetJar);
+                    // Pull in foreground so Wings waits for 100% complete download before continuing
+                    await pullFile(uuid, downloadUrl, '/', targetJar, true);
                 } catch (e: any) {
-                    console.warn('Direct binary pull warning:', e);
+                    console.warn('Direct binary pull error:', e);
+                    throw new Error(`Failed to download official binary from ${downloadUrl}: ${e.message || 'Unknown network error'}`);
+                }
+
+                // Verify binary integrity
+                setInstallStep('Verifying binary integrity on disk...');
+                try {
+                    const rootFiles = await loadDirectory(uuid, '/');
+                    const jarFile = rootFiles.find((f) => f.name.toLowerCase() === targetJar.toLowerCase());
+                    if (jarFile && jarFile.size < 1000000) {
+                        throw new Error(`Downloaded binary is too small (${jarFile.size} bytes). The file appears corrupted or invalid. Please check your network and retry.`);
+                    }
+                } catch (vErr: any) {
+                    if (vErr.message?.includes('too small') || vErr.message?.includes('corrupted')) {
+                        throw vErr;
+                    }
                 }
             }
 
-            // Step 4: Server Reinstall via Egg
+            // Step 4: Server Reinstall via Egg (Only if direct download is NOT used and user specifically requested it)
             let reinstallMsg = '';
-            if (triggerReinstall) {
+            if (triggerReinstall && !downloadUrl) {
                 setInstallStep('Triggering Wings egg installer...');
                 try {
                     await reinstallServer(uuid);
