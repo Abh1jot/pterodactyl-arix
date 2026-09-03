@@ -52,6 +52,18 @@ const shouldDisplayRoute = (route: any, nestId?: number, eggId?: number, arixSet
         return false;
     }
 
+    // Dynamic Addon Filtering: Modpacks
+    if (route.path === '/modpacks') {
+        if (arixSettings?.mods_enabled === false || String(arixSettings?.mods_enabled) === 'false') {
+            return false;
+        }
+        const allowAllMc = arixSettings?.mods_all_minecraft !== false && String(arixSettings?.mods_all_minecraft) !== 'false';
+        const allowedEggs = (arixSettings?.mods_eggs || []).map((id: any) => Number(id));
+        if (allowAllMc && nestId === 1) return true;
+        if (allowedEggs.length > 0 && eggId && allowedEggs.includes(Number(eggId))) return true;
+        return false;
+    }
+
     // Dynamic Addon Filtering: Worlds
     if (route.path === '/worlds') {
         if (arixSettings?.worlds_enabled === false || String(arixSettings?.worlds_enabled) === 'false') {

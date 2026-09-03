@@ -14,6 +14,8 @@ import { Dialog } from '@/components/elements/dialog';
 import useFlash from '@/plugins/useFlash';
 import FlashMessageRender from '@/components/FlashMessageRender';
 import classNames from 'classnames';
+import useServerSoftwareDetector from '@/plugins/useServerSoftwareDetector';
+import SoftwareCompatibilityNotice from '@/components/server/SoftwareCompatibilityNotice';
 
 interface ModrinthPlugin {
     project_id: string;
@@ -50,6 +52,7 @@ const CATEGORIES = [
 export default () => {
     const uuid = ServerContext.useStoreState((state) => state.server.data!.uuid);
     const { addFlash, clearFlashes } = useFlash();
+    const capability = useServerSoftwareDetector();
 
     const [tab, setTab] = useState<'browse' | 'installed'>('browse');
     const [source, setSource] = useState<'modrinth' | 'spiget'>('modrinth');
@@ -161,6 +164,15 @@ export default () => {
 
     // Install plugin
     const installModrinthPlugin = async (plugin: ModrinthPlugin) => {
+        if (!capability.supportsPlugins) {
+            addFlash({
+                key: 'plugins',
+                type: 'danger',
+                message: `This server software (${capability.softwareName}) does not support plugins. Please change your software to Paper, Purpur, or Spigot from the Versions tab.`,
+            });
+            return;
+        }
+
         setInstallingId(plugin.project_id);
         clearFlashes('plugins');
         try {
@@ -193,6 +205,15 @@ export default () => {
     };
 
     const installSpigetPlugin = async (plugin: SpigetPlugin) => {
+        if (!capability.supportsPlugins) {
+            addFlash({
+                key: 'plugins',
+                type: 'danger',
+                message: `This server software (${capability.softwareName}) does not support plugins. Please change your software to Paper, Purpur, or Spigot from the Versions tab.`,
+            });
+            return;
+        }
+
         setInstallingId(plugin.id);
         clearFlashes('plugins');
         try {
@@ -281,6 +302,9 @@ export default () => {
     return (
         <ServerContentBlock title={'Plugin Manager & Installer'} icon={HiOutlinePuzzle}>
             <FlashMessageRender byKey={'plugins'} className={'mb-4'} />
+
+            {/* Software Compatibility Notice */}
+            <SoftwareCompatibilityNotice capability={capability} feature={'plugins'} />
 
             {/* Navigation Tabs */}
             <div className={'flex flex-wrap items-center justify-between gap-4 mb-6 border-b border-gray-600 pb-3'}>

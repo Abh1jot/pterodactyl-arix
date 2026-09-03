@@ -14,6 +14,8 @@ import { Dialog } from '@/components/elements/dialog';
 import useFlash from '@/plugins/useFlash';
 import FlashMessageRender from '@/components/FlashMessageRender';
 import classNames from 'classnames';
+import useServerSoftwareDetector from '@/plugins/useServerSoftwareDetector';
+import SoftwareCompatibilityNotice from '@/components/server/SoftwareCompatibilityNotice';
 
 interface ModrinthMod {
     project_id: string;
@@ -64,6 +66,7 @@ const GAME_VERSIONS = [
 export default () => {
     const uuid = ServerContext.useStoreState((state) => state.server.data!.uuid);
     const { addFlash, clearFlashes } = useFlash();
+    const capability = useServerSoftwareDetector();
 
     const [tab, setTab] = useState<'browse' | 'installed'>('browse');
 
@@ -162,6 +165,15 @@ export default () => {
 
     // Install mod to /mods
     const installMod = async (mod: ModrinthMod) => {
+        if (!capability.supportsMods) {
+            addFlash({
+                key: 'mods',
+                type: 'danger',
+                message: `This server software (${capability.softwareName}) does not support Forge/Fabric mods. Please change your software to Fabric, Forge, or NeoForge from the Versions tab.`,
+            });
+            return;
+        }
+
         setInstallingId(mod.project_id);
         clearFlashes('mods');
 
@@ -272,6 +284,9 @@ export default () => {
     return (
         <ServerContentBlock title={'Mod Manager & Installer'} icon={HiOutlineCube}>
             <FlashMessageRender byKey={'mods'} className={'mb-4'} />
+
+            {/* Software Compatibility Notice */}
+            <SoftwareCompatibilityNotice capability={capability} feature={'mods'} />
 
             {/* Navigation Tabs */}
             <div className={'flex flex-wrap items-center justify-between gap-4 mb-6 border-b border-gray-600 pb-3'}>

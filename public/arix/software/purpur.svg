@@ -1,0 +1,13 @@
+<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect width="64" height="64" rx="14" fill="#2E3440" fill-opacity="0.3"/>
+        <circle cx="32" cy="32" r="20" fill="url(#purpur_grad)"/>
+        <path d="M32 18C24.268 18 18 24.268 18 32C18 39.732 24.268 46 32 46C39.732 46 46 39.732 46 32C46 24.268 39.732 18 32 18Z" stroke="#FFFFFF" stroke-width="3"/>
+        <path d="M28 26L36 34M36 26L28 34" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="32" cy="40" r="2" fill="#FFFFFF"/>
+        <defs>
+            <linearGradient id="purpur_grad" x1="12" y1="12" x2="52" y2="52" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#9333EA"/>
+                <stop offset="1" stop-color="#C084FC"/>
+            </linearGradient>
+        </defs>
+    </svg>

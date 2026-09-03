@@ -1,0 +1,9 @@
+<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect width="64" height="64" rx="14" fill="#2E3440" fill-opacity="0.3"/>
+        <path d="M18 16L32 24L46 16L32 8L18 16Z" fill="#C8B896"/>
+        <path d="M18 16L32 24V40L18 32V16Z" fill="#A89674"/>
+        <path d="M32 24L46 16V32L32 40V24Z" fill="#8C7A58"/>
+        <path d="M32 32L46 40L32 48L18 40L32 32Z" fill="#708090"/>
+        <path d="M18 40L32 48V56L18 48V40Z" fill="#586878"/>
+        <path d="M32 48L46 40V48L32 56V48Z" fill="#405060"/>
+    </svg>

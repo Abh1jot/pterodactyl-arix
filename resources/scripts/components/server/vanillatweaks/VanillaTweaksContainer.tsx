@@ -17,6 +17,8 @@ import { Dialog } from '@/components/elements/dialog';
 import useFlash from '@/plugins/useFlash';
 import FlashMessageRender from '@/components/FlashMessageRender';
 import classNames from 'classnames';
+import useServerSoftwareDetector from '@/plugins/useServerSoftwareDetector';
+import SoftwareCompatibilityNotice from '@/components/server/SoftwareCompatibilityNotice';
 
 interface VanillaTweakPack {
     id: string;
@@ -174,6 +176,7 @@ const CATEGORIES = ['All Categories', 'Survival & QoL', 'Protection', 'Teleporta
 export default () => {
     const uuid = ServerContext.useStoreState((state) => state.server.data!.uuid);
     const { addFlash, clearFlashes } = useFlash();
+    const capability = useServerSoftwareDetector();
 
     const [tab, setTab] = useState<'browse' | 'installed'>('browse');
     const [datapacksDir, setDatapacksDir] = useState<string>('/world/datapacks');
@@ -333,6 +336,9 @@ export default () => {
     return (
         <ServerContentBlock title={'Vanilla Tweaks & Datapacks'} icon={HiOutlineSparkles}>
             <FlashMessageRender byKey={'vanillatweaks'} className={'mb-4'} />
+
+            {/* Software Compatibility Notice */}
+            <SoftwareCompatibilityNotice capability={capability} feature={'vanillatweaks'} />
 
             {/* Navigation Tabs */}
             <div className={'flex flex-wrap items-center justify-between gap-4 mb-6 border-b border-gray-600 pb-3'}>

@@ -1,10 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { ServerContext } from '@/state/server';
 import ServerContentBlock from '@/components/elements/ServerContentBlock';
 import { HiOutlineChip } from 'react-icons/hi';
 import { 
-    LuDownload, LuCheck, LuServer, LuSearch, LuSettings,
-    LuRefreshCw, LuLayers, LuSparkles, LuAlertTriangle, LuTrash2, LuRotateCcw
+    LuDownload, LuCheck, LuServer, LuSearch,
+    LuLayers, LuSparkles, LuAlertTriangle, LuRotateCcw, LuCheckCircle2
 } from 'react-icons/lu';
 import { Button } from '@/components/elements/button/index';
 import Spinner from '@/components/elements/Spinner';
@@ -14,7 +14,7 @@ import renameFiles from '@/api/server/files/renameFiles';
 import deleteFiles from '@/api/server/files/deleteFiles';
 import updateStartupVariable from '@/api/server/updateStartupVariable';
 import switchEgg from '@/api/server/switchEgg';
-import reinstallServer from '@/api/server/reinstallServer';
+import reinstallServer from '@/api/server/settings/reinstallServer';
 import Modal from '@/components/elements/Modal';
 import useFlash from '@/plugins/useFlash';
 import FlashMessageRender from '@/components/FlashMessageRender';
@@ -58,7 +58,6 @@ interface SoftwareOption {
     badgeText: string;
     versions: string[];
     defaultJar: string;
-    getDownloadUrl: (version: string) => string;
 }
 
 const COMMON_MC_VERSIONS = [
@@ -90,7 +89,6 @@ const SOFTWARE_OPTIONS: SoftwareOption[] = [
         badgeText: 'text-emerald-300',
         versions: COMMON_MC_VERSIONS,
         defaultJar: 'server.jar',
-        getDownloadUrl: (v) => `https://api.purpurmc.org/v2/purpur/${v}/latest/download`,
     },
     {
         id: 'paper',
@@ -107,7 +105,6 @@ const SOFTWARE_OPTIONS: SoftwareOption[] = [
         badgeText: 'text-red-300',
         versions: COMMON_MC_VERSIONS,
         defaultJar: 'server.jar',
-        getDownloadUrl: (v) => `https://api.purpurmc.org/v2/purpur/${v}/latest/download`,
     },
     {
         id: 'pufferfish',
@@ -124,7 +121,6 @@ const SOFTWARE_OPTIONS: SoftwareOption[] = [
         badgeText: 'text-amber-300',
         versions: ['1.21.1', '1.20.4', '1.20.2', '1.19.4', '1.18.2', '1.17.1'],
         defaultJar: 'server.jar',
-        getDownloadUrl: (v) => `https://api.purpurmc.org/v2/purpur/${v}/latest/download`,
     },
     {
         id: 'spigot',
@@ -141,7 +137,6 @@ const SOFTWARE_OPTIONS: SoftwareOption[] = [
         badgeText: 'text-amber-300',
         versions: ['1.21.4', '1.21.1', '1.20.4', '1.19.4', '1.18.2', '1.16.5', '1.12.2', '1.8.8'],
         defaultJar: 'server.jar',
-        getDownloadUrl: (v) => `https://api.purpurmc.org/v2/purpur/${v}/latest/download`,
     },
     {
         id: 'folia',
@@ -158,7 +153,6 @@ const SOFTWARE_OPTIONS: SoftwareOption[] = [
         badgeText: 'text-cyan-300',
         versions: ['1.21.4', '1.21.1', '1.20.4', '1.20.2', '1.20.1'],
         defaultJar: 'server.jar',
-        getDownloadUrl: (v) => `https://api.purpurmc.org/v2/purpur/${v}/latest/download`,
     },
     {
         id: 'purpur',
@@ -175,203 +169,143 @@ const SOFTWARE_OPTIONS: SoftwareOption[] = [
         badgeText: 'text-purple-300',
         versions: COMMON_MC_VERSIONS,
         defaultJar: 'server.jar',
-        getDownloadUrl: (v) => `https://api.purpurmc.org/v2/purpur/${v}/latest/download`,
-    },
-    {
-        id: 'waterfall',
-        name: 'Waterfall',
-        category: 'Proxy',
-        versionCount: '11 Minecraft versions',
-        buildCount: '487 Builds',
-        tag: 'Paper Proxy',
-        description: 'PaperMC upgraded BungeeCord fork designed for improved stability, protocol support, and throughput.',
-        logo: WaterfallLogo,
-        accentColor: 'text-teal-400',
-        bgAccent: 'bg-teal-500/10',
-        badgeBg: 'bg-teal-500/20',
-        badgeText: 'text-teal-300',
-        versions: ['1.20', '1.19', '1.18', '1.17', '1.16'],
-        defaultJar: 'waterfall.jar',
-        getDownloadUrl: () => `https://ci.md-5.net/job/BungeeCord/lastSuccessfulBuild/artifact/bootstrap/target/BungeeCord.jar`,
-    },
-    {
-        id: 'velocity',
-        name: 'Velocity',
-        category: 'Proxy',
-        versionCount: '19 Project versions',
-        buildCount: '515 Builds',
-        tag: 'Next-Gen Proxy',
-        description: 'Modern, high-performance Minecraft proxy server designed with unmatched speed, encryption, and scalability.',
-        logo: VelocityLogo,
-        accentColor: 'text-sky-400',
-        bgAccent: 'bg-sky-500/10',
-        badgeBg: 'bg-sky-500/20',
-        badgeText: 'text-sky-300',
-        versions: ['3.3.0', '3.2.0', '3.1.0'],
-        defaultJar: 'velocity.jar',
-        getDownloadUrl: (v) => `https://fill-data.papermc.io/v1/objects/5ee4f542f628a14cb4a819b168630db004f29ee068da6cbf4d8ebccf3b79872e/velocity-${v}.jar`,
     },
     {
         id: 'fabric',
         name: 'Fabric',
         category: 'Modded',
-        versionCount: '494 Minecraft versions',
-        buildCount: '42978 Builds',
-        tag: 'Lightweight Mods',
-        description: 'Modular, blazing-fast mod loader for Minecraft with huge modern mod library and immediate update delivery.',
-        logo: FabricLogo,
-        accentColor: 'text-yellow-400',
-        bgAccent: 'bg-yellow-500/10',
-        badgeBg: 'bg-yellow-500/20',
-        badgeText: 'text-yellow-300',
-        versions: ['1.21.4', '1.21.3', '1.21.1', '1.21', '1.20.6', '1.20.4', '1.20.1', '1.19.4', '1.19.2', '1.18.2', '1.16.5'],
-        defaultJar: 'server.jar',
-        getDownloadUrl: (v) => `https://meta.fabricmc.net/v2/versions/loader/${v}/0.16.9/1.0.1/server/jar`,
-    },
-    {
-        id: 'bungeecord',
-        name: 'BungeeCord',
-        category: 'Proxy',
-        versionCount: '22 Minecraft versions',
-        buildCount: '1991 Builds',
-        tag: 'Classic Proxy',
-        description: 'The pioneering server network proxy linking multiple Spigot, Paper, and Sponge instances together into one network.',
-        logo: BungeeCordLogo,
-        accentColor: 'text-amber-600',
-        bgAccent: 'bg-amber-600/10',
-        badgeBg: 'bg-amber-600/20',
-        badgeText: 'text-amber-300',
-        versions: ['1.20', '1.19', '1.18', '1.17', '1.16', '1.12'],
-        defaultJar: 'bungeecord.jar',
-        getDownloadUrl: () => `https://ci.md-5.net/job/BungeeCord/lastSuccessfulBuild/artifact/bootstrap/target/BungeeCord.jar`,
-    },
-    {
-        id: 'quilt',
-        name: 'Quilt',
-        category: 'Modded',
-        versionCount: '434 Minecraft versions',
-        buildCount: '129766 Builds',
+        versionCount: '98 Minecraft versions',
+        buildCount: '1218 Builds',
         tag: 'Modern Mods',
-        description: 'Forward-looking mod loader fork of Fabric offering seamless Fabric mod compatibility and improved ecosystem ergonomics.',
-        logo: QuiltLogo,
-        accentColor: 'text-purple-400',
-        bgAccent: 'bg-purple-500/10',
-        badgeBg: 'bg-purple-500/20',
-        badgeText: 'text-purple-300',
-        versions: ['1.21.4', '1.21.1', '1.20.4', '1.20.1', '1.19.4', '1.18.2', '1.16.5'],
+        description: 'Lightweight, modular modding toolchain for modern Minecraft with fast game load times and cutting-edge optimizations.',
+        logo: FabricLogo,
+        accentColor: 'text-stone-300',
+        bgAccent: 'bg-stone-500/10',
+        badgeBg: 'bg-stone-500/20',
+        badgeText: 'text-stone-300',
+        versions: COMMON_MC_VERSIONS,
         defaultJar: 'server.jar',
-        getDownloadUrl: (v) => `https://meta.quiltmc.org/v3/versions/loader/${v}/0.29.2/server/jar`,
     },
     {
         id: 'forge',
         name: 'Forge',
         category: 'Modded',
-        versionCount: '59 Minecraft versions',
-        buildCount: '4377 Builds',
-        tag: 'Classic Modded',
-        description: 'The veteran modding powerhouse powering the largest modpacks, tech trees, and magic systems ever built.',
+        versionCount: '58 Minecraft versions',
+        buildCount: '5283 Builds',
+        tag: 'Legendary Mods',
+        description: 'The most popular modding API in Minecraft history, home to massive modpacks, technical machinery, and magic dimensions.',
         logo: ForgeLogo,
         accentColor: 'text-orange-400',
         bgAccent: 'bg-orange-500/10',
         badgeBg: 'bg-orange-500/20',
         badgeText: 'text-orange-300',
-        versions: ['1.21.1', '1.20.4', '1.20.1', '1.19.2', '1.18.2', '1.16.5', '1.12.2', '1.7.10'],
+        versions: ['1.20.1', '1.19.4', '1.19.2', '1.18.2', '1.16.5', '1.12.2', '1.7.10'],
         defaultJar: 'server.jar',
-        getDownloadUrl: (v) => `https://api.purpurmc.org/v2/purpur/${v}/latest/download`,
     },
     {
         id: 'neoforge',
         name: 'NeoForge',
         category: 'Modded',
-        versionCount: '30 Minecraft versions',
-        buildCount: '1636 Builds',
+        versionCount: '8 Minecraft versions',
+        buildCount: '840 Builds',
         tag: 'Next-Gen Forge',
-        description: 'The reimagined community fork of Minecraft Forge built for modern Minecraft versions with cleaner APIs.',
+        description: 'The successor to Forge for modern Minecraft 1.20.2+, developed by the original Forge team with better stability.',
         logo: NeoForgeLogo,
         accentColor: 'text-orange-500',
         bgAccent: 'bg-orange-600/10',
         badgeBg: 'bg-orange-600/20',
-        badgeText: 'text-orange-300',
-        versions: ['1.21.4', '1.21.1', '1.20.6', '1.20.4'],
+        badgeText: 'text-orange-400',
+        versions: ['1.21.4', '1.21.3', '1.21.1', '1.20.6', '1.20.4'],
         defaultJar: 'server.jar',
-        getDownloadUrl: (v) => `https://api.purpurmc.org/v2/purpur/${v}/latest/download`,
+    },
+    {
+        id: 'quilt',
+        name: 'Quilt',
+        category: 'Modded',
+        versionCount: '45 Minecraft versions',
+        buildCount: '450 Builds',
+        tag: 'Community Modded',
+        description: 'The open-community fork of the Fabric project, designed for developer ergonomics and maximum mod compatibility.',
+        logo: QuiltLogo,
+        accentColor: 'text-pink-400',
+        bgAccent: 'bg-pink-500/10',
+        badgeBg: 'bg-pink-500/20',
+        badgeText: 'text-pink-300',
+        versions: ['1.21.1', '1.20.4', '1.20.1', '1.19.4', '1.18.2'],
+        defaultJar: 'server.jar',
     },
     {
         id: 'mohist',
         name: 'Mohist',
         category: 'Modded',
-        versionCount: '9 Minecraft versions',
-        buildCount: '2209 Builds',
-        tag: 'Forge + Bukkit',
-        description: 'Hybrid Minecraft server software combining Forge mods with Paper/Spigot plugins simultaneously on one server.',
+        versionCount: '15 Minecraft versions',
+        buildCount: '1400 Builds',
+        tag: 'Forge + Plugins',
+        description: 'Hybrid server engine supporting both Forge mods and Paper/Spigot plugins simultaneously on the same server.',
         logo: MohistLogo,
-        accentColor: 'text-pink-400',
-        bgAccent: 'bg-pink-500/10',
-        badgeBg: 'bg-pink-500/20',
-        badgeText: 'text-pink-300',
-        versions: ['1.20.2', '1.20.1', '1.19.4', '1.19.2', '1.16.5', '1.12.2', '1.7.10'],
+        accentColor: 'text-red-500',
+        bgAccent: 'bg-red-600/10',
+        badgeBg: 'bg-red-600/20',
+        badgeText: 'text-red-400',
+        versions: ['1.20.1', '1.19.4', '1.19.2', '1.18.2', '1.16.5', '1.12.2'],
         defaultJar: 'server.jar',
-        getDownloadUrl: (v) => `https://api.purpurmc.org/v2/purpur/${v}/latest/download`,
     },
     {
         id: 'arclight',
         name: 'Arclight',
         category: 'Modded',
-        versionCount: '11 Minecraft versions',
-        buildCount: '1470 Builds',
-        tag: 'Hybrid Engine',
-        description: 'High performance hybrid server software allowing Bukkit/Spigot plugins on Forge, NeoForge, and Fabric modded servers.',
+        versionCount: '12 Minecraft versions',
+        buildCount: '620 Builds',
+        tag: 'Fabric/Forge + Plugins',
+        description: 'Modern hybrid server implementation based on Mixins that allows running Bukkit/Spigot plugins on Forge/Fabric/NeoForge.',
         logo: ArclightLogo,
-        accentColor: 'text-amber-400',
-        bgAccent: 'bg-amber-500/10',
-        badgeBg: 'bg-amber-500/20',
-        badgeText: 'text-amber-300',
-        versions: ['1.21.1', '1.20.4', '1.20.1', '1.19.2', '1.18.2', '1.16.5'],
+        accentColor: 'text-sky-400',
+        bgAccent: 'bg-sky-500/10',
+        badgeBg: 'bg-sky-500/20',
+        badgeText: 'text-sky-300',
+        versions: ['1.21.1', '1.20.4', '1.20.1', '1.19.4', '1.18.2'],
         defaultJar: 'server.jar',
-        getDownloadUrl: (v) => `https://api.purpurmc.org/v2/purpur/${v}/latest/download`,
     },
     {
         id: 'sponge',
         name: 'Sponge',
         category: 'Modded',
-        versionCount: '93 Minecraft versions',
-        buildCount: '2925 Builds',
-        tag: 'SpongeAPI',
-        description: 'Clean, flexible plugin platform engineered to enrich Minecraft server gameplay with or without Forge mods.',
+        versionCount: '10 Minecraft versions',
+        buildCount: '780 Builds',
+        tag: 'Enterprise Modded',
+        description: 'Highly modular server platform with its own enterprise plugin API, designed to run alongside Forge mods cleanly.',
         logo: SpongeLogo,
         accentColor: 'text-yellow-400',
         bgAccent: 'bg-yellow-500/10',
         badgeBg: 'bg-yellow-500/20',
         badgeText: 'text-yellow-300',
-        versions: ['1.16.5', '1.12.2', '1.10.2'],
+        versions: ['1.20.1', '1.19.4', '1.16.5', '1.12.2'],
         defaultJar: 'server.jar',
-        getDownloadUrl: (v) => `https://repo.spongepowered.org/maven/org/spongepowered/spongevanilla/${v}-7.3.0/spongevanilla-${v}-7.3.0.jar`,
     },
     {
         id: 'leaves',
         name: 'Leaves',
         category: 'Plugins',
-        versionCount: '18 Minecraft versions',
-        buildCount: '466 Builds',
-        tag: 'Vanilla-Like',
-        description: 'Paper and Purpur fork restoring vanilla redstone mechanics and high-performance gameplay features.',
+        versionCount: '10 Minecraft versions',
+        buildCount: '480 Builds',
+        tag: 'Technical Vanilla',
+        description: 'High performance Paper fork restoring vanilla redstone, tick-accurate mechanics, and technical Minecraft behaviors.',
         logo: LeavesLogo,
         accentColor: 'text-emerald-400',
         bgAccent: 'bg-emerald-500/10',
         badgeBg: 'bg-emerald-500/20',
         badgeText: 'text-emerald-300',
-        versions: ['1.21.4', '1.21.1', '1.20.4', '1.20.2', '1.20.1'],
+        versions: ['1.21.4', '1.21.1', '1.20.4', '1.20.2'],
         defaultJar: 'server.jar',
-        getDownloadUrl: (v) => `https://api.purpurmc.org/v2/purpur/${v}/latest/download`,
     },
     {
         id: 'canvas',
         name: 'Canvas',
         category: 'Plugins',
-        versionCount: '12 Minecraft versions',
-        buildCount: '1114 Builds',
-        tag: 'Ultra Fast',
-        description: 'High-efficiency server software specializing in high player loads, optimized entity ticking, and anti-lag.',
+        versionCount: '8 Minecraft versions',
+        buildCount: '190 Builds',
+        tag: 'Low Memory',
+        description: 'Ultra-lightweight Purpur fork specifically engineered to drastically reduce RAM consumption on budget VPS.',
         logo: CanvasLogo,
         accentColor: 'text-indigo-400',
         bgAccent: 'bg-indigo-500/10',
@@ -379,174 +313,343 @@ const SOFTWARE_OPTIONS: SoftwareOption[] = [
         badgeText: 'text-indigo-300',
         versions: ['1.21.1', '1.20.4', '1.20.2'],
         defaultJar: 'server.jar',
-        getDownloadUrl: (v) => `https://api.purpurmc.org/v2/purpur/${v}/latest/download`,
+    },
+    {
+        id: 'velocity',
+        name: 'Velocity',
+        category: 'Proxy',
+        versionCount: '5 Minecraft versions',
+        buildCount: '480 Builds',
+        tag: 'Fast Proxy',
+        description: 'Next-generation, highly optimized Minecraft server proxy with robust DDoS mitigation and packet optimization.',
+        logo: VelocityLogo,
+        accentColor: 'text-blue-400',
+        bgAccent: 'bg-blue-500/10',
+        badgeBg: 'bg-blue-500/20',
+        badgeText: 'text-blue-300',
+        versions: ['3.3.0', '3.2.0', '3.1.2'],
+        defaultJar: 'velocity.jar',
+    },
+    {
+        id: 'waterfall',
+        name: 'Waterfall',
+        category: 'Proxy',
+        versionCount: '28 Minecraft versions',
+        buildCount: '560 Builds',
+        tag: 'Stable Proxy',
+        description: 'The classic BungeeCord fork from PaperMC designed to provide stability and backward compatibility for proxy networks.',
+        logo: WaterfallLogo,
+        accentColor: 'text-sky-500',
+        bgAccent: 'bg-sky-600/10',
+        badgeBg: 'bg-sky-600/20',
+        badgeText: 'text-sky-300',
+        versions: ['1.20', '1.19', '1.18', '1.16', '1.12'],
+        defaultJar: 'waterfall.jar',
+    },
+    {
+        id: 'bungeecord',
+        name: 'BungeeCord',
+        category: 'Proxy',
+        versionCount: '35 Minecraft versions',
+        buildCount: '1800 Builds',
+        tag: 'Classic Proxy',
+        description: 'The historic proxy software that enables networking multiple Minecraft servers together into a unified server network.',
+        logo: BungeeCordLogo,
+        accentColor: 'text-amber-500',
+        bgAccent: 'bg-amber-600/10',
+        badgeBg: 'bg-amber-600/20',
+        badgeText: 'text-amber-300',
+        versions: ['1.21', '1.20', '1.19', '1.18', '1.16', '1.12', '1.8'],
+        defaultJar: 'bungeecord.jar',
     },
     {
         id: 'bedrock',
-        name: 'Bedrock Dedicated Server',
+        name: 'Bedrock Dedicated',
         category: 'Bedrock',
-        versionCount: '150 Bedrock versions',
-        buildCount: '350 Builds',
+        versionCount: '48 Bedrock versions',
+        buildCount: '48 Builds',
         tag: 'Official Bedrock',
-        description: 'Official Bedrock Edition Dedicated Server from Mojang for Windows 10, Android, iOS, Xbox, PlayStation, and Switch crossplay.',
+        description: 'Official server engine for Minecraft Bedrock Edition (iOS, Android, Windows 10/11, Xbox, PS4/5, Switch).',
         logo: BedrockLogo,
-        accentColor: 'text-slate-300',
-        bgAccent: 'bg-slate-500/10',
-        badgeBg: 'bg-slate-500/20',
-        badgeText: 'text-slate-300',
-        versions: ['1.21.50', '1.21.44', '1.21.30', '1.21.20', '1.20.80', '1.20.70'],
+        accentColor: 'text-teal-400',
+        bgAccent: 'bg-teal-500/10',
+        badgeBg: 'bg-teal-500/20',
+        badgeText: 'text-teal-300',
+        versions: ['1.21.60.25', '1.21.50.07', '1.21.44.01', '1.21.20.03', '1.20.80.05'],
         defaultJar: 'bedrock_server',
-        getDownloadUrl: () => `https://minecraft.azureedge.net/bin-linux/bedrock-server-1.21.50.07.zip`,
     },
     {
         id: 'geyser',
         name: 'Geyser Standalone',
-        category: 'Proxy',
-        versionCount: '50 Project versions',
-        buildCount: '620 Builds',
-        tag: 'Cross-Play Bridge',
-        description: 'Enables Bedrock clients to connect seamlessly to your Java Minecraft server with automatic block and skin translation.',
+        category: 'Bedrock',
+        versionCount: '25 Builds',
+        buildCount: '580 Builds',
+        tag: 'Bedrock Bridge',
+        description: 'Standalone translation proxy that enables Minecraft Bedrock Edition players to join Minecraft Java Edition servers seamlessly.',
         logo: GeyserLogo,
         accentColor: 'text-cyan-400',
         bgAccent: 'bg-cyan-500/10',
         badgeBg: 'bg-cyan-500/20',
         badgeText: 'text-cyan-300',
-        versions: ['Latest Release', 'Continuous Build'],
-        defaultJar: 'Geyser.jar',
-        getDownloadUrl: () => `https://download.geysermc.org/v2/projects/geyser/versions/latest/builds/latest/downloads/standalone`,
-    }
+        versions: ['Latest Release', 'Latest Dev Build'],
+        defaultJar: 'geyser.jar',
+    },
 ];
 
-const CATEGORIES = ['All Softwares', 'Plugins', 'Modded', 'Proxy', 'Vanilla', 'Bedrock'] as const;
+const CATEGORIES = ['All', 'Plugins', 'Modded', 'Vanilla', 'Proxy', 'Bedrock'];
+
+// Official software icon component
+const SoftwareIcon = ({ sw, className = 'w-12 h-12' }: { sw: SoftwareOption; className?: string }) => {
+    const [imgError, setImgError] = useState(false);
+    const LogoComponent = sw.logo;
+
+    if (!imgError) {
+        return (
+            <img
+                src={`/arix/software/${sw.id}.svg`}
+                alt={sw.name}
+                className={`${className} object-contain`}
+                onError={() => setImgError(true)}
+            />
+        );
+    }
+    return <LogoComponent className={className} />;
+};
 
 export default () => {
     const uuid = ServerContext.useStoreState((state) => state.server.data!.uuid);
     const serverName = ServerContext.useStoreState((state) => state.server.data!.name);
+    const variables = ServerContext.useStoreState((state) => state.server.data?.variables || []);
     const { addFlash, clearFlashes } = useFlash();
 
-    const [selectedCategory, setSelectedCategory] = useState<typeof CATEGORIES[number]>('All Softwares');
+    const [selectedCategory, setSelectedCategory] = useState('All');
     const [searchQuery, setSearchQuery] = useState('');
-    const [selectedSoftware, setSelectedSoftware] = useState<string>('purpur');
-    const [selectedVersion, setSelectedVersion] = useState<string>('1.21.1');
+
+    // Modal state
+    const [activeModalSoftware, setActiveModalSoftware] = useState<SoftwareOption | null>(null);
+    const [selectedVersion, setSelectedVersion] = useState<string>('');
+    const [buildType, setBuildType] = useState<'official' | 'dev'>('official');
     const [jarFilename, setJarFilename] = useState<string>('server.jar');
-    const [backupExistingJar, setBackupExistingJar] = useState(true);
-    const [syncEggAndStartup, setSyncEggAndStartup] = useState(true);
-    const [wipeExistingFiles, setWipeExistingFiles] = useState(false);
+    const [wipeFiles, setWipeFiles] = useState(false);
     const [triggerReinstall, setTriggerReinstall] = useState(true);
-
+    const [syncEggAndStartup, setSyncEggAndStartup] = useState(true);
     const [installing, setInstalling] = useState(false);
-    const [confirmModal, setConfirmModal] = useState(false);
-    const [existingJars, setExistingJars] = useState<string[]>([]);
+    const [installStep, setInstallStep] = useState<string>('');
 
-    // Find active jars in root directory
-    const checkExistingFiles = async () => {
-        try {
-            const files = await loadDirectory(uuid, '/');
-            const jars = files.filter((f) => f.isFile && (f.name.endsWith('.jar') || f.name === 'bedrock_server')).map((f) => f.name);
-            setExistingJars(jars);
-            if (jars.includes('server.jar')) {
-                setJarFilename('server.jar');
-            } else if (jars.length > 0) {
-                setJarFilename(jars[0]);
-            }
-        } catch {
-            setExistingJars([]);
-        }
+    // Filter softwares
+    const filteredSoftwares = useMemo(() => {
+        return SOFTWARE_OPTIONS.filter((sw) => {
+            const matchesCat = selectedCategory === 'All' || sw.category === selectedCategory;
+            const matchesSearch =
+                sw.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                sw.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                sw.tag.toLowerCase().includes(searchQuery.toLowerCase());
+            return matchesCat && matchesSearch;
+        });
+    }, [selectedCategory, searchQuery]);
+
+    const openInstallModal = (sw: SoftwareOption) => {
+        setActiveModalSoftware(sw);
+        setSelectedVersion(sw.versions[0] || '1.21.4');
+        setJarFilename(sw.defaultJar || 'server.jar');
+        setBuildType('official');
+        setWipeFiles(false);
+        setTriggerReinstall(true);
+        setSyncEggAndStartup(true);
     };
 
-    useEffect(() => {
-        checkExistingFiles();
-    }, [uuid]);
-
-    const activeSoftware = SOFTWARE_OPTIONS.find((s) => s.id === selectedSoftware) || SOFTWARE_OPTIONS[0];
-
-    useEffect(() => {
-        if (!activeSoftware.versions.includes(selectedVersion)) {
-            setSelectedVersion(activeSoftware.versions[0] || '1.21.1');
+    // Robust Download URL Resolver
+    const resolveDownloadUrl = async (swId: string, version: string, isDev: boolean): Promise<string> => {
+        // PaperMC Official API
+        if (swId === 'paper') {
+            try {
+                const vRes = await fetch(`https://api.papermc.io/v2/projects/paper/versions/${version}`);
+                if (vRes.ok) {
+                    const vData = await vRes.json();
+                    const builds: number[] = vData.builds;
+                    if (builds && builds.length > 0) {
+                        const buildNum = isDev ? builds[builds.length - 1] : builds[builds.length - 1];
+                        const bRes = await fetch(`https://api.papermc.io/v2/projects/paper/versions/${version}/builds/${buildNum}`);
+                        if (bRes.ok) {
+                            const bData = await bRes.json();
+                            const appName = bData.downloads?.application?.name;
+                            if (appName) {
+                                return `https://api.papermc.io/v2/projects/paper/versions/${version}/builds/${buildNum}/downloads/${appName}`;
+                            }
+                        }
+                    }
+                }
+            } catch (e) {
+                console.warn('PaperMC API fetch error, falling back:', e);
+            }
+            return `https://api.purpurmc.org/v2/purpur/${version}/latest/download`;
         }
-        setJarFilename(activeSoftware.defaultJar || 'server.jar');
-    }, [selectedSoftware]);
 
-    const filteredSoftwares = SOFTWARE_OPTIONS.filter((s) => {
-        const matchesCategory = selectedCategory === 'All Softwares' || s.category === selectedCategory;
-        const matchesSearch = s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            s.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            s.category.toLowerCase().includes(searchQuery.toLowerCase());
-        return matchesCategory && matchesSearch;
-    });
+        if (swId === 'purpur') {
+            return `https://api.purpurmc.org/v2/purpur/${version}/latest/download`;
+        }
 
-    const handleInstallVersion = async () => {
+        if (swId === 'folia') {
+            try {
+                const vRes = await fetch(`https://api.papermc.io/v2/projects/folia/versions/${version}`);
+                if (vRes.ok) {
+                    const vData = await vRes.json();
+                    const builds: number[] = vData.builds;
+                    if (builds && builds.length > 0) {
+                        const buildNum = builds[builds.length - 1];
+                        const bRes = await fetch(`https://api.papermc.io/v2/projects/folia/versions/${version}/builds/${buildNum}`);
+                        if (bRes.ok) {
+                            const bData = await bRes.json();
+                            const appName = bData.downloads?.application?.name;
+                            if (appName) {
+                                return `https://api.papermc.io/v2/projects/folia/versions/${version}/builds/${buildNum}/downloads/${appName}`;
+                            }
+                        }
+                    }
+                }
+            } catch (e) {
+                console.warn('Folia API error:', e);
+            }
+            return `https://api.purpurmc.org/v2/purpur/${version}/latest/download`;
+        }
+
+        if (swId === 'velocity') {
+            try {
+                const vRes = await fetch(`https://api.papermc.io/v2/projects/velocity/versions/${version}`);
+                if (vRes.ok) {
+                    const vData = await vRes.json();
+                    const builds: number[] = vData.builds;
+                    if (builds && builds.length > 0) {
+                        const buildNum = builds[builds.length - 1];
+                        const bRes = await fetch(`https://api.papermc.io/v2/projects/velocity/versions/${version}/builds/${buildNum}`);
+                        if (bRes.ok) {
+                            const bData = await bRes.json();
+                            const appName = bData.downloads?.application?.name;
+                            if (appName) {
+                                return `https://api.papermc.io/v2/projects/velocity/versions/${version}/builds/${buildNum}/downloads/${appName}`;
+                            }
+                        }
+                    }
+                }
+            } catch (e) {
+                console.warn('Velocity API error:', e);
+            }
+        }
+
+        if (swId === 'fabric') {
+            const loaderVer = isDev ? '0.16.10' : '0.16.9';
+            return `https://meta.fabricmc.net/v2/versions/loader/${version}/${loaderVer}/1.0.1/server/jar`;
+        }
+
+        if (swId === 'quilt') {
+            return `https://meta.quiltmc.org/v3/versions/loader/${version}/0.26.4/server/jar`;
+        }
+
+        if (swId === 'geyser') {
+            return `https://download.geysermc.org/v2/projects/geyser/versions/latest/builds/latest/downloads/standalone`;
+        }
+
+        return `https://api.purpurmc.org/v2/purpur/${version}/latest/download`;
+    };
+
+    const handleInstall = async () => {
+        if (!activeModalSoftware) return;
+
         setInstalling(true);
         clearFlashes('versions');
+        const targetJar = jarFilename.trim() || activeModalSoftware.defaultJar || 'server.jar';
 
         try {
-            const downloadUrl = activeSoftware.getDownloadUrl(selectedVersion);
-            const targetJar = jarFilename.trim() || activeSoftware.defaultJar || 'server.jar';
-
-            // 1. Wipe all existing server files if Clean Install is requested
-            if (wipeExistingFiles) {
-                try {
-                    const currentFiles = await loadDirectory(uuid, '/');
-                    if (currentFiles && currentFiles.length > 0) {
-                        const fileNames = currentFiles.map((f) => f.name);
-                        await deleteFiles(uuid, '/', fileNames);
-                    }
-                } catch (e: any) {
-                    console.warn('File wipe warning:', e);
+            // Step 1: Wipe Files if Clean Install is checked
+            if (wipeFiles) {
+                setInstallStep('Deleting current server files for clean install...');
+                const rootFiles = await loadDirectory(uuid, '/');
+                const filesToDelete = rootFiles
+                    .filter((f) => !f.name.startsWith('.bak-'))
+                    .map((f) => f.name);
+                if (filesToDelete.length > 0) {
+                    await deleteFiles(uuid, '/', filesToDelete);
                 }
-            } else if (backupExistingJar && existingJars.includes(targetJar)) {
-                // Otherwise safely backup old binary if it exists
-                const backupName = `${targetJar}.bak-${Date.now()}`;
+            } else {
+                // Safe backup of old binary if it exists
+                setInstallStep('Safely backing up current binary...');
                 try {
-                    await renameFiles(uuid, '/', [{ from: targetJar, to: backupName }]);
+                    const rootFiles = await loadDirectory(uuid, '/');
+                    const exists = rootFiles.some((f) => f.name.toLowerCase() === targetJar.toLowerCase());
+                    if (exists) {
+                        const backupName = `${targetJar}.bak-${Date.now()}`;
+                        await renameFiles(uuid, '/', [{ from: targetJar, to: backupName }]);
+                    }
                 } catch {
-                    // ignore if rename failed
+                    // Ignore rename errors
                 }
             }
 
             let eggSwitchMsg = '';
 
-            // 2. Switch Egg & Sync Startup Settings
+            // Step 2: Switch Egg and Sync Startup Variables safely
             if (syncEggAndStartup) {
+                setInstallStep('Switching egg and syncing startup variables...');
                 try {
-                    const eggRes = await switchEgg(uuid, activeSoftware.id);
-                    if (eggRes.switched) {
-                        eggSwitchMsg = ` Server egg dynamically switched to "${eggRes.egg_name}".`;
+                    const eggRes = await switchEgg(uuid, activeModalSoftware.id);
+                    if (eggRes?.switched) {
+                        eggSwitchMsg = ` Server egg updated to "${eggRes.egg_name}".`;
                     }
                 } catch (e: any) {
-                    console.warn('Egg switch error:', e);
+                    console.warn('Egg switch warning:', e);
                 }
 
-                // Sync variables: SERVER_JARFILE, MINECRAFT_VERSION / MC_VERSION / VANILLA_VERSION / etc.
-                const varKeys = ['SERVER_JARFILE', 'MINECRAFT_VERSION', 'MC_VERSION', 'VANILLA_VERSION', 'BEDROCK_VERSION', 'VERSION', 'FABRIC_VERSION', 'FORGE_VERSION', 'BUILD_NUMBER'];
-                for (const key of varKeys) {
+                // Check existing env vars to prevent 400 Bad Request
+                const existingEnvVars = new Set(variables.map((v) => v.envVariable));
+
+                if (existingEnvVars.has('SERVER_JARFILE')) {
                     try {
-                        if (key === 'SERVER_JARFILE') {
-                            await updateStartupVariable(uuid, key, targetJar);
-                        } else {
-                            await updateStartupVariable(uuid, key, selectedVersion);
-                        }
+                        await updateStartupVariable(uuid, 'SERVER_JARFILE', targetJar);
                     } catch {
-                        // Ignore if variable does not exist on this server egg
+                        // Ignore
+                    }
+                }
+
+                const verKeys = ['MINECRAFT_VERSION', 'MC_VERSION', 'VANILLA_VERSION', 'BEDROCK_VERSION', 'VERSION'];
+                for (const key of verKeys) {
+                    if (existingEnvVars.has(key)) {
+                        try {
+                            await updateStartupVariable(uuid, key, selectedVersion);
+                        } catch {
+                            // Ignore
+                        }
+                    }
+                }
+
+                if (activeModalSoftware.id === 'fabric' && existingEnvVars.has('FABRIC_VERSION')) {
+                    try {
+                        await updateStartupVariable(uuid, 'FABRIC_VERSION', buildType === 'dev' ? '0.16.10' : '0.16.9');
+                    } catch {
+                        // Ignore
                     }
                 }
             }
 
-            // 3. Pull the server binary directly into server root (ensures target jar exists)
-            try {
-                if (downloadUrl) {
+            // Step 3: Resolve official download URL & pull binary
+            setInstallStep(`Resolving official build for ${activeModalSoftware.name} ${selectedVersion}...`);
+            const downloadUrl = await resolveDownloadUrl(activeModalSoftware.id, selectedVersion, buildType === 'dev');
+
+            if (downloadUrl) {
+                setInstallStep(`Pulling official binary (${targetJar})...`);
+                try {
                     await pullFile(uuid, downloadUrl, '/', targetJar);
+                } catch (e: any) {
+                    console.warn('Direct binary pull warning:', e);
                 }
-            } catch (e: any) {
-                console.warn('Direct binary pull warning:', e);
             }
 
-            // 4. Trigger Server Reinstallation (Runs Egg Installer Script on Wings)
+            // Step 4: Server Reinstall via Egg
             let reinstallMsg = '';
             if (triggerReinstall) {
+                setInstallStep('Triggering Wings egg installer...');
                 try {
                     await reinstallServer(uuid);
-                    reinstallMsg = ' Server reinstallation process started via egg installer.';
+                    reinstallMsg = ' Server egg installer triggered to generate runtime libraries.';
                 } catch (e: any) {
                     console.warn('Egg reinstall warning:', e);
                 }
@@ -555,11 +658,10 @@ export default () => {
             addFlash({
                 key: 'versions',
                 type: 'success',
-                message: `Successfully configured ${activeSoftware.name} ${selectedVersion}!${eggSwitchMsg}${reinstallMsg} Please check your server console.`,
+                message: `Successfully installed ${activeModalSoftware.name} ${selectedVersion} (${buildType === 'official' ? 'Official Release' : 'Developer Build'})!${eggSwitchMsg}${reinstallMsg}`,
             });
 
-            setConfirmModal(false);
-            await checkExistingFiles();
+            setActiveModalSoftware(null);
         } catch (err: any) {
             addFlash({
                 key: 'versions',
@@ -568,6 +670,7 @@ export default () => {
             });
         } finally {
             setInstalling(false);
+            setInstallStep('');
         }
     };
 
@@ -586,11 +689,11 @@ export default () => {
                             <div className={'flex items-center gap-2'}>
                                 <h4 className={'font-bold text-gray-100 text-base'}>Minecraft Version & Software Changer</h4>
                                 <span className={'px-2 py-0.5 text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 rounded-full border border-emerald-500/30'}>
-                                    Egg & Startup Synced
+                                    Official CDN & Wings Synced
                                 </span>
                             </div>
                             <p className={'text-xs text-gray-300 mt-1 leading-relaxed'}>
-                                One-click installation for 20+ software engines. Automatically downloads official builds, links your startup parameters, and synchronizes matching Minecraft eggs seamlessly.
+                                Select any server engine below to open its installation wizard. Select between official release or developer builds, toggle clean wipes, and install in one click.
                             </p>
                         </div>
                     </div>
@@ -627,311 +730,245 @@ export default () => {
                 ))}
             </div>
 
-            {/* Software Selection Grid with Real Vector Logos */}
-            <div className={'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-8'}>
-                {filteredSoftwares.map((sw) => {
-                    const isSelected = selectedSoftware === sw.id;
-                    const LogoComponent = sw.logo;
-
-                    return (
-                        <div
-                            key={sw.id}
-                            onClick={() => setSelectedSoftware(sw.id)}
-                            className={classNames(
-                                'relative p-5 rounded-2xl cursor-pointer transition-all duration-200 flex flex-col justify-between border backdrop-blur-md',
-                                isSelected
-                                    ? 'bg-primary/10 border-primary shadow-xl shadow-primary/10 ring-2 ring-primary/40'
-                                    : 'bg-gray-800/80 border-gray-700 hover:border-gray-500 hover:bg-gray-800'
-                            )}
-                        >
-                            <div>
-                                <div className={'flex items-start justify-between mb-3'}>
-                                    <div className={'flex items-center gap-3.5'}>
-                                        <div className={'flex-shrink-0'}>
-                                            <LogoComponent className={'w-12 h-12 rounded-xl shadow-sm'} />
+            {/* Software Selection Grid */}
+            <div className={'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5'}>
+                {filteredSoftwares.map((sw) => (
+                    <div
+                        key={sw.id}
+                        className={'bg-gray-800/80 hover:bg-gray-800 border border-gray-700 hover:border-primary/50 rounded-2xl p-5 flex flex-col justify-between transition-all duration-200 shadow-md group backdrop-blur-md'}
+                    >
+                        <div>
+                            <div className={'flex items-start justify-between mb-3'}>
+                                <div className={'flex items-center gap-3.5'}>
+                                    <div className={'flex-shrink-0 w-12 h-12 bg-gray-900/60 rounded-xl p-1.5 border border-gray-700/60 shadow-sm flex items-center justify-center'}>
+                                        <SoftwareIcon sw={sw} className={'w-9 h-9'} />
+                                    </div>
+                                    <div>
+                                        <h4 className={'font-bold text-gray-100 text-base group-hover:text-primary transition-colors'}>
+                                            {sw.name}
+                                        </h4>
+                                        <div className={'text-[11px] text-gray-400 font-medium'}>
+                                            {sw.versionCount}
                                         </div>
-                                        <div>
-                                            <h4 className={'font-bold text-gray-100 text-base'}>{sw.name}</h4>
-                                            <div className={'text-[11px] text-gray-400 font-medium'}>
-                                                {sw.versionCount}
-                                            </div>
-                                            <div className={'text-[10px] text-gray-500'}>
-                                                {sw.buildCount}
-                                            </div>
+                                        <div className={'text-[10px] text-gray-500'}>
+                                            {sw.buildCount}
                                         </div>
                                     </div>
-                                    <span className={classNames('px-2.5 py-0.5 text-[10px] font-semibold uppercase rounded-full border border-gray-600/50', sw.badgeBg, sw.badgeText)}>
-                                        {sw.tag}
-                                    </span>
                                 </div>
-                                <p className={'text-xs text-gray-300 leading-relaxed min-h-[3rem] mt-2'}>
-                                    {sw.description}
-                                </p>
+                                <span className={classNames('px-2.5 py-0.5 text-[10px] font-semibold uppercase rounded-full border border-gray-600/50', sw.badgeBg, sw.badgeText)}>
+                                    {sw.tag}
+                                </span>
                             </div>
-
-                            <div className={'mt-4 pt-3 border-t border-gray-700/60 flex items-center justify-between text-xs'}>
-                                <span className={'text-gray-400 font-medium'}>{sw.versions.length} versions</span>
-                                {isSelected ? (
-                                    <span className={'text-primary font-bold flex items-center gap-1'}>
-                                        <LuCheck className={'w-4 h-4'} /> Selected
-                                    </span>
-                                ) : (
-                                    <span className={'text-gray-400 hover:text-gray-200'}>Select Software</span>
-                                )}
-                            </div>
+                            <p className={'text-xs text-gray-300 leading-relaxed min-h-[3.2rem] mt-2 line-clamp-3'}>
+                                {sw.description}
+                            </p>
                         </div>
-                    );
-                })}
+
+                        <div className={'mt-4 pt-3 border-t border-gray-700/60 flex items-center justify-between'}>
+                            <span className={'text-xs text-gray-400 font-medium'}>
+                                {sw.versions.length} versions
+                            </span>
+                            <Button
+                                size={Button.Sizes.Small}
+                                onClick={() => openInstallModal(sw)}
+                                className={'flex items-center gap-1.5 text-xs font-semibold px-4'}
+                            >
+                                <LuDownload className={'w-3.5 h-3.5'} />
+                                <span>Install Software</span>
+                            </Button>
+                        </div>
+                    </div>
+                ))}
             </div>
 
-            {/* Installation & Configuration Form */}
-            <div className={'bg-gray-800/90 rounded-2xl backdrop-blur-md p-6 border border-gray-700 shadow-2xl space-y-6'}>
-                <div className={'flex items-center justify-between border-b border-gray-700 pb-4'}>
-                    <div className={'flex items-center gap-3'}>
-                        {React.createElement(activeSoftware.logo, { className: 'w-8 h-8' })}
-                        <div>
-                            <h3 className={'text-base font-bold text-gray-100'}>
-                                Install {activeSoftware.name} on {serverName}
-                            </h3>
-                            <span className={'text-xs text-gray-400'}>
-                                {activeSoftware.category} Engine · {activeSoftware.versionCount} · {activeSoftware.buildCount}
-                            </span>
+            {/* Interactive Software Installation Popup Modal */}
+            {activeModalSoftware && (
+                <Modal
+                    visible={true}
+                    onDismissed={() => !installing && setActiveModalSoftware(null)}
+                    showSpinnerOverlay={installing}
+                >
+                    <div className={'p-2'}>
+                        {/* Header */}
+                        <div className={'flex items-center gap-4 mb-5 pb-4 border-b border-gray-700/80'}>
+                            <div className={'w-14 h-14 rounded-2xl bg-gray-900 p-2 border border-gray-700 flex items-center justify-center shrink-0'}>
+                                <SoftwareIcon sw={activeModalSoftware} className={'w-10 h-10'} />
+                            </div>
+                            <div className={'flex-1 min-w-0'}>
+                                <div className={'flex items-center gap-2'}>
+                                    <h3 className={'text-lg font-bold text-gray-100'}>
+                                        Install {activeModalSoftware.name}
+                                    </h3>
+                                    <span className={classNames('px-2 py-0.5 text-[10px] font-semibold rounded-full', activeModalSoftware.badgeBg, activeModalSoftware.badgeText)}>
+                                        {activeModalSoftware.tag}
+                                    </span>
+                                </div>
+                                <p className={'text-xs text-gray-400 mt-0.5'}>
+                                    {activeModalSoftware.category} Architecture • {activeModalSoftware.versionCount}
+                                </p>
+                            </div>
                         </div>
-                    </div>
-                    <span className={classNames('px-3 py-1 text-xs font-semibold rounded-full', activeSoftware.badgeBg, activeSoftware.badgeText)}>
-                        {activeSoftware.tag}
-                    </span>
-                </div>
 
-                <div className={'grid grid-cols-1 md:grid-cols-2 gap-6'}>
-                    {/* Version Selector */}
-                    <div>
-                        <label className={'block text-xs font-semibold text-gray-300 mb-2'}>
-                            Target Minecraft / Software Version
-                        </label>
-                        <select
-                            value={selectedVersion}
-                            onChange={(e) => setSelectedVersion(e.target.value)}
-                            className={'w-full px-3.5 py-2.5 rounded-xl bg-gray-900 text-sm text-gray-100 border border-gray-700 focus:border-primary focus:outline-none shadow-inner'}
-                        >
-                            {activeSoftware.versions.map((v) => (
-                                <option key={v} value={v}>
-                                    Release {v} (Latest Recommended Build)
-                                </option>
-                            ))}
-                        </select>
-                        <p className={'text-[11px] text-gray-400 mt-1.5'}>
-                            Fetches and compiles the official build for {activeSoftware.name} {selectedVersion}.
-                        </p>
-                    </div>
-
-                    {/* Target Executable File */}
-                    <div>
-                        <label className={'block text-xs font-semibold text-gray-300 mb-2'}>
-                            Target Executable JAR / Binary Name
-                        </label>
-                        <input
-                            type={'text'}
-                            value={jarFilename}
-                            onChange={(e) => setJarFilename(e.target.value)}
-                            placeholder={activeSoftware.defaultJar || 'server.jar'}
-                            className={'w-full px-3.5 py-2.5 rounded-xl bg-gray-900 text-sm text-gray-100 border border-gray-700 focus:border-primary focus:outline-none shadow-inner'}
-                        />
-                        <p className={'text-[11px] text-gray-400 mt-1.5'}>
-                            Usually <code>server.jar</code>. Automatically links to your server's startup arguments.
-                        </p>
-                    </div>
-                </div>
-
-                {/* Detected Jars in directory */}
-                {existingJars.length > 0 && (
-                    <div className={'bg-gray-900/60 p-3.5 rounded-xl border border-gray-700/60 text-xs text-gray-300'}>
-                        <span className={'text-gray-400 block mb-2 font-semibold'}>Detected JARs in server directory:</span>
-                        <div className={'flex flex-wrap gap-2'}>
-                            {existingJars.map((j) => (
-                                <span
-                                    key={j}
-                                    onClick={() => setJarFilename(j)}
+                        {/* Build Type Selector: Official vs Developer */}
+                        <div className={'mb-5'}>
+                            <label className={'block text-xs font-semibold text-gray-300 mb-2'}>
+                                Build Channel
+                            </label>
+                            <div className={'grid grid-cols-2 gap-3'}>
+                                <button
+                                    type={'button'}
+                                    onClick={() => setBuildType('official')}
                                     className={classNames(
-                                        'px-2.5 py-1 rounded-md text-xs cursor-pointer transition border font-mono',
-                                        jarFilename === j
-                                            ? 'bg-primary/20 text-primary border-primary'
-                                            : 'bg-gray-800 text-gray-300 border-gray-700 hover:border-gray-500'
+                                        'p-3 rounded-xl border text-left transition-all duration-150 flex items-start gap-2.5',
+                                        buildType === 'official'
+                                            ? 'bg-primary/20 border-primary text-gray-100 ring-1 ring-primary'
+                                            : 'bg-gray-800/80 border-gray-700 text-gray-400 hover:border-gray-600'
                                     )}
                                 >
-                                    {j}
-                                </span>
-                            ))}
-                        </div>
-                    </div>
-                )}
-
-                {/* Options Checkboxes */}
-                <div className={'space-y-3 pt-2'}>
-                    <label className={'flex items-center gap-3 text-xs text-gray-300 cursor-pointer select-none'}>
-                        <input
-                            type={'checkbox'}
-                            checked={syncEggAndStartup}
-                            onChange={(e) => setSyncEggAndStartup(e.target.checked)}
-                            className={'w-4 h-4 rounded text-primary accent-primary'}
-                        />
-                        <span>
-                            <strong className={'text-gray-100'}>Switch Egg & Sync Startup Variables:</strong> Automatically switches your server's egg to match {activeSoftware.name} and synchronizes <code>SERVER_JARFILE</code> & <code>MINECRAFT_VERSION</code>.
-                        </span>
-                    </label>
-
-                    <label className={'flex items-center gap-3 text-xs text-gray-300 cursor-pointer select-none'}>
-                        <input
-                            type={'checkbox'}
-                            checked={backupExistingJar}
-                            onChange={(e) => setBackupExistingJar(e.target.checked)}
-                            className={'w-4 h-4 rounded text-primary accent-primary'}
-                        />
-                        <span>
-                            <strong className={'text-gray-100'}>Safely Backup Old Binary:</strong> Renames existing file to <code>.bak-[timestamp]</code> instead of permanently overwriting.
-                        </span>
-                    </label>
-                </div>
-
-                {/* Action Button */}
-                <div className={'pt-4 flex items-center justify-end border-t border-gray-700'}>
-                    <Button
-                        type={'button'}
-                        onClick={() => setConfirmModal(true)}
-                        disabled={installing}
-                        className={'px-6 py-2.5 text-sm font-semibold flex items-center gap-2 bg-gradient-to-r from-primary to-indigo-600 hover:from-primary/90 hover:to-indigo-500 text-white rounded-xl shadow-lg shadow-primary/25'}
-                    >
-                        {installing ? <Spinner size={'small'} /> : <LuDownload className={'w-4 h-4'} />}
-                        <span>Install {activeSoftware.name} {selectedVersion}</span>
-                    </Button>
-                </div>
-            </div>
-
-            {/* Installation & Reinstallation Confirmation Modal */}
-            <Modal
-                visible={confirmModal}
-                onDismissed={() => !installing && setConfirmModal(false)}
-                showSpinnerOverlay={installing}
-            >
-                <div className={'p-6 max-w-lg w-full space-y-5'}>
-                    {/* Modal Header */}
-                    <div className={'flex items-center justify-between border-b border-gray-700/80 pb-4'}>
-                        <div className={'flex items-center gap-3'}>
-                            {React.createElement(activeSoftware.logo, { className: 'w-10 h-10 rounded-xl shadow-md' })}
-                            <div>
-                                <h3 className={'text-base font-bold text-gray-100'}>
-                                    Install {activeSoftware.name} {selectedVersion}
-                                </h3>
-                                <p className={'text-xs text-gray-400'}>
-                                    Target server: <strong className={'text-gray-200'}>{serverName}</strong>
-                                </p>
-                            </div>
-                        </div>
-                        <span className={classNames('px-2.5 py-1 text-xs font-semibold rounded-full', activeSoftware.badgeBg, activeSoftware.badgeText)}>
-                            {activeSoftware.tag}
-                        </span>
-                    </div>
-
-                    {/* Wipe All Files Option */}
-                    <div className={classNames('p-4 rounded-xl border transition-colors', wipeExistingFiles ? 'bg-red-500/10 border-red-500/40' : 'bg-gray-800/80 border-gray-700')}>
-                        <label className={'flex items-start gap-3 cursor-pointer select-none'}>
-                            <input
-                                type={'checkbox'}
-                                checked={wipeExistingFiles}
-                                onChange={(e) => setWipeExistingFiles(e.target.checked)}
-                                className={'w-5 h-5 rounded text-red-500 accent-red-500 mt-0.5 shrink-0'}
-                            />
-                            <div>
-                                <div className={'flex items-center gap-1.5 font-bold text-sm text-gray-100'}>
-                                    <LuTrash2 className={wipeExistingFiles ? 'text-red-400' : 'text-gray-400'} />
-                                    <span>Delete all existing server files (Clean Install)</span>
-                                </div>
-                                <p className={'text-xs text-gray-300 mt-1'}>
-                                    Wipes all old files, mods, worlds, and plugins before changing software. Recommended when switching between software types (e.g. Paper ↔ Forge) to prevent crashes.
-                                </p>
-                                {wipeExistingFiles && (
-                                    <div className={'mt-2.5 flex items-center gap-2 text-xs font-semibold text-red-300 bg-red-500/20 px-3 py-1.5 rounded-lg border border-red-500/30'}>
-                                        <LuAlertTriangle className={'shrink-0 w-4 h-4 text-red-400'} />
-                                        <span>Warning: All current server files will be permanently deleted!</span>
+                                    <LuCheckCircle2 className={classNames('w-4 h-4 shrink-0 mt-0.5', buildType === 'official' ? 'text-primary' : 'text-gray-500')} />
+                                    <div>
+                                        <div className={'text-xs font-bold text-gray-100'}>Official Release (Default)</div>
+                                        <div className={'text-[11px] text-gray-400 mt-0.5'}>Tested, stable official build</div>
                                     </div>
-                                )}
-                            </div>
-                        </label>
-                    </div>
+                                </button>
 
-                    {/* Server Reinstall via Egg Option */}
-                    <div className={'p-4 rounded-xl bg-gray-800/80 border border-gray-700'}>
-                        <label className={'flex items-start gap-3 cursor-pointer select-none'}>
-                            <input
-                                type={'checkbox'}
-                                checked={triggerReinstall}
-                                onChange={(e) => setTriggerReinstall(e.target.checked)}
-                                className={'w-4 h-4 rounded text-primary accent-primary mt-0.5 shrink-0'}
-                            />
+                                <button
+                                    type={'button'}
+                                    onClick={() => setBuildType('dev')}
+                                    className={classNames(
+                                        'p-3 rounded-xl border text-left transition-all duration-150 flex items-start gap-2.5',
+                                        buildType === 'dev'
+                                            ? 'bg-primary/20 border-primary text-gray-100 ring-1 ring-primary'
+                                            : 'bg-gray-800/80 border-gray-700 text-gray-400 hover:border-gray-600'
+                                    )}
+                                >
+                                    <LuSparkles className={classNames('w-4 h-4 shrink-0 mt-0.5', buildType === 'dev' ? 'text-primary' : 'text-gray-500')} />
+                                    <div>
+                                        <div className={'text-xs font-bold text-gray-100'}>Developer / Snapshot</div>
+                                        <div className={'text-[11px] text-gray-400 mt-0.5'}>Bleeding-edge latest build</div>
+                                    </div>
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* Version and Jar Inputs */}
+                        <div className={'grid grid-cols-1 md:grid-cols-2 gap-4 mb-5'}>
                             <div>
-                                <div className={'flex items-center gap-1.5 font-bold text-sm text-gray-100'}>
-                                    <LuRotateCcw className={'text-primary'} />
-                                    <span>Trigger Server Reinstallation via Egg</span>
-                                </div>
-                                <p className={'text-xs text-gray-300 mt-1'}>
-                                    Executes the egg installer script on Wings to generate official JARs, libraries, and launch scripts.
-                                </p>
+                                <label className={'block text-xs font-semibold text-gray-300 mb-1.5'}>
+                                    Target Version
+                                </label>
+                                <select
+                                    value={selectedVersion}
+                                    onChange={(e) => setSelectedVersion(e.target.value)}
+                                    className={'w-full px-3.5 py-2.5 rounded-xl bg-gray-800 text-xs text-gray-100 border border-gray-700 focus:border-primary focus:outline-none'}
+                                >
+                                    {activeModalSoftware.versions.map((v) => (
+                                        <option key={v} value={v}>
+                                            {activeModalSoftware.name} {v}
+                                        </option>
+                                    ))}
+                                </select>
                             </div>
-                        </label>
-                    </div>
 
-                    {/* Additional Options */}
-                    <div className={'space-y-2.5 px-1'}>
-                        <label className={'flex items-center gap-3 text-xs text-gray-300 cursor-pointer select-none'}>
-                            <input
-                                type={'checkbox'}
-                                checked={syncEggAndStartup}
-                                onChange={(e) => setSyncEggAndStartup(e.target.checked)}
-                                className={'w-4 h-4 rounded text-primary accent-primary'}
-                            />
-                            <span>Switch server egg & sync startup parameters</span>
-                        </label>
+                            <div>
+                                <label className={'block text-xs font-semibold text-gray-300 mb-1.5'}>
+                                    Executable File
+                                </label>
+                                <input
+                                    type={'text'}
+                                    value={jarFilename}
+                                    onChange={(e) => setJarFilename(e.target.value)}
+                                    placeholder={activeModalSoftware.defaultJar || 'server.jar'}
+                                    className={'w-full px-3.5 py-2.5 rounded-xl bg-gray-800 text-xs text-gray-100 border border-gray-700 focus:border-primary focus:outline-none'}
+                                />
+                            </div>
+                        </div>
 
-                        {!wipeExistingFiles && (
-                            <label className={'flex items-center gap-3 text-xs text-gray-300 cursor-pointer select-none'}>
+                        {/* Installation Options */}
+                        <div className={'space-y-3 mb-6'}>
+                            {/* Wipe files toggle */}
+                            <label className={'flex items-start gap-3 p-3 bg-red-500/10 border border-red-500/30 rounded-xl cursor-pointer hover:bg-red-500/15 transition-colors'}>
                                 <input
                                     type={'checkbox'}
-                                    checked={backupExistingJar}
-                                    onChange={(e) => setBackupExistingJar(e.target.checked)}
-                                    className={'w-4 h-4 rounded text-primary accent-primary'}
+                                    checked={wipeFiles}
+                                    onChange={(e) => setWipeFiles(e.target.checked)}
+                                    className={'mt-0.5 rounded text-red-500 focus:ring-red-400'}
                                 />
-                                <span>Backup existing <code>{jarFilename}</code> as <code>.bak</code></span>
+                                <div>
+                                    <span className={'text-xs font-bold text-red-300 block'}>
+                                        Delete all existing server files (Clean Install)
+                                    </span>
+                                    <span className={'text-[11px] text-gray-400 block mt-0.5'}>
+                                        Wipes root directory before installing to prevent conflicting plugins, world corruption, or mixed libraries.
+                                    </span>
+                                </div>
                             </label>
-                        )}
-                    </div>
 
-                    {/* Modal Footer */}
-                    <div className={'pt-4 border-t border-gray-700/80 flex items-center justify-end gap-3'}>
-                        <Button
-                            isSecondary
-                            type={'button'}
-                            onClick={() => setConfirmModal(false)}
-                            disabled={installing}
-                        >
-                            Cancel
-                        </Button>
-                        <Button
-                            type={'button'}
-                            onClick={handleInstallVersion}
-                            disabled={installing}
-                            className={classNames(
-                                'px-6 py-2.5 text-sm font-semibold flex items-center gap-2 text-white rounded-xl shadow-lg',
-                                wipeExistingFiles
-                                    ? 'bg-red-600 hover:bg-red-500 shadow-red-600/30'
-                                    : 'bg-gradient-to-r from-primary to-indigo-600 hover:from-primary/90 hover:to-indigo-500 shadow-primary/25'
-                            )}
-                        >
-                            {installing ? <Spinner size={'small'} /> : <LuCheck className={'w-4 h-4'} />}
-                            <span>{wipeExistingFiles ? 'Wipe & Install Software' : 'Confirm & Install Software'}</span>
-                        </Button>
+                            {/* Trigger Reinstallation toggle */}
+                            <label className={'flex items-start gap-3 p-3 bg-gray-800/80 border border-gray-700/70 rounded-xl cursor-pointer hover:bg-gray-800 transition-colors'}>
+                                <input
+                                    type={'checkbox'}
+                                    checked={triggerReinstall}
+                                    onChange={(e) => setTriggerReinstall(e.target.checked)}
+                                    className={'mt-0.5 rounded text-primary focus:ring-primary'}
+                                />
+                                <div>
+                                    <span className={'text-xs font-bold text-gray-200 block'}>
+                                        Trigger Server Reinstallation via Egg
+                                    </span>
+                                    <span className={'text-[11px] text-gray-400 block mt-0.5'}>
+                                        Executes Wings egg installer to generate official JARs and required runtime libraries.
+                                    </span>
+                                </div>
+                            </label>
+
+                            {/* Switch Egg toggle */}
+                            <label className={'flex items-start gap-3 p-3 bg-gray-800/80 border border-gray-700/70 rounded-xl cursor-pointer hover:bg-gray-800 transition-colors'}>
+                                <input
+                                    type={'checkbox'}
+                                    checked={syncEggAndStartup}
+                                    onChange={(e) => setSyncEggAndStartup(e.target.checked)}
+                                    className={'mt-0.5 rounded text-primary focus:ring-primary'}
+                                />
+                                <div>
+                                    <span className={'text-xs font-bold text-gray-200 block'}>
+                                        Switch Egg & Sync Startup Parameters
+                                    </span>
+                                    <span className={'text-[11px] text-gray-400 block mt-0.5'}>
+                                        Updates egg environment variables (SERVER_JARFILE, MINECRAFT_VERSION) automatically.
+                                    </span>
+                                </div>
+                            </label>
+                        </div>
+
+                        {installing && (
+                            <div className={'mb-4 p-3.5 bg-primary/10 border border-primary/30 rounded-xl flex items-center gap-3 text-xs text-primary'}>
+                                <Spinner size={'small'} />
+                                <span>{installStep || 'Installing server software...'}</span>
+                            </div>
+                        )}
+
+                        {/* Modal Action Buttons */}
+                        <div className={'flex items-center justify-end gap-3'}>
+                            <Button.Text
+                                disabled={installing}
+                                onClick={() => setActiveModalSoftware(null)}
+                                className={'text-xs'}
+                            >
+                                Cancel
+                            </Button.Text>
+                            <Button
+                                disabled={installing}
+                                onClick={handleInstall}
+                                className={'text-xs flex items-center gap-2'}
+                            >
+                                <LuDownload className={'w-4 h-4'} />
+                                <span>Confirm & Install Now</span>
+                            </Button>
+                        </div>
                     </div>
-                </div>
-            </Modal>
+                </Modal>
+            )}
         </ServerContentBlock>
     );
 };

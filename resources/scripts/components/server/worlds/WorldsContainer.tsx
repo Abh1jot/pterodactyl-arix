@@ -688,7 +688,7 @@ export default () => {
                         onClick={() => setImportModal(true)}
                         className={'text-xs flex items-center gap-1.5 border border-gray-600 bg-gray-800 hover:bg-gray-700 text-gray-200'}
                     >
-                        <LuUploadCloud className={'w-4 h-4 text-cyan-400'} />
+                        <LuUpload className={'w-4 h-4 text-cyan-400'} />
                         Import / Upload Map
                     </Button.Text>
 
@@ -756,7 +756,7 @@ export default () => {
                             <LuPlus className={'w-4 h-4 mr-1'} /> Generate World
                         </Button>
                         <Button.Text size={Button.Sizes.Small} onClick={() => setImportModal(true)} className={'border border-gray-600'}>
-                            <LuUploadCloud className={'w-4 h-4 mr-1 text-cyan-400'} /> Import Map
+                            <LuUpload className={'w-4 h-4 mr-1 text-cyan-400'} /> Import Map
                         </Button.Text>
                     </div>
                 </div>

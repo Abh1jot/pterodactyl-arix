@@ -32,6 +32,7 @@ import CodeEditorContainer from '@/components/server/files/codeEditor/CodeEditor
 
 const PluginsContainer = lazy(() => import('@/components/server/plugins/PluginsContainer'));
 const ModsContainer = lazy(() => import('@/components/server/mods/ModsContainer'));
+const ModpacksContainer = lazy(() => import('@/components/server/modpacks/ModpacksContainer'));
 const WorldsContainer = lazy(() => import('@/components/server/worlds/WorldsContainer'));
 const VanillaTweaksContainer = lazy(() => import('@/components/server/vanillatweaks/VanillaTweaksContainer'));
 const VersionChangerContainer = lazy(() => import('@/components/server/versions/VersionChangerContainer'));
@@ -233,6 +234,13 @@ export default {
                 name: 'mods',
                 icon: [HiOutlineCube, HiCube, LuBox, RiBox3Line, RiBox3Fill],
                 component: ModsContainer,
+            },
+            {
+                path: '/modpacks',
+                permission: 'file.*',
+                name: 'modpacks',
+                icon: [HiOutlineCube, HiCube, LuBox, RiBox3Line, RiBox3Fill],
+                component: ModpacksContainer,
             },
             {
                 path: '/worlds',
