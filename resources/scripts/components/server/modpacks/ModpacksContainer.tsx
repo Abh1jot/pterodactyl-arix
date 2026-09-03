@@ -13,7 +13,7 @@ import pullFile from '@/api/server/files/pullFile';
 import deleteFiles from '@/api/server/files/deleteFiles';
 import loadDirectory from '@/api/server/files/loadDirectory';
 import updateStartupVariable from '@/api/server/updateStartupVariable';
-import reinstallServer from '@/api/server/settings/reinstallServer';
+import reinstallServer from '@/api/server/reinstallServer';
 import useFlash from '@/plugins/useFlash';
 import FlashMessageRender from '@/components/FlashMessageRender';
 import classNames from 'classnames';

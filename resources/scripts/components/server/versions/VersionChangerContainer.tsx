@@ -14,7 +14,7 @@ import renameFiles from '@/api/server/files/renameFiles';
 import deleteFiles from '@/api/server/files/deleteFiles';
 import updateStartupVariable from '@/api/server/updateStartupVariable';
 import switchEgg from '@/api/server/switchEgg';
-import reinstallServer from '@/api/server/settings/reinstallServer';
+import reinstallServer from '@/api/server/reinstallServer';
 import Modal from '@/components/elements/Modal';
 import useFlash from '@/plugins/useFlash';
 import FlashMessageRender from '@/components/FlashMessageRender';
