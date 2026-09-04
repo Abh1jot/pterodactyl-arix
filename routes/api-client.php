@@ -156,6 +156,10 @@ Route::group([
         Route::post('/deploy', [Client\Servers\ArixGitDeployController::class, 'deploy']);
     });
 
+    Route::group(['prefix' => '/versions'], function () {
+        Route::get('/bedrock-url', [Client\Servers\ArixVersionController::class, 'getBedrockUrl']);
+    });
+
     Route::group(['prefix' => '/settings'], function () {
         Route::post('/rename', [Client\Servers\SettingsController::class, 'rename']);
         Route::post('/reinstall', [Client\Servers\SettingsController::class, 'reinstall']);
@@ -164,4 +168,5 @@ Route::group([
 });
 
 Route::post('/servers/{server}/git/webhook', [Client\Servers\ArixGitDeployController::class, 'webhook'])->name('api:client:servers.git.webhook');
+Route::get('/servers/{server}/versions/bedrock-download', [Client\Servers\ArixVersionController::class, 'downloadBedrock'])->name('api:client:servers.versions.bedrock-download');
 

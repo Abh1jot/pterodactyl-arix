@@ -17,6 +17,7 @@ import switchEgg from '@/api/server/switchEgg';
 import reinstallServer from '@/api/server/reinstallServer';
 import decompressFiles from '@/api/server/files/decompressFiles';
 import chmodFiles from '@/api/server/files/chmodFiles';
+import getBedrockUrl from '@/api/server/versions/getBedrockUrl';
 import Modal from '@/components/elements/Modal';
 import useFlash from '@/plugins/useFlash';
 import FlashMessageRender from '@/components/FlashMessageRender';
@@ -678,42 +679,12 @@ export default () => {
             if (syncEggAndStartup) {
                 setInstallStep('Switching egg and syncing startup variables...');
                 try {
-                    const eggRes = await switchEgg(uuid, activeModalSoftware.id);
+                    const eggRes = await switchEgg(uuid, activeModalSoftware.id, undefined, selectedVersion, targetJar);
                     if (eggRes?.switched) {
                         eggSwitchMsg = ` Server egg updated to "${eggRes.egg_name}".`;
                     }
                 } catch (e: any) {
                     console.warn('Egg switch warning:', e);
-                }
-
-                // Check existing env vars to prevent 400 Bad Request
-                const existingEnvVars = new Set(variables.map((v) => v.envVariable));
-
-                if (existingEnvVars.has('SERVER_JARFILE')) {
-                    try {
-                        await updateStartupVariable(uuid, 'SERVER_JARFILE', targetJar);
-                    } catch {
-                        // Ignore
-                    }
-                }
-
-                const verKeys = ['MINECRAFT_VERSION', 'MC_VERSION', 'VANILLA_VERSION', 'BEDROCK_VERSION', 'VERSION'];
-                for (const key of verKeys) {
-                    if (existingEnvVars.has(key)) {
-                        try {
-                            await updateStartupVariable(uuid, key, selectedVersion);
-                        } catch {
-                            // Ignore
-                        }
-                    }
-                }
-
-                if (activeModalSoftware.id === 'fabric' && existingEnvVars.has('FABRIC_VERSION')) {
-                    try {
-                        await updateStartupVariable(uuid, 'FABRIC_VERSION', buildType === 'dev' ? '0.16.10' : '0.16.9');
-                    } catch {
-                        // Ignore
-                    }
                 }
             }
 
@@ -723,41 +694,54 @@ export default () => {
 
             if (downloadUrl) {
                 if (activeModalSoftware.id === 'bedrock') {
-                    // Bedrock Dedicated Server Installation: zip download + extraction + chmod
-                    setInstallStep(`Downloading official Mojang Bedrock Dedicated Server ${selectedVersion}...`);
-                    try {
-                        await pullFile(uuid, downloadUrl, '/', 'bedrock-server.zip', true);
-                    } catch (e: any) {
-                        console.warn('Bedrock zip pull error:', e);
-                        throw new Error(`Failed to download Bedrock server from Mojang CDN: ${e.message || 'Unknown network error'}`);
-                    }
-
-                    setInstallStep('Extracting Bedrock Dedicated Server package...');
-                    await decompressFiles(uuid, '/', 'bedrock-server.zip');
-
-                    setInstallStep('Setting executable permissions on bedrock_server...');
-                    try {
-                        await deleteFiles(uuid, '/', ['bedrock-server.zip']);
-                    } catch {
-                        // ignore delete error
-                    }
-
-                    try {
-                        await chmodFiles(uuid, '/', [{ file: 'bedrock_server', mode: '755' }]);
-                    } catch (chmodErr) {
-                        console.warn('chmod bedrock_server warning:', chmodErr);
-                    }
-
-                    // Verify binary integrity
-                    setInstallStep('Verifying bedrock_server binary integrity...');
-                    try {
-                        const rootFiles = await loadDirectory(uuid, '/');
-                        const binFile = rootFiles.find((f) => f.name.toLowerCase() === 'bedrock_server');
-                        if (binFile && binFile.size < 1000000) {
-                            throw new Error(`Downloaded bedrock_server binary is too small (${binFile.size} bytes). File may be incomplete.`);
+                    if (triggerReinstall) {
+                        // Official Bedrock egg installation script executes in Docker container:
+                        // curl -sSL -A "Mozilla/5.0" ${DOWNLOAD_URL} -o bedrock-server.zip && unzip -o bedrock-server.zip && chmod +x bedrock_server
+                        setInstallStep(`Bedrock parameters synchronized. Wings container will install Bedrock Dedicated Server ${selectedVersion}...`);
+                    } else {
+                        // Direct panel installation: Pull via signed panel proxy to bypass Akamai bot protection
+                        setInstallStep(`Downloading official Bedrock Dedicated Server ${selectedVersion}...`);
+                        let pullUrl = downloadUrl;
+                        try {
+                            pullUrl = await getBedrockUrl(uuid, selectedVersion, buildType === 'dev');
+                        } catch (pErr) {
+                            console.warn('Signed proxy URL generation warning:', pErr);
                         }
-                    } catch (vErr: any) {
-                        if (vErr.message?.includes('too small')) throw vErr;
+
+                        try {
+                            await pullFile(uuid, pullUrl, '/', 'bedrock-server.zip', true);
+                        } catch (e: any) {
+                            console.warn('Bedrock zip pull error:', e);
+                            throw new Error(`Failed to download Bedrock server from Mojang CDN: ${e.message || 'Unknown network error'}`);
+                        }
+
+                        setInstallStep('Extracting Bedrock Dedicated Server package...');
+                        await decompressFiles(uuid, '/', 'bedrock-server.zip');
+
+                        setInstallStep('Setting executable permissions on bedrock_server...');
+                        try {
+                            await deleteFiles(uuid, '/', ['bedrock-server.zip']);
+                        } catch {
+                            // ignore delete error
+                        }
+
+                        try {
+                            await chmodFiles(uuid, '/', [{ file: 'bedrock_server', mode: '755' }]);
+                        } catch (chmodErr) {
+                            console.warn('chmod bedrock_server warning:', chmodErr);
+                        }
+
+                        // Verify binary integrity
+                        setInstallStep('Verifying bedrock_server binary integrity...');
+                        try {
+                            const rootFiles = await loadDirectory(uuid, '/');
+                            const binFile = rootFiles.find((f) => f.name.toLowerCase() === 'bedrock_server');
+                            if (binFile && binFile.size < 1000000) {
+                                throw new Error(`Downloaded bedrock_server binary is too small (${binFile.size} bytes). File may be incomplete.`);
+                            }
+                        } catch (vErr: any) {
+                            if (vErr.message?.includes('too small')) throw vErr;
+                        }
                     }
                 } else {
                     // Java Server Installation: jar download in foreground

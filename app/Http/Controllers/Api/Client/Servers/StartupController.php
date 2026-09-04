@@ -130,34 +130,70 @@ class StartupController extends ClientApiController
                 ->first();
         }
 
-        if ($egg && $egg->id !== $server->egg_id) {
+        if ($egg) {
+            $isEggChanged = $egg->id !== $server->egg_id;
             $oldEggId = $server->egg_id;
 
-            // Pick default docker image from target egg
-            $defaultDockerImage = is_array($egg->docker_images) ? (array_values($egg->docker_images)[0] ?? $server->image) : $server->image;
+            if ($isEggChanged) {
+                // Pick default docker image from target egg
+                $defaultDockerImage = is_array($egg->docker_images) ? (array_values($egg->docker_images)[0] ?? $server->image) : $server->image;
 
-            $server->update([
-                'nest_id' => $egg->nest_id,
-                'egg_id' => $egg->id,
-                'startup' => $egg->startup,
-                'image' => $defaultDockerImage,
-            ]);
+                $server->update([
+                    'nest_id' => $egg->nest_id,
+                    'egg_id' => $egg->id,
+                    'startup' => $egg->startup,
+                    'image' => $defaultDockerImage,
+                ]);
 
-            Activity::event('server:startup.egg_switch')
-                ->property([
-                    'old_egg' => $oldEggId,
-                    'new_egg' => $egg->id,
-                    'software' => $software,
-                ])
-                ->log();
+                // Ensure all variables from the new egg exist in server_variables
+                foreach ($egg->variables as $var) {
+                    \Pterodactyl\Models\ServerVariable::query()->firstOrCreate(
+                        [
+                            'server_id' => $server->id,
+                            'variable_id' => $var->id,
+                        ],
+                        [
+                            'variable_value' => $var->default_value ?? '',
+                        ]
+                    );
+                }
+
+                Activity::event('server:startup.egg_switch')
+                    ->property([
+                        'old_egg' => $oldEggId,
+                        'new_egg' => $egg->id,
+                        'software' => $software,
+                    ])
+                    ->log();
+            }
+
+            // Sync version and jarfile into the server variables safely in backend
+            $versionVal = $request->input('version');
+            $jarfileVal = $request->input('jarfile');
+
+            if (!empty($versionVal) || !empty($jarfileVal)) {
+                $serverVars = \Pterodactyl\Models\ServerVariable::where('server_id', $server->id)
+                    ->with('variable')
+                    ->get();
+
+                foreach ($serverVars as $sv) {
+                    $env = $sv->variable->env_variable ?? '';
+                    if (!empty($versionVal) && in_array($env, ['BEDROCK_VERSION', 'MINECRAFT_VERSION', 'MC_VERSION', 'VERSION', 'VANILLA_VERSION'])) {
+                        $sv->update(['variable_value' => $versionVal]);
+                    }
+                    if (!empty($jarfileVal) && $env === 'SERVER_JARFILE') {
+                        $sv->update(['variable_value' => $jarfileVal]);
+                    }
+                }
+            }
 
             return new \Illuminate\Http\JsonResponse([
                 'success' => true,
-                'switched' => true,
+                'switched' => $isEggChanged,
                 'egg_id' => $egg->id,
                 'egg_name' => $egg->name,
-                'startup' => $egg->startup,
-                'image' => $defaultDockerImage,
+                'startup' => $server->startup,
+                'image' => $server->image,
             ]);
         }
 

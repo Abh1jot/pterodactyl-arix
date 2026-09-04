@@ -10,10 +10,12 @@ export interface SwitchEggResponse {
     message?: string;
 }
 
-export default async (uuid: string, software: string, eggId?: number): Promise<SwitchEggResponse> => {
+export default async (uuid: string, software: string, eggId?: number, version?: string, jarfile?: string): Promise<SwitchEggResponse> => {
     const { data } = await http.post(`/api/client/servers/${uuid}/startup/switch-egg`, {
         software,
         egg_id: eggId,
+        version,
+        jarfile,
     });
 
     return data;

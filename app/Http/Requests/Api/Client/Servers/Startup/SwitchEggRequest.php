@@ -17,6 +17,8 @@ class SwitchEggRequest extends ClientApiRequest
         return [
             'software' => 'required|string',
             'egg_id' => 'nullable|integer',
+            'version' => 'nullable|string|max:100',
+            'jarfile' => 'nullable|string|max:100',
         ];
     }
 }
