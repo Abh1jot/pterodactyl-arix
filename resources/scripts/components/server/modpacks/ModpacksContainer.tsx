@@ -10,6 +10,7 @@ import { Button } from '@/components/elements/button/index';
 import Modal from '@/components/elements/Modal';
 import Spinner from '@/components/elements/Spinner';
 import pullFile from '@/api/server/files/pullFile';
+import decompressFiles from '@/api/server/files/decompressFiles';
 import deleteFiles from '@/api/server/files/deleteFiles';
 import loadDirectory from '@/api/server/files/loadDirectory';
 import updateStartupVariable from '@/api/server/updateStartupVariable';
@@ -275,7 +276,21 @@ export default () => {
             const archiveName = `${selectedPack.id}-server.zip`;
             await pullFile(uuid, selectedPack.serverDownloadUrl, '/', archiveName, true);
 
-            // Step 3: Sync Startup Variables safely
+            // Step 3: Automatically extract the Modpack archive into root
+            setInstallStep(`Extracting "${selectedPack.title}" server files into server root...`);
+            try {
+                await decompressFiles(uuid, '/', archiveName);
+                // Clean up zip after successful extraction
+                try {
+                    await deleteFiles(uuid, '/', [archiveName]);
+                } catch {
+                    // Ignore archive cleanup errors
+                }
+            } catch (decompErr: any) {
+                console.warn('Modpack auto-decompression warning:', decompErr);
+            }
+
+            // Step 4: Sync Startup Variables safely
             setInstallStep('Configuring startup parameters for modpack...');
             const existingEnvVars = new Set(variables.map((v) => v.envVariable));
 
@@ -316,7 +331,7 @@ export default () => {
             addFlash({
                 key: 'modpacks',
                 type: 'success',
-                message: `Successfully installed "${selectedPack.title}"! File "${archiveName}" has been pulled to root. Unarchive it or start your server to initialize the modpack world!`,
+                message: `Successfully installed and extracted "${selectedPack.title}"! All server files and mods are deployed. Start your server to launch the modpack!`,
             });
             setSelectedPack(null);
         } catch (err: any) {

@@ -15,6 +15,8 @@ import deleteFiles from '@/api/server/files/deleteFiles';
 import updateStartupVariable from '@/api/server/updateStartupVariable';
 import switchEgg from '@/api/server/switchEgg';
 import reinstallServer from '@/api/server/reinstallServer';
+import decompressFiles from '@/api/server/files/decompressFiles';
+import chmodFiles from '@/api/server/files/chmodFiles';
 import Modal from '@/components/elements/Modal';
 import useFlash from '@/plugins/useFlash';
 import FlashMessageRender from '@/components/FlashMessageRender';
@@ -366,8 +368,8 @@ const SOFTWARE_OPTIONS: SoftwareOption[] = [
         id: 'bedrock',
         name: 'Bedrock Dedicated',
         category: 'Bedrock',
-        versionCount: '48 Bedrock versions',
-        buildCount: '48 Builds',
+        versionCount: 'Active Official Releases',
+        buildCount: 'Mojang BDS',
         tag: 'Official Bedrock',
         description: 'Official server engine for Minecraft Bedrock Edition (iOS, Android, Windows 10/11, Xbox, PS4/5, Switch).',
         logo: BedrockLogo,
@@ -375,7 +377,11 @@ const SOFTWARE_OPTIONS: SoftwareOption[] = [
         bgAccent: 'bg-teal-500/10',
         badgeBg: 'bg-teal-500/20',
         badgeText: 'text-teal-300',
-        versions: ['1.21.60.25', '1.21.50.07', '1.21.44.01', '1.21.20.03', '1.20.80.05'],
+        versions: [
+            '1.26.45.1', '1.26.44.3', '1.26.43.1', '1.26.42.1', '1.26.40.8',
+            '1.26.36.1', '1.26.34.3', '1.26.33.2', '1.26.33.1', '1.26.32.2',
+            '1.26.31.1', '1.26.30.5', '1.26.23.1', '1.26.22.1', '1.26.21.1'
+        ],
         defaultJar: 'bedrock_server',
     },
     {
@@ -424,6 +430,24 @@ export default () => {
 
     const [selectedCategory, setSelectedCategory] = useState('All');
     const [searchQuery, setSearchQuery] = useState('');
+    const [bedrockVersions, setBedrockVersions] = useState<string[]>([]);
+
+    // Fetch active Bedrock Dedicated Server versions on mount
+    useEffect(() => {
+        fetch('https://raw.githubusercontent.com/Bedrock-OSS/BDS-Versions/main/versions.json')
+            .then((r) => r.json())
+            .then((data) => {
+                if (data?.linux?.versions && Array.isArray(data.linux.versions)) {
+                    const stable = data.linux.stable;
+                    const allVers: string[] = data.linux.versions.slice(-25).reverse();
+                    if (stable && !allVers.includes(stable)) {
+                        allVers.unshift(stable);
+                    }
+                    setBedrockVersions(allVers);
+                }
+            })
+            .catch((e) => console.warn('Bedrock versions manifest fetch fallback:', e));
+    }, []);
 
     // Modal state
     const [activeModalSoftware, setActiveModalSoftware] = useState<SoftwareOption | null>(null);
@@ -450,17 +474,28 @@ export default () => {
 
     const openInstallModal = (sw: SoftwareOption) => {
         setActiveModalSoftware(sw);
-        setSelectedVersion(sw.versions[0] || '1.21.4');
-        setJarFilename(sw.defaultJar || 'server.jar');
+        const availVersions = (sw.id === 'bedrock' && bedrockVersions.length > 0)
+            ? bedrockVersions
+            : sw.versions;
+        setSelectedVersion(availVersions[0] || (sw.id === 'bedrock' ? '1.26.45.1' : '1.21.4'));
+        setJarFilename(sw.defaultJar || (sw.id === 'bedrock' ? 'bedrock_server' : 'server.jar'));
         setBuildType('official');
         setWipeFiles(false);
         setTriggerReinstall(false);
         setSyncEggAndStartup(true);
     };
 
-    // Robust Download URL Resolver using PaperMC Fill v3, Mojang, and Fabric
+    // Robust Download URL Resolver
     const resolveDownloadUrl = async (swId: string, version: string, isDev: boolean): Promise<string> => {
-        // 1. PaperMC Fill v3 Official API
+        // 1. Bedrock Dedicated Server: Official Mojang CDN
+        if (swId === 'bedrock') {
+            if (isDev) {
+                return `https://www.minecraft.net/bedrockdedicatedserver/bin-linux-preview/bedrock-server-${version}.zip`;
+            }
+            return `https://www.minecraft.net/bedrockdedicatedserver/bin-linux/bedrock-server-${version}.zip`;
+        }
+
+        // 2. PaperMC Fill v3 Official API
         if (swId === 'paper') {
             try {
                 const res = await fetch(`https://fill.papermc.io/v3/projects/paper/versions/${version}/builds`, {
@@ -484,7 +519,7 @@ export default () => {
             return `https://api.purpurmc.org/v2/purpur/${version}/latest/download`;
         }
 
-        // 2. Vanilla: Official Mojang Version Manifest
+        // 3. Vanilla: Official Mojang Version Manifest
         if (swId === 'vanilla') {
             try {
                 const mRes = await fetch('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json');
@@ -506,12 +541,12 @@ export default () => {
             }
         }
 
-        // 3. Purpur API
+        // 4. Purpur API
         if (swId === 'purpur') {
             return `https://api.purpurmc.org/v2/purpur/${version}/latest/download`;
         }
 
-        // 4. Folia, Velocity, Waterfall: PaperMC Fill v3
+        // 5. Folia, Velocity, Waterfall: PaperMC Fill v3
         if (swId === 'folia' || swId === 'velocity' || swId === 'waterfall') {
             try {
                 const res = await fetch(`https://fill.papermc.io/v3/projects/${swId}/versions/${version}/builds`, {
@@ -532,23 +567,40 @@ export default () => {
             }
         }
 
-        // 5. Fabric Meta API
+        // 6. Fabric Meta API
         if (swId === 'fabric') {
             const loaderVer = isDev ? '0.16.10' : '0.16.9';
             return `https://meta.fabricmc.net/v2/versions/loader/${version}/${loaderVer}/1.0.1/server/jar`;
         }
 
-        // 6. Quilt Meta API
-        if (swId === 'quilt') {
-            return `https://meta.quiltmc.org/v3/versions/loader/${version}/0.26.4/server/jar`;
+        // 7. Mohist API
+        if (swId === 'mohist') {
+            try {
+                const res = await fetch(`https://mohistmc.com/api/v2/projects/mohist/${version}/builds`);
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.builds && data.builds.length > 0) {
+                        const latestBuild = data.builds[data.builds.length - 1];
+                        if (latestBuild?.url) return latestBuild.url;
+                    }
+                }
+            } catch (e) {
+                console.warn('Mohist API error:', e);
+            }
         }
 
-        // 7. Geyser Standalone
+        // 8. Geyser Standalone
         if (swId === 'geyser') {
             return `https://download.geysermc.org/v2/projects/geyser/versions/latest/builds/latest/downloads/standalone`;
         }
 
-        return `https://api.purpurmc.org/v2/purpur/${version}/latest/download`;
+        // 9. Standard Spigot / Pufferfish / Canvas / Purpur forks
+        if (swId === 'spigot' || swId === 'pufferfish' || swId === 'canvas' || swId === 'leaves') {
+            return `https://api.purpurmc.org/v2/purpur/${version}/latest/download`;
+        }
+
+        // Forge, NeoForge, Arclight, Sponge: return empty string so Wings Egg Installer does proper native library setup
+        return '';
     };
 
     const handleInstall = async () => {
@@ -556,7 +608,7 @@ export default () => {
 
         setInstalling(true);
         clearFlashes('versions');
-        const targetJar = jarFilename.trim() || activeModalSoftware.defaultJar || 'server.jar';
+        const targetJar = jarFilename.trim() || activeModalSoftware.defaultJar || (activeModalSoftware.id === 'bedrock' ? 'bedrock_server' : 'server.jar');
 
         try {
             // Step 1: Wipe Files if Clean Install is checked
@@ -629,38 +681,77 @@ export default () => {
                 }
             }
 
-            // Step 3: Resolve official download URL & pull binary with FOREGROUND = TRUE
+            // Step 3: Resolve official download URL & pull binary
             setInstallStep(`Resolving official build for ${activeModalSoftware.name} ${selectedVersion}...`);
             const downloadUrl = await resolveDownloadUrl(activeModalSoftware.id, selectedVersion, buildType === 'dev');
 
             if (downloadUrl) {
-                setInstallStep(`Downloading official ${activeModalSoftware.name} binary (${targetJar})...`);
-                try {
-                    // Pull in foreground so Wings waits for 100% complete download before continuing
-                    await pullFile(uuid, downloadUrl, '/', targetJar, true);
-                } catch (e: any) {
-                    console.warn('Direct binary pull error:', e);
-                    throw new Error(`Failed to download official binary from ${downloadUrl}: ${e.message || 'Unknown network error'}`);
-                }
-
-                // Verify binary integrity
-                setInstallStep('Verifying binary integrity on disk...');
-                try {
-                    const rootFiles = await loadDirectory(uuid, '/');
-                    const jarFile = rootFiles.find((f) => f.name.toLowerCase() === targetJar.toLowerCase());
-                    if (jarFile && jarFile.size < 1000000) {
-                        throw new Error(`Downloaded binary is too small (${jarFile.size} bytes). The file appears corrupted or invalid. Please check your network and retry.`);
+                if (activeModalSoftware.id === 'bedrock') {
+                    // Bedrock Dedicated Server Installation: zip download + extraction + chmod
+                    setInstallStep(`Downloading official Mojang Bedrock Dedicated Server ${selectedVersion}...`);
+                    try {
+                        await pullFile(uuid, downloadUrl, '/', 'bedrock-server.zip', true);
+                    } catch (e: any) {
+                        console.warn('Bedrock zip pull error:', e);
+                        throw new Error(`Failed to download Bedrock server from Mojang CDN: ${e.message || 'Unknown network error'}`);
                     }
-                } catch (vErr: any) {
-                    if (vErr.message?.includes('too small') || vErr.message?.includes('corrupted')) {
-                        throw vErr;
+
+                    setInstallStep('Extracting Bedrock Dedicated Server package...');
+                    await decompressFiles(uuid, '/', 'bedrock-server.zip');
+
+                    setInstallStep('Setting executable permissions on bedrock_server...');
+                    try {
+                        await deleteFiles(uuid, '/', ['bedrock-server.zip']);
+                    } catch {
+                        // ignore delete error
+                    }
+
+                    try {
+                        await chmodFiles(uuid, '/', [{ file: 'bedrock_server', mode: '755' }]);
+                    } catch (chmodErr) {
+                        console.warn('chmod bedrock_server warning:', chmodErr);
+                    }
+
+                    // Verify binary integrity
+                    setInstallStep('Verifying bedrock_server binary integrity...');
+                    try {
+                        const rootFiles = await loadDirectory(uuid, '/');
+                        const binFile = rootFiles.find((f) => f.name.toLowerCase() === 'bedrock_server');
+                        if (binFile && binFile.size < 1000000) {
+                            throw new Error(`Downloaded bedrock_server binary is too small (${binFile.size} bytes). File may be incomplete.`);
+                        }
+                    } catch (vErr: any) {
+                        if (vErr.message?.includes('too small')) throw vErr;
+                    }
+                } else {
+                    // Java Server Installation: jar download in foreground
+                    setInstallStep(`Downloading official ${activeModalSoftware.name} binary (${targetJar})...`);
+                    try {
+                        await pullFile(uuid, downloadUrl, '/', targetJar, true);
+                    } catch (e: any) {
+                        console.warn('Direct binary pull error:', e);
+                        throw new Error(`Failed to download official binary from ${downloadUrl}: ${e.message || 'Unknown network error'}`);
+                    }
+
+                    // Verify binary integrity
+                    setInstallStep('Verifying binary integrity on disk...');
+                    try {
+                        const rootFiles = await loadDirectory(uuid, '/');
+                        const jarFile = rootFiles.find((f) => f.name.toLowerCase() === targetJar.toLowerCase());
+                        if (jarFile && jarFile.size < 1000000) {
+                            throw new Error(`Downloaded binary is too small (${jarFile.size} bytes). The file appears corrupted or invalid. Please check your network and retry.`);
+                        }
+                    } catch (vErr: any) {
+                        if (vErr.message?.includes('too small') || vErr.message?.includes('corrupted')) {
+                            throw vErr;
+                        }
                     }
                 }
             }
 
-            // Step 4: Server Reinstall via Egg (Only if direct download is NOT used and user specifically requested it)
+            // Step 4: Server Reinstall via Egg (If direct download is not used OR user explicitly enabled reinstall)
             let reinstallMsg = '';
-            if (triggerReinstall && !downloadUrl) {
+            if (triggerReinstall || !downloadUrl) {
                 setInstallStep('Triggering Wings egg installer...');
                 try {
                     await reinstallServer(uuid);
@@ -877,7 +968,10 @@ export default () => {
                                     onChange={(e) => setSelectedVersion(e.target.value)}
                                     className={'w-full px-3.5 py-2.5 rounded-xl bg-gray-800 text-xs text-gray-100 border border-gray-700 focus:border-primary focus:outline-none'}
                                 >
-                                    {activeModalSoftware.versions.map((v) => (
+                                    {((activeModalSoftware.id === 'bedrock' && bedrockVersions.length > 0)
+                                        ? bedrockVersions
+                                        : activeModalSoftware.versions
+                                    ).map((v) => (
                                         <option key={v} value={v}>
                                             {activeModalSoftware.name} {v}
                                         </option>
@@ -887,13 +981,13 @@ export default () => {
 
                             <div>
                                 <label className={'block text-xs font-semibold text-gray-300 mb-1.5'}>
-                                    Executable File
+                                    {activeModalSoftware.id === 'bedrock' ? 'Executable Binary' : 'Executable File'}
                                 </label>
                                 <input
                                     type={'text'}
                                     value={jarFilename}
                                     onChange={(e) => setJarFilename(e.target.value)}
-                                    placeholder={activeModalSoftware.defaultJar || 'server.jar'}
+                                    placeholder={activeModalSoftware.defaultJar || (activeModalSoftware.id === 'bedrock' ? 'bedrock_server' : 'server.jar')}
                                     className={'w-full px-3.5 py-2.5 rounded-xl bg-gray-800 text-xs text-gray-100 border border-gray-700 focus:border-primary focus:outline-none'}
                                 />
                             </div>

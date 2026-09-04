@@ -5,7 +5,7 @@ import Spinner from '@/components/elements/Spinner';
 import useFlash from '@/plugins/useFlash';
 import getFileContents from '@/api/server/files/getFileContents';
 import saveFileContents from '@/api/server/files/saveFileContents';
-import sendServerCommand from '@/api/server/sendServerCommand';
+import sendCommand from '@/api/server/sendCommand';
 import setServerPowerState from '@/api/server/setServerPowerState';
 import { NavLink } from 'react-router-dom';
 import { 

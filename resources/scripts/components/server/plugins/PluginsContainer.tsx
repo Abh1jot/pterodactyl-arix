@@ -35,6 +35,9 @@ interface SpigetPlugin {
     tag: string;
     downloads: number;
     source: 'spiget';
+    external?: boolean;
+    externalUrl?: string | null;
+    premium?: boolean;
 }
 
 type BrowsePlugin = ModrinthPlugin | SpigetPlugin;
@@ -139,6 +142,9 @@ export default () => {
                     tag: r.tag,
                     downloads: r.downloads,
                     source: 'spiget' as const,
+                    external: Boolean(r.external),
+                    externalUrl: r.file?.externalUrl || null,
+                    premium: Boolean(r.premium),
                 }));
                 setResults(items);
             }
@@ -219,7 +225,21 @@ export default () => {
         try {
             const cleanName = plugin.name.replace(/[^a-zA-Z0-9._-]/g, '_');
             const filename = `${cleanName}.jar`;
-            const downloadUrl = `https://api.spiget.org/v2/resources/${plugin.id}/download`;
+            let downloadUrl = `https://api.spiget.org/v2/resources/${plugin.id}/download`;
+
+            if (plugin.external && plugin.externalUrl) {
+                if (plugin.externalUrl.endsWith('.jar') || plugin.externalUrl.includes('/artifact/')) {
+                    downloadUrl = plugin.externalUrl;
+                } else {
+                    window.open(plugin.externalUrl, '_blank');
+                    addFlash({
+                        key: 'plugins',
+                        type: 'info',
+                        message: `"${plugin.name}" is hosted externally on GitHub/CI. Opened official download page in a new tab.`,
+                    });
+                    return;
+                }
+            }
 
             await pullFile(uuid, downloadUrl, '/plugins', filename);
 

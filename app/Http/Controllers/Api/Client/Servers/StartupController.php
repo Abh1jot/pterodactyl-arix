@@ -121,6 +121,15 @@ class StartupController extends ClientApiController
                 ->first();
         }
 
+        if (!$egg) {
+            // Global fallback: find matching egg across any nest (e.g. Bedrock nest)
+            $egg = \Pterodactyl\Models\Egg::where(function ($q) use ($software) {
+                    $q->where('name', 'LIKE', "%{$software}%")
+                      ->orWhere('description', 'LIKE', "%{$software}%");
+                })
+                ->first();
+        }
+
         if ($egg && $egg->id !== $server->egg_id) {
             $oldEggId = $server->egg_id;
 
@@ -128,6 +137,7 @@ class StartupController extends ClientApiController
             $defaultDockerImage = is_array($egg->docker_images) ? (array_values($egg->docker_images)[0] ?? $server->image) : $server->image;
 
             $server->update([
+                'nest_id' => $egg->nest_id,
                 'egg_id' => $egg->id,
                 'startup' => $egg->startup,
                 'image' => $defaultDockerImage,
