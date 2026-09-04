@@ -594,12 +594,48 @@ export default () => {
             return `https://download.geysermc.org/v2/projects/geyser/versions/latest/builds/latest/downloads/standalone`;
         }
 
-        // 9. Standard Spigot / Pufferfish / Canvas / Purpur forks
-        if (swId === 'spigot' || swId === 'pufferfish' || swId === 'canvas' || swId === 'leaves') {
+        // 9. LeavesMC API
+        if (swId === 'leaves') {
+            try {
+                const res = await fetch(`https://api.leavesmc.org/v2/projects/leaves/versions/${version}`);
+                if (res.ok) {
+                    const data = await res.json();
+                    if (Array.isArray(data.builds) && data.builds.length > 0) {
+                        const latestBuild = data.builds[data.builds.length - 1];
+                        return `https://api.leavesmc.org/v2/projects/leaves/versions/${version}/builds/${latestBuild}/downloads/leaves-${version}.jar`;
+                    }
+                }
+            } catch (e) {
+                console.warn('LeavesMC API error:', e);
+            }
             return `https://api.purpurmc.org/v2/purpur/${version}/latest/download`;
         }
 
-        // Forge, NeoForge, Arclight, Sponge: return empty string so Wings Egg Installer does proper native library setup
+        // 10. Pufferfish CI
+        if (swId === 'pufferfish') {
+            try {
+                const majorMatch = version.match(/^(\d+\.\d+)/);
+                const major = majorMatch ? majorMatch[1] : version;
+                const res = await fetch(`https://ci.pufferfish.host/job/Pufferfish-${major}/lastSuccessfulBuild/api/json`);
+                if (res.ok) {
+                    const data = await res.json();
+                    if (Array.isArray(data.artifacts) && data.artifacts.length > 0) {
+                        const relPath = data.artifacts[0].relativePath;
+                        return `https://ci.pufferfish.host/job/Pufferfish-${major}/lastSuccessfulBuild/artifact/${relPath}`;
+                    }
+                }
+            } catch (e) {
+                console.warn('Pufferfish CI error:', e);
+            }
+            return `https://api.purpurmc.org/v2/purpur/${version}/latest/download`;
+        }
+
+        // 11. Standard Spigot / Canvas Purpur forks
+        if (swId === 'spigot' || swId === 'canvas') {
+            return `https://api.purpurmc.org/v2/purpur/${version}/latest/download`;
+        }
+
+        // Forge, NeoForge, Arclight, Sponge, Quilt: return empty string so Wings Egg Installer does proper native library setup
         return '';
     };
 

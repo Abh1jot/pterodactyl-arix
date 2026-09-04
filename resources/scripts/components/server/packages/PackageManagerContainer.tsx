@@ -407,7 +407,18 @@ export default () => {
                                             </div>
                                         ))
                                     ) : searchQuery.length >= 2 ? (
-                                        <div className="text-center py-8 text-xs text-gray-400">No packages matching "{searchQuery}"</div>
+                                        <div className="text-center py-8 text-xs text-gray-400 flex flex-col items-center gap-3">
+                                            <p>No registry results found for &ldquo;{searchQuery}&rdquo;</p>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleInstallPackage(searchQuery.trim())}
+                                                disabled={actionLoading === searchQuery.trim()}
+                                                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-primary hover:bg-primary-hover text-white shadow-sm duration-150"
+                                            >
+                                                <LuDownload className="text-xs" />
+                                                Install &ldquo;{searchQuery.trim()}&rdquo; as dependency
+                                            </button>
+                                        </div>
                                     ) : (
                                         /* Popular Recommendations */
                                         <div className="text-center py-8 text-xs text-gray-400 flex flex-col items-center gap-2">

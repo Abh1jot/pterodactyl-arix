@@ -51,7 +51,7 @@ export const useServerSoftwareDetector = (): SoftwareCapability => {
         const files = detectedFiles;
 
         // 1. Bedrock
-        if (files.includes('bedrock_server') || files.includes('bedrock_server.exe') || jar.includes('bedrock') || inv.includes('bedrock')) {
+        if (files.includes('bedrock_server') || files.includes('bedrock_server.exe') || jar.includes('bedrock') || inv.includes('bedrock') || variables.some((v) => v.envVariable === 'BEDROCK_VERSION')) {
             return {
                 softwareName: 'Bedrock Dedicated Server',
                 isDetected: true,
@@ -125,8 +125,21 @@ export const useServerSoftwareDetector = (): SoftwareCapability => {
             };
         }
 
-        // 6. Paper / Purpur / Spigot / Folia / Pufferfish
-        if (files.includes('paper.yml') || files.includes('purpur.yml') || files.includes('spigot.yml') || files.includes('bukkit.yml') || jar.includes('paper') || jar.includes('purpur') || jar.includes('spigot') || jar.includes('folia')) {
+        // 6. Paper / Purpur / Spigot / Folia / Pufferfish / Leaves / Canvas
+        if (
+            files.includes('paper.yml') ||
+            files.includes('purpur.yml') ||
+            files.includes('spigot.yml') ||
+            files.includes('bukkit.yml') ||
+            files.includes('leaves.yml') ||
+            jar.includes('paper') ||
+            jar.includes('purpur') ||
+            jar.includes('spigot') ||
+            jar.includes('folia') ||
+            jar.includes('leaves') ||
+            jar.includes('pufferfish') ||
+            variables.some((v) => ['PAPER_VERSION', 'PURPUR_VERSION', 'SPIGOT_VERSION', 'FOLIA_VERSION', 'MINECRAFT_VERSION'].includes(v.envVariable))
+        ) {
             return {
                 softwareName: 'Paper / Purpur / Spigot',
                 isDetected: true,

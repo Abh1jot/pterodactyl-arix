@@ -169,10 +169,15 @@ class ArixGitDeployController extends ClientApiController
             $config['last_deploy_status'] = 'failed';
             $this->saveConfig($server, $config);
 
+            $isOffline = str_contains(strtolower($e->getMessage()), 'offline') || str_contains(strtolower($e->getMessage()), 'not running') || str_contains(strtolower($e->getMessage()), 'connection');
+            $msg = $isOffline
+                ? 'Server must be online and running to receive console deployment commands. Please start the server first.'
+                : ('Deployment command failed: ' . $e->getMessage());
+
             return new JsonResponse([
                 'success' => false,
-                'message' => 'Deployment command failed: ' . $e->getMessage(),
-            ], 500);
+                'message' => $msg,
+            ], 400);
         }
     }
 
