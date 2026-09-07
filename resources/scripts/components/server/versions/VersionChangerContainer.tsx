@@ -50,8 +50,6 @@ interface SoftwareOption {
     id: string;
     name: string;
     category: 'Plugins' | 'Modded' | 'Proxy' | 'Vanilla' | 'Bedrock';
-    versionCount: string;
-    buildCount: string;
     tag: string;
     description: string;
     logo: React.ComponentType<{ className?: string }>;
@@ -59,31 +57,14 @@ interface SoftwareOption {
     bgAccent: string;
     badgeBg: string;
     badgeText: string;
-    versions: string[];
     defaultJar: string;
 }
-
-const COMMON_MC_VERSIONS = [
-    '26.2', '26.1.2', '26.1.1', '26.1',
-    '1.21.11', '1.21.10', '1.21.9', '1.21.8', '1.21.7', '1.21.6', '1.21.5', '1.21.4', '1.21.3', '1.21.1', '1.21',
-    '1.20.6', '1.20.4', '1.20.2', '1.20.1',
-    '1.19.4', '1.19.3', '1.19.2', '1.19',
-    '1.18.2', '1.18.1',
-    '1.17.1',
-    '1.16.5', '1.16.4',
-    '1.15.2',
-    '1.14.4',
-    '1.12.2',
-    '1.8.8'
-];
 
 const SOFTWARE_OPTIONS: SoftwareOption[] = [
     {
         id: 'vanilla',
         name: 'Vanilla',
         category: 'Vanilla',
-        versionCount: '840+ Minecraft versions',
-        buildCount: 'Official Mojang Releases',
         tag: 'Official Mojang',
         description: 'Original unmodified server software straight from Mojang Studios. Pure Minecraft gameplay as originally conceived.',
         logo: VanillaLogo,
@@ -91,15 +72,12 @@ const SOFTWARE_OPTIONS: SoftwareOption[] = [
         bgAccent: 'bg-emerald-500/10',
         badgeBg: 'bg-emerald-500/20',
         badgeText: 'text-emerald-300',
-        versions: COMMON_MC_VERSIONS,
         defaultJar: 'server.jar',
     },
     {
         id: 'paper',
         name: 'Paper',
         category: 'Plugins',
-        versionCount: '66+ Minecraft versions',
-        buildCount: '5600+ Builds',
         tag: 'High Performance',
         description: 'Industry standard high-performance Minecraft server software with unmatched Bukkit, Spigot, and Paper plugin compatibility.',
         logo: PaperLogo,
@@ -107,15 +85,12 @@ const SOFTWARE_OPTIONS: SoftwareOption[] = [
         bgAccent: 'bg-red-500/10',
         badgeBg: 'bg-red-500/20',
         badgeText: 'text-red-300',
-        versions: COMMON_MC_VERSIONS,
         defaultJar: 'server.jar',
     },
     {
         id: 'purpur',
         name: 'Purpur',
         category: 'Plugins',
-        versionCount: '40+ Minecraft versions',
-        buildCount: '2400+ Builds',
         tag: 'Recommended',
         description: 'Drop-in replacement for Paper with unprecedented gameplay configurations, riding ridable mobs, and top-tier performance.',
         logo: PurpurLogo,
@@ -123,15 +98,12 @@ const SOFTWARE_OPTIONS: SoftwareOption[] = [
         bgAccent: 'bg-purple-500/10',
         badgeBg: 'bg-purple-500/20',
         badgeText: 'text-purple-300',
-        versions: COMMON_MC_VERSIONS,
         defaultJar: 'server.jar',
     },
     {
         id: 'fabric',
         name: 'Fabric',
         category: 'Modded',
-        versionCount: '98+ Minecraft versions',
-        buildCount: '1200+ Builds',
         tag: 'Modern Mods',
         description: 'Lightweight, modular modding toolchain for modern Minecraft with fast game load times and cutting-edge optimizations.',
         logo: FabricLogo,
@@ -139,15 +111,12 @@ const SOFTWARE_OPTIONS: SoftwareOption[] = [
         bgAccent: 'bg-stone-500/10',
         badgeBg: 'bg-stone-500/20',
         badgeText: 'text-stone-300',
-        versions: COMMON_MC_VERSIONS,
         defaultJar: 'server.jar',
     },
     {
         id: 'folia',
         name: 'Folia',
         category: 'Plugins',
-        versionCount: '12+ Minecraft versions',
-        buildCount: '120+ Builds',
         tag: 'Multi-Threaded',
         description: 'Cutting-edge Paper fork that adds true multi-threaded regionized ticking for handling hundreds of players simultaneously.',
         logo: FoliaLogo,
@@ -155,15 +124,12 @@ const SOFTWARE_OPTIONS: SoftwareOption[] = [
         bgAccent: 'bg-cyan-500/10',
         badgeBg: 'bg-cyan-500/20',
         badgeText: 'text-cyan-300',
-        versions: ['26.2', '26.1.2', '1.21.11', '1.21.8', '1.21.6', '1.21.5', '1.21.4', '1.21.1', '1.20.4', '1.20.2', '1.20.1'],
         defaultJar: 'server.jar',
     },
     {
         id: 'leaves',
         name: 'Leaves',
         category: 'Plugins',
-        versionCount: '18+ Minecraft versions',
-        buildCount: '480+ Builds',
         tag: 'Technical Vanilla',
         description: 'High performance Paper fork restoring vanilla redstone, tick-accurate mechanics, and technical Minecraft behaviors.',
         logo: LeavesLogo,
@@ -171,15 +137,12 @@ const SOFTWARE_OPTIONS: SoftwareOption[] = [
         bgAccent: 'bg-emerald-500/10',
         badgeBg: 'bg-emerald-500/20',
         badgeText: 'text-emerald-300',
-        versions: ['1.21.11', '1.21.10', '1.21.8', '1.21.5', '1.21.4', '1.21.1', '1.20.6', '1.20.4', '1.20.2'],
         defaultJar: 'server.jar',
     },
     {
         id: 'velocity',
         name: 'Velocity',
         category: 'Proxy',
-        versionCount: '10+ Versions',
-        buildCount: '480+ Builds',
         tag: 'Fast Proxy',
         description: 'Next-generation, highly optimized Minecraft server proxy with robust DDoS mitigation and packet optimization.',
         logo: VelocityLogo,
@@ -187,15 +150,12 @@ const SOFTWARE_OPTIONS: SoftwareOption[] = [
         bgAccent: 'bg-blue-500/10',
         badgeBg: 'bg-blue-500/20',
         badgeText: 'text-blue-300',
-        versions: ['4.1.1', '4.1.0', '4.0.0', '3.5.1', '3.5.0', '3.3.0', '3.2.0', '3.1.2'],
         defaultJar: 'velocity.jar',
     },
     {
         id: 'waterfall',
         name: 'Waterfall',
         category: 'Proxy',
-        versionCount: '11+ Versions',
-        buildCount: '560+ Builds',
         tag: 'Stable Proxy',
         description: 'The classic BungeeCord fork from PaperMC designed to provide stability and backward compatibility for proxy networks.',
         logo: WaterfallLogo,
@@ -203,15 +163,12 @@ const SOFTWARE_OPTIONS: SoftwareOption[] = [
         bgAccent: 'bg-sky-600/10',
         badgeBg: 'bg-sky-600/20',
         badgeText: 'text-sky-300',
-        versions: ['1.21', '1.20', '1.19', '1.18', '1.17', '1.16', '1.15', '1.14', '1.13', '1.12'],
         defaultJar: 'waterfall.jar',
     },
     {
         id: 'bedrock',
         name: 'Bedrock Dedicated',
         category: 'Bedrock',
-        versionCount: 'Active Official Releases',
-        buildCount: 'Mojang BDS',
         tag: 'Official Bedrock',
         description: 'Official server engine for Minecraft Bedrock Edition (iOS, Android, Windows 10/11, Xbox, PS4/5, Switch).',
         logo: BedrockLogo,
@@ -219,19 +176,12 @@ const SOFTWARE_OPTIONS: SoftwareOption[] = [
         bgAccent: 'bg-teal-500/10',
         badgeBg: 'bg-teal-500/20',
         badgeText: 'text-teal-300',
-        versions: [
-            '1.26.45.1', '1.26.44.3', '1.26.43.1', '1.26.42.1', '1.26.40.8',
-            '1.26.36.1', '1.26.34.3', '1.26.33.2', '1.26.33.1', '1.26.32.2',
-            '1.26.31.1', '1.26.30.5', '1.26.23.1', '1.26.22.1', '1.26.21.1'
-        ],
         defaultJar: 'bedrock_server',
     },
     {
         id: 'neoforge',
         name: 'NeoForge',
         category: 'Modded',
-        versionCount: '25+ Versions',
-        buildCount: '840+ Builds',
         tag: 'Next-Gen Forge',
         description: 'The successor to Forge for modern Minecraft 1.20.2+, developed by the original Forge team with better stability.',
         logo: NeoForgeLogo,
@@ -239,15 +189,12 @@ const SOFTWARE_OPTIONS: SoftwareOption[] = [
         bgAccent: 'bg-orange-600/10',
         badgeBg: 'bg-orange-600/20',
         badgeText: 'text-orange-400',
-        versions: ['26.2', '26.1.2', '1.21.11', '1.21.4', '1.21.3', '1.21.1', '1.20.6', '1.20.4'],
         defaultJar: 'server.jar',
     },
     {
         id: 'forge',
         name: 'Forge',
         category: 'Modded',
-        versionCount: '76+ Versions',
-        buildCount: '5200+ Builds',
         tag: 'Legendary Mods',
         description: 'The most popular modding API in Minecraft history, home to massive modpacks, technical machinery, and magic dimensions.',
         logo: ForgeLogo,
@@ -255,15 +202,12 @@ const SOFTWARE_OPTIONS: SoftwareOption[] = [
         bgAccent: 'bg-orange-500/10',
         badgeBg: 'bg-orange-500/20',
         badgeText: 'text-orange-300',
-        versions: ['26.2', '26.1.2', '1.21.11', '1.20.1', '1.19.4', '1.19.2', '1.18.2', '1.16.5', '1.12.2', '1.7.10'],
         defaultJar: 'server.jar',
     },
     {
         id: 'quilt',
         name: 'Quilt',
         category: 'Modded',
-        versionCount: '43+ Minecraft versions',
-        buildCount: '450+ Builds',
         tag: 'Community Modded',
         description: 'The open-community fork of the Fabric project, designed for developer ergonomics and maximum mod compatibility.',
         logo: QuiltLogo,
@@ -271,15 +215,12 @@ const SOFTWARE_OPTIONS: SoftwareOption[] = [
         bgAccent: 'bg-pink-500/10',
         badgeBg: 'bg-pink-500/20',
         badgeText: 'text-pink-300',
-        versions: ['26.2', '26.1.2', '1.21.11', '1.21.4', '1.21.1', '1.20.4', '1.20.1', '1.19.4', '1.18.2'],
         defaultJar: 'server.jar',
     },
     {
         id: 'mohist',
         name: 'Mohist',
         category: 'Modded',
-        versionCount: '10+ Minecraft versions',
-        buildCount: '1400+ Builds',
         tag: 'Forge + Plugins',
         description: 'Hybrid server engine supporting both Forge mods and Paper/Spigot plugins simultaneously on the same server.',
         logo: MohistLogo,
@@ -287,15 +228,12 @@ const SOFTWARE_OPTIONS: SoftwareOption[] = [
         bgAccent: 'bg-red-600/10',
         badgeBg: 'bg-red-600/20',
         badgeText: 'text-red-400',
-        versions: ['1.21.4', '1.20.6', '1.20.2', '1.20.1', '1.19.4', '1.19.2', '1.18.2', '1.16.5', '1.12.2'],
         defaultJar: 'server.jar',
     },
     {
         id: 'spigot',
         name: 'Spigot',
         category: 'Plugins',
-        versionCount: '67+ Minecraft versions',
-        buildCount: '3800+ Builds',
         tag: 'Classic Plugins',
         description: 'The historic modified Minecraft server software providing the foundation of the modern plugin ecosystem.',
         logo: SpigotLogo,
@@ -303,15 +241,12 @@ const SOFTWARE_OPTIONS: SoftwareOption[] = [
         bgAccent: 'bg-amber-600/10',
         badgeBg: 'bg-amber-600/20',
         badgeText: 'text-amber-300',
-        versions: ['26.2', '26.1.2', '1.21.11', '1.21.4', '1.21.1', '1.20.4', '1.19.4', '1.18.2', '1.16.5', '1.12.2', '1.8.8'],
         defaultJar: 'server.jar',
     },
     {
         id: 'pufferfish',
         name: 'Pufferfish',
         category: 'Plugins',
-        versionCount: '18+ Minecraft versions',
-        buildCount: '230+ Builds',
         tag: 'Ultra Optimized',
         description: 'Ultra high-performance Paper fork optimized for massive player counts and heavily loaded enterprise servers.',
         logo: PufferfishLogo,
@@ -319,15 +254,12 @@ const SOFTWARE_OPTIONS: SoftwareOption[] = [
         bgAccent: 'bg-amber-500/10',
         badgeBg: 'bg-amber-500/20',
         badgeText: 'text-amber-300',
-        versions: ['26.2', '26.1.2', '1.21.11', '1.21.4', '1.21.1', '1.20.4', '1.20.2', '1.19.4', '1.18.2', '1.17.1'],
         defaultJar: 'server.jar',
     },
     {
         id: 'arclight',
         name: 'Arclight',
         category: 'Modded',
-        versionCount: '12+ Minecraft versions',
-        buildCount: '620+ Builds',
         tag: 'Fabric/Forge + Plugins',
         description: 'Modern hybrid server implementation based on Mixins that allows running Bukkit/Spigot plugins on Forge/Fabric/NeoForge.',
         logo: ArclightLogo,
@@ -335,15 +267,12 @@ const SOFTWARE_OPTIONS: SoftwareOption[] = [
         bgAccent: 'bg-sky-500/10',
         badgeBg: 'bg-sky-500/20',
         badgeText: 'text-sky-300',
-        versions: ['1.21.4', '1.21.1', '1.20.4', '1.20.1', '1.19.4', '1.18.2'],
         defaultJar: 'server.jar',
     },
     {
         id: 'sponge',
         name: 'Sponge',
         category: 'Modded',
-        versionCount: '20+ Versions',
-        buildCount: '780+ Builds',
         tag: 'Enterprise Modded',
         description: 'Highly modular server platform with its own enterprise plugin API, designed to run alongside Forge mods cleanly.',
         logo: SpongeLogo,
@@ -351,15 +280,12 @@ const SOFTWARE_OPTIONS: SoftwareOption[] = [
         bgAccent: 'bg-yellow-500/10',
         badgeBg: 'bg-yellow-500/20',
         badgeText: 'text-yellow-300',
-        versions: ['26.2', '1.21.4', '1.20.1', '1.19.4', '1.16.5', '1.12.2'],
         defaultJar: 'server.jar',
     },
     {
         id: 'canvas',
         name: 'Canvas',
         category: 'Plugins',
-        versionCount: '8+ Minecraft versions',
-        buildCount: '190+ Builds',
         tag: 'Low Memory',
         description: 'Ultra-lightweight Purpur fork specifically engineered to drastically reduce RAM consumption on budget VPS.',
         logo: CanvasLogo,
@@ -367,15 +293,12 @@ const SOFTWARE_OPTIONS: SoftwareOption[] = [
         bgAccent: 'bg-indigo-500/10',
         badgeBg: 'bg-indigo-500/20',
         badgeText: 'text-indigo-300',
-        versions: ['1.21.4', '1.21.1', '1.20.4', '1.20.2'],
         defaultJar: 'server.jar',
     },
     {
         id: 'bungeecord',
         name: 'BungeeCord',
         category: 'Proxy',
-        versionCount: '35+ Minecraft versions',
-        buildCount: '1800+ Builds',
         tag: 'Classic Proxy',
         description: 'The historic proxy software that enables networking multiple Minecraft servers together into a unified server network.',
         logo: BungeeCordLogo,
@@ -383,15 +306,12 @@ const SOFTWARE_OPTIONS: SoftwareOption[] = [
         bgAccent: 'bg-amber-600/10',
         badgeBg: 'bg-amber-600/20',
         badgeText: 'text-amber-300',
-        versions: ['1.21', '1.20', '1.19', '1.18', '1.16', '1.12', '1.8'],
         defaultJar: 'bungeecord.jar',
     },
     {
         id: 'geyser',
         name: 'Geyser Standalone',
         category: 'Bedrock',
-        versionCount: '25 Builds',
-        buildCount: '580 Builds',
         tag: 'Bedrock Bridge',
         description: 'Standalone translation proxy that enables Minecraft Bedrock Edition players to join Minecraft Java Edition servers seamlessly.',
         logo: GeyserLogo,
@@ -399,7 +319,6 @@ const SOFTWARE_OPTIONS: SoftwareOption[] = [
         bgAccent: 'bg-cyan-500/10',
         badgeBg: 'bg-cyan-500/20',
         badgeText: 'text-cyan-300',
-        versions: ['Latest Release', 'Latest Dev Build'],
         defaultJar: 'geyser.jar',
     },
 ];
@@ -513,7 +432,7 @@ export const fetchSoftwareVersions = async (swId: string): Promise<string[]> => 
                 if (res.ok) {
                     const data = await res.json();
                     const stable = data?.linux?.stable;
-                    const allVers: string[] = (data?.linux?.versions || []).slice(-35).reverse();
+                    const allVers: string[] = (data?.linux?.versions || []).slice().reverse();
                     if (stable && !allVers.includes(stable)) {
                         allVers.unshift(stable);
                     }
@@ -536,19 +455,41 @@ export const fetchSoftwareVersions = async (swId: string): Promise<string[]> => 
                 const res = await fetch('https://maven.neoforged.net/api/maven/versions/releases/net/neoforged/neoforge');
                 if (res.ok) {
                     const data = await res.json();
-                    if (Array.isArray(data.versions)) {
-                        versions = (data.versions || []).slice(-25).reverse();
+                    const vers = (data.versions || []).reverse();
+                    const latestByMinor: string[] = [];
+                    const seenMinor = new Set<string>();
+                    for (const v of vers) {
+                        const parts = v.split('.');
+                        if (parts.length >= 2) {
+                            const minorKey = parts[0] + '.' + parts[1];
+                            if (!seenMinor.has(minorKey)) {
+                                seenMinor.add(minorKey);
+                                latestByMinor.push(v);
+                            }
+                        }
                     }
+                    versions = latestByMinor;
                 }
                 break;
             }
 
             case 'sponge': {
-                const res = await fetch('https://dl-api.spongepowered.org/v2/groups/org.spongepowered/artifacts/spongevanilla/versions?limit=25');
+                const res = await fetch('https://dl-api.spongepowered.org/v2/groups/org.spongepowered/artifacts/spongevanilla/versions?limit=50');
                 if (res.ok) {
                     const data = await res.json();
                     if (data.artifacts) {
                         versions = Object.keys(data.artifacts);
+                    }
+                }
+                break;
+            }
+
+            case 'geyser': {
+                const res = await fetch('https://download.geysermc.org/v2/projects/geyser');
+                if (res.ok) {
+                    const data = await res.json();
+                    if (Array.isArray(data.versions)) {
+                        versions = (data.versions || []).slice().reverse();
                     }
                 }
                 break;
@@ -568,6 +509,18 @@ export const fetchSoftwareVersions = async (swId: string): Promise<string[]> => 
                 break;
             }
 
+            case 'bungeecord': {
+                const res = await fetch('https://fill.papermc.io/v3/projects/waterfall', {
+                    headers: { 'User-Agent': 'AzionCloud-VersionChanger/1.0 (contact@azioncloud.com)' },
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    const all = Object.values(data.versions || {}).flat();
+                    versions = all.filter((v) => typeof v === 'string' && !v.includes('-SNAPSHOT')) as string[];
+                }
+                break;
+            }
+
             default:
                 break;
         }
@@ -580,9 +533,7 @@ export const fetchSoftwareVersions = async (swId: string): Promise<string[]> => 
         console.warn(`Dynamic version fetch error for ${swId}:`, e);
     }
 
-    const fallback = SOFTWARE_OPTIONS.find((s) => s.id === swId)?.versions || COMMON_MC_VERSIONS;
-    VERSIONS_CACHE[swId] = fallback;
-    return fallback;
+    return ['26.2', '1.21.11', '1.21.4', '1.20.1'];
 };
 
 // Official software icon component
@@ -660,7 +611,7 @@ export default () => {
                 [sw.id]: availVersions,
             }));
         }
-        const defaultVer = availVersions[0] || sw.versions[0] || (sw.id === 'bedrock' ? '1.26.45.1' : '26.2');
+        const defaultVer = availVersions[0] || (sw.id === 'bedrock' ? '1.26.45.1' : '26.2');
         setSelectedVersion(defaultVer);
         setJarFilename(sw.defaultJar || (sw.id === 'bedrock' ? 'bedrock_server' : 'server.jar'));
         setBuildType('official');
@@ -998,11 +949,11 @@ export default () => {
                             <div className={'flex items-center gap-2'}>
                                 <h4 className={'font-bold text-gray-100 text-base'}>Minecraft Version & Software Changer</h4>
                                 <span className={'px-2 py-0.5 text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 rounded-full border border-emerald-500/30'}>
-                                    Official CDN & Wings Synced
+                                    Live Official CDN & Manifests
                                 </span>
                             </div>
                             <p className={'text-xs text-gray-300 mt-1 leading-relaxed'}>
-                                Select any server engine below to open its installation wizard. Select between official release or developer builds, toggle clean wipes, and install in one click.
+                                Select any server engine below to open its installation wizard. Versions are dynamically queried directly from official third-party manifests with one-click installation.
                             </p>
                         </div>
                     </div>
@@ -1042,7 +993,7 @@ export default () => {
             {/* Software Selection Grid */}
             <div className={'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5'}>
                 {filteredSoftwares.map((sw) => {
-                    const currentVers = dynamicVersions[sw.id] || VERSIONS_CACHE[sw.id] || sw.versions;
+                    const currentVers = dynamicVersions[sw.id] || VERSIONS_CACHE[sw.id] || [];
                     const latestVer = currentVers.length > 0 ? currentVers[0] : undefined;
 
                     return (
@@ -1061,10 +1012,10 @@ export default () => {
                                                 {sw.name}
                                             </h4>
                                             <div className={'text-[11px] text-emerald-400 font-semibold flex items-center gap-1'}>
-                                                {latestVer ? `Latest: ${latestVer}` : sw.versionCount}
+                                                {latestVer ? `Latest: ${latestVer}` : 'Live Manifest'}
                                             </div>
                                             <div className={'text-[10px] text-gray-400'}>
-                                                {sw.buildCount}
+                                                {sw.category} Architecture
                                             </div>
                                         </div>
                                     </div>
@@ -1079,7 +1030,7 @@ export default () => {
 
                             <div className={'mt-4 pt-3 border-t border-gray-700/60 flex items-center justify-between'}>
                                 <span className={'text-xs text-gray-400 font-medium'}>
-                                    {currentVers.length} versions
+                                    {currentVers.length > 0 ? `${currentVers.length} live versions` : 'Fetching live versions...'}
                                 </span>
                                 <Button
                                     size={Button.Sizes.Small}
@@ -1118,7 +1069,7 @@ export default () => {
                                     </span>
                                 </div>
                                 <p className={'text-xs text-gray-400 mt-0.5'}>
-                                    {activeModalSoftware.category} Architecture • {(dynamicVersions[activeModalSoftware.id] || activeModalSoftware.versions).length} Available Versions
+                                    {activeModalSoftware.category} Architecture • {(dynamicVersions[activeModalSoftware.id] || VERSIONS_CACHE[activeModalSoftware.id] || []).length} Available Live Versions
                                 </p>
                             </div>
                         </div>
@@ -1176,7 +1127,7 @@ export default () => {
                                     onChange={(e) => setSelectedVersion(e.target.value)}
                                     className={'w-full px-3.5 py-2.5 rounded-xl bg-gray-800 text-xs text-gray-100 border border-gray-700 focus:border-primary focus:outline-none font-medium'}
                                 >
-                                    {(dynamicVersions[activeModalSoftware.id] || VERSIONS_CACHE[activeModalSoftware.id] || activeModalSoftware.versions).map((v, idx) => (
+                                    {(dynamicVersions[activeModalSoftware.id] || VERSIONS_CACHE[activeModalSoftware.id] || []).map((v, idx) => (
                                         <option key={v} value={v}>
                                             {activeModalSoftware.name} {v} {idx === 0 ? '★ (Latest Release)' : ''}
                                         </option>
