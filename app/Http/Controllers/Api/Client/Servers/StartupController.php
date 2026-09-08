@@ -167,15 +167,17 @@ class StartupController extends ClientApiController
                     ->log();
             }
 
-            // Sync version and jarfile into the server variables safely in backend
+            // Sync version, jarfile, and dl_path into the server variables safely in backend
             $versionVal = $request->input('version');
             $jarfileVal = $request->input('jarfile');
+            $dlPathVal = $request->input('dl_path');
 
-            if (!empty($versionVal) || !empty($jarfileVal)) {
+            if (!empty($versionVal) || !empty($jarfileVal) || !empty($dlPathVal)) {
                 $serverVars = \Pterodactyl\Models\ServerVariable::where('server_id', $server->id)
                     ->with('variable')
                     ->get();
 
+                $hasDlPath = false;
                 foreach ($serverVars as $sv) {
                     $env = $sv->variable->env_variable ?? '';
                     if (!empty($versionVal) && in_array($env, ['BEDROCK_VERSION', 'MINECRAFT_VERSION', 'MC_VERSION', 'VERSION', 'VANILLA_VERSION'])) {
@@ -183,6 +185,26 @@ class StartupController extends ClientApiController
                     }
                     if (!empty($jarfileVal) && $env === 'SERVER_JARFILE') {
                         $sv->update(['variable_value' => $jarfileVal]);
+                    }
+                    if ($env === 'DL_PATH') {
+                        $hasDlPath = true;
+                        if (!empty($dlPathVal)) {
+                            $sv->update(['variable_value' => $dlPathVal]);
+                        }
+                    }
+                }
+
+                // If DL_PATH is defined on the egg but not yet attached to the server, attach it now
+                if (!$hasDlPath && !empty($dlPathVal)) {
+                    $dlVar = \Pterodactyl\Models\EggVariable::where('egg_id', $egg->id)
+                        ->where('env_variable', 'DL_PATH')
+                        ->first();
+                    if ($dlVar) {
+                        \Pterodactyl\Models\ServerVariable::create([
+                            'server_id' => $server->id,
+                            'variable_id' => $dlVar->id,
+                            'variable_value' => $dlPathVal,
+                        ]);
                     }
                 }
             }

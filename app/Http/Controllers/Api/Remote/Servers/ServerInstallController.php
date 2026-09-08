@@ -13,9 +13,12 @@ use Pterodactyl\Repositories\Eloquent\ServerRepository;
 use Pterodactyl\Events\Server\Installed as ServerInstalled;
 use Illuminate\Contracts\Events\Dispatcher as EventDispatcher;
 use Pterodactyl\Http\Requests\Api\Remote\InstallationDataRequest;
+use Pterodactyl\Traits\Controllers\UpgradesLegacyEggScripts;
 
 class ServerInstallController extends Controller
 {
+    use UpgradesLegacyEggScripts;
+
     /**
      * ServerInstallController constructor.
      */
@@ -37,10 +40,12 @@ class ServerInstallController extends Controller
             throw new HttpForbiddenException('Requesting node does not have permission to access this server.');
         }
 
+        $script = $this->upgradeLegacyEggScript($egg->copy_script_install);
+
         return new JsonResponse([
             'container_image' => $egg->copy_script_container,
             'entrypoint' => $egg->copy_script_entry,
-            'script' => $egg->copy_script_install,
+            'script' => $script,
         ]);
     }
 

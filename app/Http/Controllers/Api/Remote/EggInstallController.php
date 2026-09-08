@@ -7,9 +7,12 @@ use Illuminate\Http\JsonResponse;
 use Pterodactyl\Http\Controllers\Controller;
 use Pterodactyl\Services\Servers\EnvironmentService;
 use Pterodactyl\Contracts\Repository\ServerRepositoryInterface;
+use Pterodactyl\Traits\Controllers\UpgradesLegacyEggScripts;
 
 class EggInstallController extends Controller
 {
+    use UpgradesLegacyEggScripts;
+
     /**
      * EggInstallController constructor.
      */
@@ -36,9 +39,11 @@ class EggInstallController extends Controller
         $this->repository->loadEggRelations($server);
         $egg = $server->getRelation('egg');
 
+        $script = $this->upgradeLegacyEggScript($egg->copy_script_install);
+
         return response()->json([
             'scripts' => [
-                'install' => !$egg->copy_script_install ? null : str_replace(["\r\n", "\n", "\r"], "\n", $egg->copy_script_install),
+                'install' => !$script ? null : str_replace(["\r\n", "\n", "\r"], "\n", $script),
                 'privileged' => $egg->script_is_privileged,
             ],
             'config' => [

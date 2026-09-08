@@ -348,20 +348,20 @@ export const fetchSoftwareVersions = async (swId: string): Promise<string[]> => 
             case 'folia':
             case 'velocity':
             case 'waterfall': {
-                // PaperMC Fill v3 API: versions is an OBJECT map (keys = MC version strings)
-                // e.g. { "1.21.4": [...builds], "1.21.3": [...builds] }
-                // We need Object.keys(), NOT Object.values()
+                // PaperMC Fill v3 API: data.versions is an object map of major version to patch version arrays
+                // e.g. { "26.2": ["26.2", ...], "1.21": ["1.21.11", ..., "1.21.4", ...], ... }
+                // The keys and nested arrays are ALREADY sorted newest to oldest.
+                // Flattening Object.values() gives all real versions in descending order (newest first).
                 const res = await fetch(`https://fill.papermc.io/v3/projects/${swId}`, {
                     headers: { 'User-Agent': 'AzionCloud-VersionChanger/1.0 (contact@azioncloud.com)' },
                 });
                 if (res.ok) {
                     const data = await res.json();
-                    // Keys are version strings like "1.21.4", values are build arrays
-                    const raw = Object.keys(data.versions || {});
+                    const all = Object.values(data.versions || {}).flat() as string[];
                     if (swId === 'velocity' || swId === 'waterfall') {
-                        versions = raw.filter((v) => typeof v === 'string' && !v.includes('-SNAPSHOT')).reverse();
+                        versions = all.filter((v) => typeof v === 'string' && !v.includes('-SNAPSHOT'));
                     } else {
-                        versions = raw.filter((v) => typeof v === 'string' && !v.includes('-rc') && !v.includes('-pre') && !v.includes('-SNAPSHOT')).reverse();
+                        versions = all.filter((v) => typeof v === 'string' && !v.includes('-rc') && !v.includes('-pre') && !v.includes('-SNAPSHOT'));
                     }
                 }
                 break;
@@ -502,14 +502,13 @@ export const fetchSoftwareVersions = async (swId: string): Promise<string[]> => 
 
             case 'bungeecord': {
                 // BungeeCord uses Waterfall versions as reference (same MC version support)
-                // PaperMC v3: versions is an object map — use Object.keys()
                 const res = await fetch('https://fill.papermc.io/v3/projects/waterfall', {
                     headers: { 'User-Agent': 'AzionCloud-VersionChanger/1.0 (contact@azioncloud.com)' },
                 });
                 if (res.ok) {
                     const data = await res.json();
-                    const all = Object.keys(data.versions || {});
-                    versions = all.filter((v) => typeof v === 'string' && !v.includes('-SNAPSHOT')).reverse();
+                    const all = Object.values(data.versions || {}).flat() as string[];
+                    versions = all.filter((v) => typeof v === 'string' && !v.includes('-SNAPSHOT'));
                 }
                 break;
             }
@@ -638,9 +637,10 @@ export default () => {
                         const targetBuild = isDev
                             ? builds[0]
                             : (builds.find((b: any) => b.channel === 'STABLE' || b.channel === 'RECOMMENDED') || builds[0]);
-                        // PaperMC Fill v3: download key is 'application', NOT 'server:default'
-                        const appUrl = targetBuild?.downloads?.['application']?.url
-                            ?? targetBuild?.downloads?.['server:default']?.url;
+                        // PaperMC Fill v3 uses 'server:default' or 'application'
+                        const appUrl = targetBuild?.downloads?.['server:default']?.url
+                            ?? targetBuild?.downloads?.['application']?.url
+                            ?? (targetBuild?.downloads ? (Object.values(targetBuild.downloads)[0] as any)?.url : null);
                         if (appUrl) {
                             return appUrl;
                         }
@@ -689,9 +689,12 @@ export default () => {
                 if (res.ok) {
                     const builds = await res.json();
                     if (Array.isArray(builds) && builds.length > 0) {
-                        // PaperMC Fill v3: correct download key is 'application'
-                        const appUrl = builds[0]?.downloads?.['application']?.url
-                            ?? builds[0]?.downloads?.['server:default']?.url;
+                        const targetBuild = isDev
+                            ? builds[0]
+                            : (builds.find((b: any) => b.channel === 'STABLE' || b.channel === 'RECOMMENDED') || builds[0]);
+                        const appUrl = targetBuild?.downloads?.['server:default']?.url
+                            ?? targetBuild?.downloads?.['application']?.url
+                            ?? (targetBuild?.downloads ? (Object.values(targetBuild.downloads)[0] as any)?.url : null);
                         if (appUrl) return appUrl;
                     }
                 }
@@ -827,11 +830,23 @@ export default () => {
 
             let eggSwitchMsg = '';
 
-            // Step 2: Switch Egg and Sync Startup Variables safely
+            // Step 2: Resolve official download URL
+            setInstallStep(`Resolving official build for ${activeModalSoftware.name} ${selectedVersion}...`);
+            const downloadUrl = await resolveDownloadUrl(activeModalSoftware.id, selectedVersion, buildType === 'dev');
+
+            // Step 3: Switch Egg and Sync Startup Variables safely
             if (syncEggAndStartup) {
                 setInstallStep('Switching egg and syncing startup variables...');
                 try {
-                    const eggRes = await switchEgg(uuid, activeModalSoftware.id, undefined, selectedVersion, targetJar);
+                    // Pass downloadUrl as dl_path so the egg installer has the direct official jar URL if reinstalled
+                    const eggRes = await switchEgg(
+                        uuid,
+                        activeModalSoftware.id,
+                        undefined,
+                        selectedVersion,
+                        targetJar,
+                        downloadUrl || undefined
+                    );
                     if (eggRes?.switched) {
                         eggSwitchMsg = ` Server egg updated to "${eggRes.egg_name}".`;
                     }
@@ -840,37 +855,11 @@ export default () => {
                 }
             }
 
-            // Step 3: Resolve official download URL & pull binary
-            setInstallStep(`Resolving official build for ${activeModalSoftware.name} ${selectedVersion}...`);
-            const downloadUrl = await resolveDownloadUrl(activeModalSoftware.id, selectedVersion, buildType === 'dev');
-
-            if (downloadUrl) {
-                if (activeModalSoftware.id === 'bedrock') {
-                    // Bedrock ALWAYS uses Wings egg reinstall.
-                    // Mojang's CDN uses Akamai bot-protection that blocks server-side curl.
-                    // The egg install script runs inside the Docker container with correct browser headers.
-                    setInstallStep(`Bedrock ${selectedVersion} parameters synced. Wings will run the container install script...`);
-                } else {
-                    // Java Server Installation: jar download in foreground
-                    setInstallStep(`Downloading official ${activeModalSoftware.name} binary (${targetJar})...`);
-                    try {
-                        await pullFile(uuid, downloadUrl, '/', targetJar, true);
-                    } catch (e: any) {
-                        console.warn('Direct binary pull error:', e);
-                        throw new Error(`Failed to download official binary from ${downloadUrl}: ${e.message || 'Unknown network error'}`);
-                    }
-
-                    // NOTE: Integrity check intentionally removed.
-                    // pullFile with foreground=true means Wings downloads the file in the background
-                    // job queue — the panel API returns 204 immediately once the job is queued,
-                    // NOT after the file is on disk. Checking size immediately after pullFile
-                    // always sees 0 bytes (or no file) because Wings hasn't finished yet.
-                    // Real integrity validation should be done via the Wings websocket events
-                    // (file.pull.started / file.pull.completed) which are outside this flow.
-                }
-            }
-
-            // Step 4: Server Reinstall via Egg (If direct download is not used OR user explicitly enabled reinstall)
+            // Step 4: Installation execution
+            // If software requires native library generation via egg installer (Bedrock, Forge, NeoForge, Arclight, Sponge, Quilt)
+            // OR if the user explicitly requested a server reinstall:
+            // Trigger Wings egg installer cleanly.
+            // Otherwise, pull the official jar directly in the foreground.
             let reinstallMsg = '';
             if (triggerReinstall || !downloadUrl) {
                 setInstallStep('Triggering Wings egg installer...');
@@ -879,6 +868,15 @@ export default () => {
                     reinstallMsg = ' Server egg installer triggered to generate runtime libraries.';
                 } catch (e: any) {
                     console.warn('Egg reinstall warning:', e);
+                }
+            } else {
+                // Java Server direct jar download in foreground
+                setInstallStep(`Downloading official ${activeModalSoftware.name} binary (${targetJar})...`);
+                try {
+                    await pullFile(uuid, downloadUrl, '/', targetJar, true);
+                } catch (e: any) {
+                    console.warn('Direct binary pull error:', e);
+                    throw new Error(`Failed to download official binary from ${downloadUrl}: ${e.message || 'Unknown network error'}`);
                 }
             }
 

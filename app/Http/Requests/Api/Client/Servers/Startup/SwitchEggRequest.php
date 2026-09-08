@@ -19,6 +19,7 @@ class SwitchEggRequest extends ClientApiRequest
             'egg_id' => 'nullable|integer',
             'version' => 'nullable|string|max:100',
             'jarfile' => 'nullable|string|max:100',
+            'dl_path' => 'nullable|string',
         ];
     }
 }
