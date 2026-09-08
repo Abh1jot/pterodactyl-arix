@@ -5,6 +5,7 @@ namespace Pterodactyl\Http\Controllers\Api\Client\Servers;
 use Carbon\Carbon;
 use Pterodactyl\Models\Server;
 use Illuminate\Cache\Repository;
+use Illuminate\Support\Facades\Log;
 use Pterodactyl\Transformers\Api\Client\StatsTransformer;
 use Pterodactyl\Repositories\Wings\DaemonServerRepository;
 use Pterodactyl\Http\Controllers\Api\Client\ClientApiController;
@@ -24,14 +25,31 @@ class ResourceUtilizationController extends ClientApiController
      * Return the current resource utilization for a server. This value is cached for up to
      * 20 seconds at a time to ensure that repeated requests to this endpoint do not cause
      * a flood of unnecessary API calls.
-     *
-     * @throws \Pterodactyl\Exceptions\Http\Connection\DaemonConnectionException
      */
     public function __invoke(GetServerRequest $request, Server $server): array
     {
         $key = "resources:$server->uuid";
         $stats = $this->cache->remember($key, Carbon::now()->addSeconds(20), function () use ($server) {
-            return $this->repository->setServer($server)->getDetails();
+            try {
+                return $this->repository->setServer($server)->getDetails();
+            } catch (\Throwable $exception) {
+                Log::warning(sprintf('Failed to retrieve daemon resources for server %s: %s', $server->uuid, $exception->getMessage()));
+
+                return [
+                    'state' => 'offline',
+                    'is_suspended' => $server->isSuspended(),
+                    'utilization' => [
+                        'memory_bytes' => 0,
+                        'cpu_absolute' => 0,
+                        'disk_bytes' => 0,
+                        'network' => [
+                            'rx_bytes' => 0,
+                            'tx_bytes' => 0,
+                        ],
+                        'uptime' => 0,
+                    ],
+                ];
+            }
         });
 
         return $this->fractal->item($stats)

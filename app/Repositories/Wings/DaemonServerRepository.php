@@ -24,7 +24,7 @@ class DaemonServerRepository extends DaemonRepository
         Assert::isInstanceOf($this->server, Server::class);
 
         try {
-            $response = $this->getHttpClient()->get(
+            $response = $this->getHttpClient([], ['connect_timeout' => 4, 'timeout' => 5])->get(
                 sprintf('/api/servers/%s', $this->server->uuid)
             );
         } catch (TransferException $exception) {
