@@ -54,22 +54,38 @@ class ArixVersionController extends ClientApiController
             : "https://www.minecraft.net/bedrockdedicatedserver/bin-linux/bedrock-server-{$version}.zip";
 
         $ch = curl_init($remoteUrl);
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, false);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true); // Capture response first to check status
         curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
         curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
         curl_setopt($ch, CURLOPT_TIMEOUT, 600);
         curl_setopt($ch, CURLOPT_USERAGENT, 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36');
         curl_setopt($ch, CURLOPT_HTTPHEADER, [
-            'Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-            'Accept-Language: en-US,en;q=0.5',
+            'Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+            'Accept-Language: en-US,en;q=0.9',
             'Accept-Encoding: identity',
+            'Referer: https://www.minecraft.net/en-us/download/server/bedrock',
+            'Origin: https://www.minecraft.net',
+            'DNT: 1',
+            'Upgrade-Insecure-Requests: 1',
         ]);
 
-        return response()->stream(function () use ($ch) {
-            curl_exec($ch);
-            curl_close($ch);
+        $body = curl_exec($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $curlError = curl_error($ch);
+        curl_close($ch);
+
+        if ($curlError || $httpCode !== 200 || empty($body)) {
+            $reason = $curlError ?: "Mojang CDN returned HTTP {$httpCode}";
+            throw new HttpException(502, "Failed to download Bedrock server from Mojang CDN: {$reason}. The CDN may have bot-protection active — use the Wings egg reinstall option instead.");
+        }
+
+        $bodyContent = $body;
+
+        return response()->stream(function () use ($bodyContent) {
+            echo $bodyContent;
         }, 200, [
             'Content-Type' => 'application/zip',
+            'Content-Length' => strlen($bodyContent),
             'Content-Disposition' => "attachment; filename=\"bedrock-server-{$version}.zip\"",
             'Cache-Control' => 'no-cache, no-store, must-revalidate',
         ]);

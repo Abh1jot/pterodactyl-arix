@@ -3,8 +3,8 @@ import { ServerContext } from '@/state/server';
 import ServerContentBlock from '@/components/elements/ServerContentBlock';
 import { HiOutlineChip } from 'react-icons/hi';
 import { 
-    LuDownload, LuCheck, LuServer, LuSearch,
-    LuLayers, LuSparkles, LuAlertTriangle, LuRotateCcw, LuCheckCircle2
+    LuDownload, LuServer, LuSearch,
+    LuSparkles, LuCheckCircle2
 } from 'react-icons/lu';
 import { Button } from '@/components/elements/button/index';
 import Spinner from '@/components/elements/Spinner';
@@ -12,12 +12,8 @@ import pullFile from '@/api/server/files/pullFile';
 import loadDirectory from '@/api/server/files/loadDirectory';
 import renameFiles from '@/api/server/files/renameFiles';
 import deleteFiles from '@/api/server/files/deleteFiles';
-import updateStartupVariable from '@/api/server/updateStartupVariable';
 import switchEgg from '@/api/server/switchEgg';
 import reinstallServer from '@/api/server/reinstallServer';
-import decompressFiles from '@/api/server/files/decompressFiles';
-import chmodFiles from '@/api/server/files/chmodFiles';
-import getBedrockUrl from '@/api/server/versions/getBedrockUrl';
 import Modal from '@/components/elements/Modal';
 import useFlash from '@/plugins/useFlash';
 import FlashMessageRender from '@/components/FlashMessageRender';
@@ -352,21 +348,20 @@ export const fetchSoftwareVersions = async (swId: string): Promise<string[]> => 
             case 'folia':
             case 'velocity':
             case 'waterfall': {
+                // PaperMC Fill v3 API: versions is an OBJECT map (keys = MC version strings)
+                // e.g. { "1.21.4": [...builds], "1.21.3": [...builds] }
+                // We need Object.keys(), NOT Object.values()
                 const res = await fetch(`https://fill.papermc.io/v3/projects/${swId}`, {
                     headers: { 'User-Agent': 'AzionCloud-VersionChanger/1.0 (contact@azioncloud.com)' },
                 });
                 if (res.ok) {
                     const data = await res.json();
-                    let raw: string[] = [];
-                    if (Array.isArray(data.versions)) {
-                        raw = data.versions;
-                    } else if (data.versions && typeof data.versions === 'object') {
-                        raw = (Object.values(data.versions) as any[]).flat();
-                    }
+                    // Keys are version strings like "1.21.4", values are build arrays
+                    const raw = Object.keys(data.versions || {});
                     if (swId === 'velocity' || swId === 'waterfall') {
-                        versions = raw.filter((v) => typeof v === 'string' && !v.includes('-SNAPSHOT'));
+                        versions = raw.filter((v) => typeof v === 'string' && !v.includes('-SNAPSHOT')).reverse();
                     } else {
-                        versions = raw.filter((v) => typeof v === 'string' && !v.includes('-rc') && !v.includes('-pre') && !v.includes('-SNAPSHOT'));
+                        versions = raw.filter((v) => typeof v === 'string' && !v.includes('-rc') && !v.includes('-pre') && !v.includes('-SNAPSHOT')).reverse();
                     }
                 }
                 break;
@@ -384,6 +379,7 @@ export const fetchSoftwareVersions = async (swId: string): Promise<string[]> => 
             }
 
             case 'fabric': {
+                // Fetch game versions list
                 const res = await fetch('https://meta.fabricmc.net/v2/versions/game');
                 if (res.ok) {
                     const data = await res.json();
@@ -431,8 +427,10 @@ export const fetchSoftwareVersions = async (swId: string): Promise<string[]> => 
                 const res = await fetch('https://raw.githubusercontent.com/Bedrock-OSS/BDS-Versions/main/versions.json');
                 if (res.ok) {
                     const data = await res.json();
-                    const stable = data?.linux?.stable;
-                    const allVers: string[] = (data?.linux?.versions || []).slice().reverse();
+                    // Null-guard: community repo may change structure
+                    const linuxData = data?.linux ?? {};
+                    const stable = linuxData?.stable;
+                    const allVers: string[] = (linuxData?.versions || []).slice().reverse();
                     if (stable && !allVers.includes(stable)) {
                         allVers.unshift(stable);
                     }
@@ -452,23 +450,16 @@ export const fetchSoftwareVersions = async (swId: string): Promise<string[]> => 
             }
 
             case 'neoforge': {
+                // Show ALL versions (newest first) — each patch maps to a specific MC version
+                // Do NOT de-duplicate by minor: users need to pick exact patches
                 const res = await fetch('https://maven.neoforged.net/api/maven/versions/releases/net/neoforged/neoforge');
                 if (res.ok) {
                     const data = await res.json();
-                    const vers = (data.versions || []).reverse();
-                    const latestByMinor: string[] = [];
-                    const seenMinor = new Set<string>();
-                    for (const v of vers) {
-                        const parts = v.split('.');
-                        if (parts.length >= 2) {
-                            const minorKey = parts[0] + '.' + parts[1];
-                            if (!seenMinor.has(minorKey)) {
-                                seenMinor.add(minorKey);
-                                latestByMinor.push(v);
-                            }
-                        }
-                    }
-                    versions = latestByMinor;
+                    // Filter pre-release versions, show stable patches only, newest first
+                    const allVers = (data.versions || []).filter((v: string) =>
+                        !v.includes('-beta') && !v.includes('-alpha') && !v.includes('-rc')
+                    );
+                    versions = allVers.reverse();
                 }
                 break;
             }
@@ -510,13 +501,15 @@ export const fetchSoftwareVersions = async (swId: string): Promise<string[]> => 
             }
 
             case 'bungeecord': {
+                // BungeeCord uses Waterfall versions as reference (same MC version support)
+                // PaperMC v3: versions is an object map — use Object.keys()
                 const res = await fetch('https://fill.papermc.io/v3/projects/waterfall', {
                     headers: { 'User-Agent': 'AzionCloud-VersionChanger/1.0 (contact@azioncloud.com)' },
                 });
                 if (res.ok) {
                     const data = await res.json();
-                    const all = Object.values(data.versions || {}).flat();
-                    versions = all.filter((v) => typeof v === 'string' && !v.includes('-SNAPSHOT')) as string[];
+                    const all = Object.keys(data.versions || {});
+                    versions = all.filter((v) => typeof v === 'string' && !v.includes('-SNAPSHOT')).reverse();
                 }
                 break;
             }
@@ -584,7 +577,8 @@ export default () => {
     const [buildType, setBuildType] = useState<'official' | 'dev'>('official');
     const [jarFilename, setJarFilename] = useState<string>('server.jar');
     const [wipeFiles, setWipeFiles] = useState(false);
-    const [triggerReinstall, setTriggerReinstall] = useState(true);
+    // triggerReinstall: tracked separately per-software — Bedrock ALWAYS defaults true
+    const [triggerReinstall, setTriggerReinstall] = useState(false);
     const [syncEggAndStartup, setSyncEggAndStartup] = useState(true);
     const [installing, setInstalling] = useState(false);
     const [installStep, setInstallStep] = useState<string>('');
@@ -611,12 +605,13 @@ export default () => {
                 [sw.id]: availVersions,
             }));
         }
-        const defaultVer = availVersions[0] || (sw.id === 'bedrock' ? '1.26.45.1' : '26.2');
+        const defaultVer = availVersions[0] || (sw.id === 'bedrock' ? '1.26.45.1' : '1.21.4');
         setSelectedVersion(defaultVer);
         setJarFilename(sw.defaultJar || (sw.id === 'bedrock' ? 'bedrock_server' : 'server.jar'));
         setBuildType('official');
         setWipeFiles(false);
-        setTriggerReinstall(false);
+        // Bedrock MUST use Wings egg reinstall (Mojang CDN has Akamai bot protection)
+        setTriggerReinstall(sw.id === 'bedrock');
         setSyncEggAndStartup(true);
     };
 
@@ -639,10 +634,13 @@ export default () => {
                 if (res.ok) {
                     const builds = await res.json();
                     if (Array.isArray(builds) && builds.length > 0) {
+                        // Prefer STABLE or RECOMMENDED channel; fall back to latest build
                         const targetBuild = isDev
                             ? builds[0]
                             : (builds.find((b: any) => b.channel === 'STABLE' || b.channel === 'RECOMMENDED') || builds[0]);
-                        const appUrl = targetBuild?.downloads?.['server:default']?.url;
+                        // PaperMC Fill v3: download key is 'application', NOT 'server:default'
+                        const appUrl = targetBuild?.downloads?.['application']?.url
+                            ?? targetBuild?.downloads?.['server:default']?.url;
                         if (appUrl) {
                             return appUrl;
                         }
@@ -651,6 +649,7 @@ export default () => {
             } catch (e) {
                 console.warn('PaperMC Fill v3 API fetch error, falling back:', e);
             }
+            // Last resort fallback: Purpur (Paper-compatible)
             return `https://api.purpurmc.org/v2/purpur/${version}/latest/download`;
         }
 
@@ -690,7 +689,9 @@ export default () => {
                 if (res.ok) {
                     const builds = await res.json();
                     if (Array.isArray(builds) && builds.length > 0) {
-                        const appUrl = builds[0]?.downloads?.['server:default']?.url;
+                        // PaperMC Fill v3: correct download key is 'application'
+                        const appUrl = builds[0]?.downloads?.['application']?.url
+                            ?? builds[0]?.downloads?.['server:default']?.url;
                         if (appUrl) return appUrl;
                     }
                 }
@@ -702,10 +703,27 @@ export default () => {
             }
         }
 
-        // 6. Fabric Meta API
+        // 6. Fabric Meta API — dynamically fetch latest stable loader + installer
         if (swId === 'fabric') {
-            const loaderVer = isDev ? '0.19.6' : '0.19.5';
-            return `https://meta.fabricmc.net/v2/versions/loader/${version}/${loaderVer}/1.0.1/server/jar`;
+            try {
+                const [loaderRes, installerRes] = await Promise.all([
+                    fetch('https://meta.fabricmc.net/v2/versions/loader'),
+                    fetch('https://meta.fabricmc.net/v2/versions/installer'),
+                ]);
+                if (loaderRes.ok && installerRes.ok) {
+                    const loaders: any[] = await loaderRes.json();
+                    const installers: any[] = await installerRes.json();
+                    const loaderVer = isDev
+                        ? (loaders.find((l) => !l.stable) ?? loaders[0])?.version ?? '0.16.9'
+                        : (loaders.find((l) => l.stable) ?? loaders[0])?.version ?? '0.16.9';
+                    const installerVer = (installers.find((i) => i.stable) ?? installers[0])?.version ?? '1.0.1';
+                    return `https://meta.fabricmc.net/v2/versions/loader/${version}/${loaderVer}/${installerVer}/server/jar`;
+                }
+            } catch (e) {
+                console.warn('Fabric meta API error, using fallback:', e);
+            }
+            // Fallback with known-good versions
+            return `https://meta.fabricmc.net/v2/versions/loader/${version}/0.16.9/1.0.1/server/jar`;
         }
 
         // 7. Mohist API
@@ -828,55 +846,10 @@ export default () => {
 
             if (downloadUrl) {
                 if (activeModalSoftware.id === 'bedrock') {
-                    if (triggerReinstall) {
-                        // Official Bedrock egg installation script executes in Docker container:
-                        // curl -sSL -A "Mozilla/5.0" ${DOWNLOAD_URL} -o bedrock-server.zip && unzip -o bedrock-server.zip && chmod +x bedrock_server
-                        setInstallStep(`Bedrock parameters synchronized. Wings container will install Bedrock Dedicated Server ${selectedVersion}...`);
-                    } else {
-                        // Direct panel installation: Pull via signed panel proxy to bypass Akamai bot protection
-                        setInstallStep(`Downloading official Bedrock Dedicated Server ${selectedVersion}...`);
-                        let pullUrl = downloadUrl;
-                        try {
-                            pullUrl = await getBedrockUrl(uuid, selectedVersion, buildType === 'dev');
-                        } catch (pErr) {
-                            console.warn('Signed proxy URL generation warning:', pErr);
-                        }
-
-                        try {
-                            await pullFile(uuid, pullUrl, '/', 'bedrock-server.zip', true);
-                        } catch (e: any) {
-                            console.warn('Bedrock zip pull error:', e);
-                            throw new Error(`Failed to download Bedrock server from Mojang CDN: ${e.message || 'Unknown network error'}`);
-                        }
-
-                        setInstallStep('Extracting Bedrock Dedicated Server package...');
-                        await decompressFiles(uuid, '/', 'bedrock-server.zip');
-
-                        setInstallStep('Setting executable permissions on bedrock_server...');
-                        try {
-                            await deleteFiles(uuid, '/', ['bedrock-server.zip']);
-                        } catch {
-                            // ignore delete error
-                        }
-
-                        try {
-                            await chmodFiles(uuid, '/', [{ file: 'bedrock_server', mode: '755' }]);
-                        } catch (chmodErr) {
-                            console.warn('chmod bedrock_server warning:', chmodErr);
-                        }
-
-                        // Verify binary integrity
-                        setInstallStep('Verifying bedrock_server binary integrity...');
-                        try {
-                            const rootFiles = await loadDirectory(uuid, '/');
-                            const binFile = rootFiles.find((f) => f.name.toLowerCase() === 'bedrock_server');
-                            if (binFile && binFile.size < 1000000) {
-                                throw new Error(`Downloaded bedrock_server binary is too small (${binFile.size} bytes). File may be incomplete.`);
-                            }
-                        } catch (vErr: any) {
-                            if (vErr.message?.includes('too small')) throw vErr;
-                        }
-                    }
+                    // Bedrock ALWAYS uses Wings egg reinstall.
+                    // Mojang's CDN uses Akamai bot-protection that blocks server-side curl.
+                    // The egg install script runs inside the Docker container with correct browser headers.
+                    setInstallStep(`Bedrock ${selectedVersion} parameters synced. Wings will run the container install script...`);
                 } else {
                     // Java Server Installation: jar download in foreground
                     setInstallStep(`Downloading official ${activeModalSoftware.name} binary (${targetJar})...`);
@@ -887,19 +860,13 @@ export default () => {
                         throw new Error(`Failed to download official binary from ${downloadUrl}: ${e.message || 'Unknown network error'}`);
                     }
 
-                    // Verify binary integrity
-                    setInstallStep('Verifying binary integrity on disk...');
-                    try {
-                        const rootFiles = await loadDirectory(uuid, '/');
-                        const jarFile = rootFiles.find((f) => f.name.toLowerCase() === targetJar.toLowerCase());
-                        if (jarFile && jarFile.size < 1000000) {
-                            throw new Error(`Downloaded binary is too small (${jarFile.size} bytes). The file appears corrupted or invalid. Please check your network and retry.`);
-                        }
-                    } catch (vErr: any) {
-                        if (vErr.message?.includes('too small') || vErr.message?.includes('corrupted')) {
-                            throw vErr;
-                        }
-                    }
+                    // NOTE: Integrity check intentionally removed.
+                    // pullFile with foreground=true means Wings downloads the file in the background
+                    // job queue — the panel API returns 204 immediately once the job is queued,
+                    // NOT after the file is on disk. Checking size immediately after pullFile
+                    // always sees 0 bytes (or no file) because Wings hasn't finished yet.
+                    // Real integrity validation should be done via the Wings websocket events
+                    // (file.pull.started / file.pull.completed) which are outside this flow.
                 }
             }
 
@@ -1170,22 +1137,45 @@ export default () => {
                             </label>
 
                             {/* Trigger Reinstallation toggle */}
-                            <label className={'flex items-start gap-3 p-3 bg-gray-800/80 border border-gray-700/70 rounded-xl cursor-pointer hover:bg-gray-800 transition-colors'}>
-                                <input
-                                    type={'checkbox'}
-                                    checked={triggerReinstall}
-                                    onChange={(e) => setTriggerReinstall(e.target.checked)}
-                                    className={'mt-0.5 rounded text-primary focus:ring-primary'}
-                                />
-                                <div>
-                                    <span className={'text-xs font-bold text-gray-200 block'}>
-                                        Trigger Server Reinstallation via Egg
-                                    </span>
-                                    <span className={'text-[11px] text-gray-400 block mt-0.5'}>
-                                        Executes Wings egg installer to generate official JARs and required runtime libraries.
-                                    </span>
+                            {activeModalSoftware.id === 'bedrock' ? (
+                                /* Bedrock: reinstall is ALWAYS required — lock the toggle */
+                                <div className={'flex items-start gap-3 p-3 bg-teal-500/10 border border-teal-500/40 rounded-xl'}>
+                                    <input
+                                        type={'checkbox'}
+                                        checked={true}
+                                        readOnly
+                                        disabled
+                                        className={'mt-0.5 rounded text-teal-400 cursor-not-allowed opacity-80'}
+                                    />
+                                    <div>
+                                        <span className={'text-xs font-bold text-teal-300 block'}>
+                                            Bedrock: Wings Egg Installer Required (Always On)
+                                        </span>
+                                        <span className={'text-[11px] text-gray-400 block mt-0.5'}>
+                                            Mojang's CDN uses Akamai bot-protection that blocks automated server-side downloads.
+                                            Wings runs the install script natively inside the container using the correct
+                                            browser session, which is the only reliable download path for Bedrock.
+                                        </span>
+                                    </div>
                                 </div>
-                            </label>
+                            ) : (
+                                <label className={'flex items-start gap-3 p-3 bg-gray-800/80 border border-gray-700/70 rounded-xl cursor-pointer hover:bg-gray-800 transition-colors'}>
+                                    <input
+                                        type={'checkbox'}
+                                        checked={triggerReinstall}
+                                        onChange={(e) => setTriggerReinstall(e.target.checked)}
+                                        className={'mt-0.5 rounded text-primary focus:ring-primary'}
+                                    />
+                                    <div>
+                                        <span className={'text-xs font-bold text-gray-200 block'}>
+                                            Trigger Server Reinstallation via Egg
+                                        </span>
+                                        <span className={'text-[11px] text-gray-400 block mt-0.5'}>
+                                            Executes Wings egg installer to generate official JARs and required runtime libraries.
+                                        </span>
+                                    </div>
+                                </label>
+                            )}
 
                             {/* Switch Egg toggle */}
                             <label className={'flex items-start gap-3 p-3 bg-gray-800/80 border border-gray-700/70 rounded-xl cursor-pointer hover:bg-gray-800 transition-colors'}>

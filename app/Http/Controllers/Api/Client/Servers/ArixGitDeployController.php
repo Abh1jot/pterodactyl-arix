@@ -195,15 +195,25 @@ class ArixGitDeployController extends ClientApiController
         $expectedSecret = $config['webhook_secret'] ?? '';
         $providedSecret = $request->query('secret') ?? $request->header('X-Webhook-Secret');
 
-        $hubSignature = $request->header('X-Hub-Signature-256');
-        if (!empty($hubSignature) && !empty($expectedSecret)) {
-            $computedSignature = 'sha256=' . hash_hmac('sha256', $request->getContent(), $expectedSecret);
-            if (!hash_equals($computedSignature, $hubSignature)) {
-                return new JsonResponse(['error' => 'Invalid HMAC signature.'], 403);
+        if (!empty($expectedSecret)) {
+            $hubSignature = $request->header('X-Hub-Signature-256');
+            if (!empty($hubSignature)) {
+                // GitHub sends X-Hub-Signature-256: sha256=<hmac>
+                $computedSignature = 'sha256=' . hash_hmac('sha256', $request->getContent(), $expectedSecret);
+                if (!hash_equals($computedSignature, $hubSignature)) {
+                    return new JsonResponse(['error' => 'Invalid HMAC signature.'], 403);
+                }
+            } elseif (!empty($providedSecret)) {
+                // Fall back to plain query-param secret
+                if (!hash_equals($expectedSecret, (string) $providedSecret)) {
+                    return new JsonResponse(['error' => 'Unauthorized webhook secret.'], 403);
+                }
+            } else {
+                // Secret configured but no auth method provided — reject
+                return new JsonResponse(['error' => 'Webhook authentication required.'], 403);
             }
-        } elseif (!empty($expectedSecret) && !hash_equals($expectedSecret, (string) $providedSecret)) {
-            return new JsonResponse(['error' => 'Unauthorized webhook secret.'], 403);
         }
+        // If no secret is configured, allow (user opted out of security)
 
         // Trigger deploy
         return $this->deploy(new Request(), $server);
