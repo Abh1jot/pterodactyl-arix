@@ -51,6 +51,7 @@ Route::group(['prefix' => 'arix'], function () {
 
     Route::get('/trustpilot', [Admin\Arix\ArixTrustpilotController::class, 'index'])->name('admin.arix.trustpilot');
     Route::post('/trustpilot', [Admin\Arix\ArixTrustpilotController::class, 'store']);
+    Route::post('/trustpilot/reset-timers', [Admin\Arix\ArixTrustpilotController::class, 'resetTimers'])->name('admin.arix.trustpilot.reset-timers');
 
     Route::get('/mail-manager', [Admin\Arix\ArixMailManagerController::class, 'index'])->name('admin.arix.mailmanager');
     Route::post('/mail-manager/broadcast', [Admin\Arix\ArixMailManagerController::class, 'broadcast'])->name('admin.arix.mailmanager.broadcast');

@@ -125,8 +125,10 @@ export interface SiteSettings {
         trustpilot_button_position?: 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left';
         trustpilot_button_bg?: string;
         trustpilot_button_fg?: string;
+        trustpilot_button_action?: 'modal' | 'url';
         trustpilot_popup_enabled?: boolean;
         trustpilot_popup_frequency?: number;
+        trustpilot_prompt_version?: number;
         trustpilot_popup_title?: string;
         trustpilot_popup_message?: string;
         trustpilot_popup_dismiss?: string;
