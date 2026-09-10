@@ -6,7 +6,7 @@ import {
     LuLayers, LuPlus, LuRotateCcw, LuCheck, LuTrash2, LuDownload, 
     LuCopy, LuSearch, LuFileArchive, LuFolder, LuHardDrive, LuFlame, 
     LuSparkles, LuCompass, LuUpload, LuAlertTriangle,
-    LuRefreshCw, LuArchive, LuInfo
+    LuRefreshCw, LuArchive, LuInfo, LuTrees
 } from 'react-icons/lu';
 import { Button } from '@/components/elements/button/index';
 import Spinner from '@/components/elements/Spinner';
@@ -711,8 +711,10 @@ export default () => {
                                                     <LuFlame className={'w-5 h-5'} />
                                                 ) : world.dimensionType === 'the_end' ? (
                                                     <LuSparkles className={'w-5 h-5'} />
-                                                ) : (
+                                                ) : LuTrees ? (
                                                     <LuTrees className={'w-5 h-5'} />
+                                                ) : (
+                                                    <LuCompass className={'w-5 h-5'} />
                                                 )}
                                             </div>
 
