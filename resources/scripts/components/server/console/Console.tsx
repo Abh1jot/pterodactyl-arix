@@ -15,7 +15,6 @@ import { debounce } from 'debounce';
 import { usePersistedState } from '@/plugins/usePersistedState';
 import { SocketEvent, SocketRequest } from '@/components/server/events';
 import PowerButtons from '@/components/server/console/PowerButtons';
-import GeyserCrossplayButton from '@/components/server/console/GeyserCrossplayButton';
 import classNames from 'classnames';
 import copy from 'copy-to-clipboard';
 import { ArrowsExpandIcon, ClipboardIcon, ClipboardCheckIcon, TrashIcon } from '@heroicons/react/outline'
@@ -356,7 +355,6 @@ export default ({ fullConsole }: Props) => {
                     ))}
                 </div>
                 <div className={'flex items-center gap-x-2'}>
-                    <GeyserCrossplayButton />
                     <Tooltip content={t('clear-console')} placement='bottom'>
                         <button onClick={ClearTerminal} className={'block text-gray-200 hover:text-gray-100 duration-300'}>
                             <TrashIcon className={'w-5'}/>

@@ -24,6 +24,7 @@ return [
     'worlds' => 'Worlds',
     'vanillatweaks' => 'Vanilla Tweaks',
     'versions' => 'Version Changer',
+    'crossplay' => 'Bedrock Crossplay',
     'schedules' => 'Schedules',
     'users' => 'Users',
     'startup' => 'Startup',

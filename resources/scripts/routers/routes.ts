@@ -38,6 +38,7 @@ const VanillaTweaksContainer = lazy(() => import('@/components/server/vanillatwe
 const VersionChangerContainer = lazy(() => import('@/components/server/versions/VersionChangerContainer'));
 const PlayerManagerContainer = lazy(() => import('@/components/server/players/PlayerManagerContainer'));
 const PropertiesContainer = lazy(() => import('@/components/server/properties/PropertiesContainer'));
+const CrossplayContainer = lazy(() => import('@/components/server/crossplay/CrossplayContainer'));
 
 const EnvManagerContainer = lazy(() => import('@/components/server/env/EnvManagerContainer'));
 const PackageManagerContainer = lazy(() => import('@/components/server/packages/PackageManagerContainer'));
@@ -276,6 +277,14 @@ export default {
                 name: 'properties',
                 icon: [HiOutlineAdjustments, HiAdjustments, LuSliders, RiSoundModuleLine, RiSoundModuleFill],
                 component: PropertiesContainer,
+            },
+            {
+                path: '/crossplay',
+                permission: 'file.*',
+                name: 'crossplay',
+                nestId: 1,
+                icon: [HiOutlineGlobeAlt, HiGlobeAlt, LuGlobe, RiEarthLine, RiEarthFill],
+                component: CrossplayContainer,
             },
             {
                 path: '/env',
