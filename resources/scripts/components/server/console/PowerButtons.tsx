@@ -6,6 +6,7 @@ import { StopIcon, RefreshIcon, PlayIcon, MinusCircleIcon } from '@heroicons/rea
 import { PowerAction } from '@/components/server/console/ServerConsoleContainer';
 import { Dialog } from '@/components/elements/dialog';
 import { useTranslation } from 'react-i18next';
+import GeyserCrossplayButton from '@/components/server/console/GeyserCrossplayButton';
 
 interface PowerButtonProps {
     icons?: boolean;
@@ -17,6 +18,7 @@ export default ({ className, icons }: PowerButtonProps) => {
     const [open, setOpen] = useState(false);
     const status = ServerContext.useStoreState((state) => state.status.value);
     const instance = ServerContext.useStoreState((state) => state.socket.instance);
+    const nestId = ServerContext.useStoreState((state) => state.server.data?.nestId);
 
     const killable = status === 'stopping';
     const onButtonClick = (
@@ -40,8 +42,13 @@ export default ({ className, icons }: PowerButtonProps) => {
         }
     }, [status]);
 
+    const isMinecraft = nestId === 1;
+    const computedClassName = (isMinecraft && className?.includes('grid-cols-3'))
+        ? className.replace('grid-cols-3', 'grid-cols-4')
+        : className;
+
     return (
-        <div className={className}>
+        <div className={computedClassName}>
             <Dialog.Confirm
                 open={open}
                 hideCloseIcon
@@ -77,6 +84,11 @@ export default ({ className, icons }: PowerButtonProps) => {
                     {!icons && <>{killable ? t('kill') : t('stop')}</>}
                 </Button.Danger>
             </Can>
+            {isMinecraft && (
+                <Can action={'file.*'}>
+                    <GeyserCrossplayButton icons={icons} />
+                </Can>
+            )}
         </div>
     );
 };

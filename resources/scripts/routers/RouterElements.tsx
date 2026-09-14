@@ -124,11 +124,6 @@ const shouldDisplayRoute = (route: any, nestId?: number, eggId?: number, arixSet
         return false;
     }
 
-    // Dynamic Addon Filtering: Bedrock Crossplay
-    if (route.path === '/crossplay') {
-        return nestId === 1;
-    }
-
     // Dynamic Addon Filtering: .env Secrets Manager
     if (route.path === '/env') {
         if (arixSettings?.env_enabled === false || String(arixSettings?.env_enabled) === 'false') {

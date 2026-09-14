@@ -1,0 +1,555 @@
+import React, { useEffect, useState, useMemo } from 'react';
+import { ServerContext } from '@/state/server';
+import { Dialog } from '@/components/elements/dialog';
+import { Button } from '@/components/elements/button/index';
+import Spinner from '@/components/elements/Spinner';
+import pullFile from '@/api/server/files/pullFile';
+import loadDirectory from '@/api/server/files/loadDirectory';
+import createDirectory from '@/api/server/files/createDirectory';
+import saveFileContents from '@/api/server/files/saveFileContents';
+import getFileContents from '@/api/server/files/getFileContents';
+import deleteFiles from '@/api/server/files/deleteFiles';
+import { GeyserLogo } from '@/components/server/versions/SoftwareLogos';
+import copy from 'copy-to-clipboard';
+import { 
+    LuCheck, 
+    LuRefreshCw, 
+    LuTrash2, 
+    LuSparkles, 
+    LuAlertTriangle,
+    LuGlobe,
+    LuShieldCheck,
+    LuPower,
+    LuCopy,
+    LuCheckCheck
+} from 'react-icons/lu';
+import { useServerSoftwareDetector } from '@/plugins/useServerSoftwareDetector';
+
+export interface PlatformProfile {
+    platform: 'spigot' | 'velocity' | 'bungeecord' | 'fabric' | 'neoforge' | 'unsupported' | 'bedrock';
+    platformName: string;
+    directory: string;
+    geyserKey: string;
+    floodgateKey?: string;
+    configDir: string;
+    configPath: string;
+    supportsCrossplay: boolean;
+    reason?: string;
+}
+
+interface Props {
+    open: boolean;
+    onClose: () => void;
+    onStatusChange?: (installed: boolean) => void;
+}
+
+export const GeyserCrossplayModal: React.FC<Props> = ({ open, onClose, onStatusChange }) => {
+    const uuid = ServerContext.useStoreState((state) => state.server.data!.uuid);
+    const eggName = ServerContext.useStoreState((state) => state.server.data?.eggName || '');
+    const allocations = ServerContext.useStoreState((state) => state.server.data?.allocations || []);
+    const instance = ServerContext.useStoreState((state) => state.socket.instance);
+    const serverStatus = ServerContext.useStoreState((state) => state.status.value);
+    const softwareCap = useServerSoftwareDetector();
+
+    const [scanning, setScanning] = useState<boolean>(true);
+    const [isInstalled, setIsInstalled] = useState<boolean>(false);
+    const [geyserFound, setGeyserFound] = useState<string | null>(null);
+    const [floodgateFound, setFloodgateFound] = useState<string | null>(null);
+    const [status, setStatus] = useState<'idle' | 'installing' | 'restarting' | 'configuring' | 'success' | 'error' | 'uninstalling'>('idle');
+    const [stepMessage, setStepMessage] = useState<string>('');
+    const [errorMessage, setErrorMessage] = useState<string | null>(null);
+    const [copiedField, setCopiedField] = useState<'address' | 'port' | null>(null);
+
+    // Primary allocation details
+    const primaryAllocation = useMemo(() => {
+        return allocations.find((a) => a.isDefault) || allocations[0];
+    }, [allocations]);
+
+    const bedrockAddress = primaryAllocation?.alias || primaryAllocation?.ip || 'Server IP';
+    const bedrockPort = primaryAllocation?.port || 25565;
+
+    // Resolve platform profile
+    const profile = useMemo((): PlatformProfile => {
+        const lowerEgg = eggName.toLowerCase();
+
+        if (softwareCap.isBedrock || lowerEgg.includes('bedrock')) {
+            return {
+                platform: 'bedrock',
+                platformName: 'Bedrock Dedicated Server',
+                directory: '/',
+                geyserKey: '',
+                configDir: '',
+                configPath: '',
+                supportsCrossplay: false,
+                reason: 'This server is already running native Minecraft Bedrock Edition.',
+            };
+        }
+
+        if (lowerEgg.includes('velocity') || softwareCap.softwareName.toLowerCase().includes('velocity')) {
+            return {
+                platform: 'velocity',
+                platformName: 'Velocity Proxy',
+                directory: '/plugins',
+                geyserKey: 'velocity',
+                floodgateKey: 'velocity',
+                configDir: '/plugins/Geyser-Velocity',
+                configPath: '/plugins/Geyser-Velocity/config.yml',
+                supportsCrossplay: true,
+            };
+        }
+
+        if (lowerEgg.includes('bungee') || lowerEgg.includes('waterfall') || softwareCap.softwareName.toLowerCase().includes('proxy')) {
+            return {
+                platform: 'bungeecord',
+                platformName: 'BungeeCord / Waterfall',
+                directory: '/plugins',
+                geyserKey: 'bungeecord',
+                floodgateKey: 'bungee',
+                configDir: '/plugins/Geyser-BungeeCord',
+                configPath: '/plugins/Geyser-BungeeCord/config.yml',
+                supportsCrossplay: true,
+            };
+        }
+
+        if (lowerEgg.includes('fabric') || lowerEgg.includes('quilt') || softwareCap.softwareName.toLowerCase().includes('fabric')) {
+            return {
+                platform: 'fabric',
+                platformName: 'Fabric Loader',
+                directory: '/mods',
+                geyserKey: 'fabric',
+                floodgateKey: 'fabric',
+                configDir: '/config/Geyser-Fabric',
+                configPath: '/config/Geyser-Fabric/config.yml',
+                supportsCrossplay: true,
+            };
+        }
+
+        if (lowerEgg.includes('neoforge') || softwareCap.softwareName.toLowerCase().includes('neoforge')) {
+            return {
+                platform: 'neoforge',
+                platformName: 'NeoForge Loader',
+                directory: '/mods',
+                geyserKey: 'neoforge',
+                configDir: '/config/Geyser-NeoForge',
+                configPath: '/config/Geyser-NeoForge/config.yml',
+                supportsCrossplay: true,
+            };
+        }
+
+        if (
+            softwareCap.supportsPlugins ||
+            lowerEgg.includes('paper') ||
+            lowerEgg.includes('purpur') ||
+            lowerEgg.includes('spigot') ||
+            lowerEgg.includes('sponge')
+        ) {
+            return {
+                platform: 'spigot',
+                platformName: 'Paper / Purpur / Spigot',
+                directory: '/plugins',
+                geyserKey: 'spigot',
+                floodgateKey: 'spigot',
+                configDir: '/plugins/Geyser-Spigot',
+                configPath: '/plugins/Geyser-Spigot/config.yml',
+                supportsCrossplay: true,
+            };
+        }
+
+        return {
+            platform: 'unsupported',
+            platformName: 'Vanilla Minecraft',
+            directory: '/plugins',
+            geyserKey: '',
+            configDir: '',
+            configPath: '',
+            supportsCrossplay: false,
+            reason: 'Vanilla Minecraft does not support plugins or mods. Please switch to Paper or Purpur in Version Changer to enable Crossplay.',
+        };
+    }, [eggName, softwareCap]);
+
+    // Check directory on mount or when opened
+    const scanForGeyser = async () => {
+        if (!profile.supportsCrossplay) {
+            setScanning(false);
+            return;
+        }
+
+        setScanning(true);
+        try {
+            const files = await loadDirectory(uuid, profile.directory);
+            const foundGeyser = files.find(f => f.name.toLowerCase().includes('geyser') && f.name.endsWith('.jar'));
+            const foundFloodgate = files.find(f => f.name.toLowerCase().includes('floodgate') && f.name.endsWith('.jar'));
+
+            if (foundGeyser) {
+                setIsInstalled(true);
+                setGeyserFound(foundGeyser.name);
+                setFloodgateFound(foundFloodgate ? foundFloodgate.name : null);
+                onStatusChange?.(true);
+            } else {
+                setIsInstalled(false);
+                setGeyserFound(null);
+                setFloodgateFound(null);
+                onStatusChange?.(false);
+            }
+        } catch {
+            setIsInstalled(false);
+            setGeyserFound(null);
+            setFloodgateFound(null);
+            onStatusChange?.(false);
+        } finally {
+            setScanning(false);
+        }
+    };
+
+    useEffect(() => {
+        if (open) {
+            scanForGeyser();
+        }
+    }, [open, uuid, profile]);
+
+    const handleCopy = (field: 'address' | 'port', val: string | number) => {
+        copy(String(val));
+        setCopiedField(field);
+        setTimeout(() => setCopiedField(null), 2000);
+    };
+
+    // 1-Click Installation: Download -> Restart -> Edit Port
+    const handleInstall = async () => {
+        if (!profile.supportsCrossplay) return;
+
+        setStatus('installing');
+        setErrorMessage(null);
+
+        try {
+            // Step 1: Resolve direct download links from Geyser API
+            setStepMessage('Resolving direct download links from GeyserMC API...');
+            const geyserApiRes = await fetch('https://download.geysermc.org/v2/projects/geyser/versions/latest/builds/latest');
+            if (!geyserApiRes.ok) throw new Error('Failed to query GeyserMC API.');
+            const geyserData = await geyserApiRes.json();
+
+            const geyserFilename = geyserData?.downloads?.[profile.geyserKey]?.name || `Geyser-${profile.platformName}.jar`;
+            // DIRECT URL without redirects
+            const directGeyserUrl = `https://download.geysermc.org/v2/projects/geyser/versions/${geyserData.version}/builds/${geyserData.build}/downloads/${profile.geyserKey}`;
+
+            // Resolve Floodgate
+            let directFloodgateUrl = '';
+            let floodgateFilename = '';
+            if (profile.floodgateKey === 'fabric') {
+                directFloodgateUrl = 'https://cdn.modrinth.com/data/bWrNNfkb/versions/BtLfDqqR/floodgate-fabric-2.2.0-SNAPSHOT%2Bbuild.12.jar';
+                floodgateFilename = 'floodgate-fabric.jar';
+            } else if (profile.floodgateKey) {
+                try {
+                    const fgRes = await fetch('https://download.geysermc.org/v2/projects/floodgate/versions/latest/builds/latest');
+                    if (fgRes.ok) {
+                        const fgData = await fgRes.json();
+                        floodgateFilename = fgData?.downloads?.[profile.floodgateKey]?.name || `floodgate-${profile.floodgateKey}.jar`;
+                        directFloodgateUrl = `https://download.geysermc.org/v2/projects/floodgate/versions/${fgData.version}/builds/${fgData.build}/downloads/${profile.floodgateKey}`;
+                    }
+                } catch (e) {
+                    console.warn('Could not fetch floodgate build info:', e);
+                }
+            }
+
+            // Step 2: Ensure target directory exists
+            setStepMessage(`Preparing ${profile.directory} directory...`);
+            await createDirectory(uuid, '/', profile.directory.replace('/', '')).catch(() => {});
+
+            // Step 3: Trigger Wings pull (background mode)
+            setStepMessage(`Downloading GeyserMC (${geyserFilename})...`);
+            await pullFile(uuid, directGeyserUrl, profile.directory, geyserFilename);
+
+            if (directFloodgateUrl && floodgateFilename) {
+                setStepMessage(`Downloading Floodgate (${floodgateFilename})...`);
+                await pullFile(uuid, directFloodgateUrl, profile.directory, floodgateFilename);
+            }
+
+            // Step 4: Poll to verify files arrived
+            setStepMessage('Verifying download completion...');
+            for (let i = 0; i < 12; i++) {
+                await new Promise((r) => setTimeout(r, 1200));
+                const checkFiles = await loadDirectory(uuid, profile.directory).catch(() => []);
+                const found = checkFiles.some((f) => f.name.toLowerCase().includes('geyser'));
+                if (found) break;
+            }
+
+            // Step 5: Give server a restart to initialize Geyser
+            setStatus('restarting');
+            setStepMessage('Restarting server to initialize Geyser & Floodgate...');
+            if (instance) {
+                instance.send('set state', serverStatus === 'offline' ? 'start' : 'restart');
+            }
+
+            // Wait 6 seconds for the server to spin up and create config files
+            await new Promise((r) => setTimeout(r, 6000));
+
+            // Step 6: Edit config.yml to server's port
+            setStatus('configuring');
+            setStepMessage(`Setting Bedrock port to server port (${bedrockPort})...`);
+
+            const configParentDir = profile.configDir.substring(0, profile.configDir.lastIndexOf('/')) || '/';
+            const configFolderName = profile.configDir.split('/').pop() || 'Geyser-Spigot';
+            await createDirectory(uuid, configParentDir, configFolderName).catch(() => {});
+
+            // Poll for existing config or create starter
+            let configText = '';
+            for (let i = 0; i < 6; i++) {
+                try {
+                    configText = await getFileContents(uuid, profile.configPath);
+                    if (configText && configText.length > 10) break;
+                } catch {
+                    // Not ready yet
+                }
+                await new Promise((r) => setTimeout(r, 1500));
+            }
+
+            if (configText && configText.length > 10) {
+                let updated = configText;
+
+                // Configure port: <bedrockPort>
+                if (/port:\s*\d+/.test(updated)) {
+                    updated = updated.replace(/port:\s*\d+/, `port: ${bedrockPort}`);
+                }
+
+                // Configure clone-remote-port: true
+                if (updated.includes('clone-remote-port:')) {
+                    updated = updated.replace(/clone-remote-port:\s*(false|true)/i, 'clone-remote-port: true');
+                } else if (updated.includes('bedrock:')) {
+                    updated = updated.replace(/bedrock:/, 'bedrock:\n  clone-remote-port: true');
+                }
+
+                // Configure auth-type: floodgate
+                if (updated.includes('auth-type:')) {
+                    updated = updated.replace(/auth-type:\s*["']?\w+["']?/i, 'auth-type: floodgate');
+                } else if (updated.includes('remote:')) {
+                    updated = updated.replace(/remote:/, 'remote:\n  auth-type: floodgate');
+                }
+
+                await saveFileContents(uuid, profile.configPath, updated);
+            } else {
+                // Write initial config with exact server port
+                const starterConfig = `# Generated by Azion Bedrock Crossplay
+bedrock:
+  address: 0.0.0.0
+  port: ${bedrockPort}
+  clone-remote-port: true
+remote:
+  address: auto
+  auth-type: floodgate
+`;
+                try {
+                    await saveFileContents(uuid, profile.configPath, starterConfig);
+                } catch (e) {
+                    console.warn('Config write notice:', e);
+                }
+            }
+
+            // Reload Geyser in console if already running
+            if (instance) {
+                instance.send('send command', 'geyser reload');
+            }
+
+            setStepMessage(`Crossplay enabled successfully on port ${bedrockPort}!`);
+            setStatus('success');
+            setIsInstalled(true);
+            setGeyserFound(geyserFilename);
+            if (floodgateFilename) setFloodgateFound(floodgateFilename);
+            onStatusChange?.(true);
+        } catch (err: any) {
+            console.error('Geyser install error:', err);
+            setStatus('error');
+            setErrorMessage(err?.response?.data?.message || err?.message || 'Failed to install GeyserMC. Please check disk space.');
+        }
+    };
+
+    // Uninstall
+    const handleUninstall = async () => {
+        setStatus('uninstalling');
+        setErrorMessage(null);
+
+        try {
+            setStepMessage('Removing Geyser and Floodgate files...');
+            const filesToRemove: string[] = [];
+            if (geyserFound) filesToRemove.push(geyserFound);
+            if (floodgateFound) filesToRemove.push(floodgateFound);
+
+            if (filesToRemove.length > 0) {
+                await deleteFiles(uuid, profile.directory, filesToRemove);
+            }
+
+            // Give a restart if running
+            if (instance && serverStatus !== 'offline') {
+                instance.send('set state', 'restart');
+            }
+
+            setIsInstalled(false);
+            setGeyserFound(null);
+            setFloodgateFound(null);
+            setStatus('idle');
+            onStatusChange?.(false);
+        } catch (err: any) {
+            console.error('Geyser uninstall error:', err);
+            setStatus('error');
+            setErrorMessage(err?.response?.data?.message || err?.message || 'Failed to remove files.');
+        }
+    };
+
+    const isBusy = status === 'installing' || status === 'restarting' || status === 'configuring' || status === 'uninstalling';
+
+    return (
+        <Dialog open={open} onClose={isBusy ? () => {} : onClose} title={'Bedrock Crossplay Setup'}>
+            <div className={'space-y-4 max-w-lg'}>
+                {/* Header Profile Info */}
+                <div className={'flex items-center gap-3.5 bg-gray-800/80 p-3.5 rounded-xl border border-gray-700/60'}>
+                    <div className={'w-12 h-12 rounded-xl bg-gradient-to-tr from-sky-500/20 to-emerald-500/20 border border-sky-500/30 flex items-center justify-center flex-shrink-0'}>
+                        <GeyserLogo className={'w-9 h-9'} />
+                    </div>
+                    <div className={'flex-1 min-w-0'}>
+                        <div className={'flex items-center gap-2'}>
+                            <h4 className={'text-sm font-bold text-gray-100 truncate'}>Bedrock Edition Crossplay</h4>
+                            {isInstalled ? (
+                                <span className={'px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center gap-1'}>
+                                    <span className={'w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse'} /> Active
+                                </span>
+                            ) : (
+                                <span className={'px-2 py-0.5 rounded text-[10px] font-semibold bg-gray-700 text-gray-300'}>
+                                    Ready
+                                </span>
+                            )}
+                        </div>
+                        <p className={'text-xs text-gray-400 mt-0.5 truncate'}>
+                            Platform: <span className={'text-gray-200 font-medium'}>{profile.platformName}</span>
+                        </p>
+                    </div>
+                </div>
+
+                {/* Progress message */}
+                {isBusy && (
+                    <div className={'bg-sky-500/10 border border-sky-500/30 rounded-xl p-3 flex items-center gap-2.5 text-xs text-sky-300 shadow-sm'}>
+                        <Spinner size={'small'} />
+                        <span className={'font-medium'}>{stepMessage}</span>
+                    </div>
+                )}
+
+                {/* Success Banner */}
+                {status === 'success' && (
+                    <div className={'bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-3 text-xs text-emerald-300 flex items-center gap-2'}>
+                        <LuCheck className={'w-4 h-4 text-emerald-400 flex-shrink-0'} />
+                        <span>{stepMessage}</span>
+                    </div>
+                )}
+
+                {/* Error Banner */}
+                {status === 'error' && errorMessage && (
+                    <div className={'bg-rose-500/10 border border-rose-500/30 rounded-xl p-3 text-xs text-rose-300 flex items-start gap-2'}>
+                        <LuAlertTriangle className={'w-4 h-4 text-rose-400 flex-shrink-0 mt-0.5'} />
+                        <div>
+                            <p className={'font-semibold'}>Setup Failed</p>
+                            <p className={'mt-0.5 text-gray-300'}>{errorMessage}</p>
+                        </div>
+                    </div>
+                )}
+
+                {/* Bedrock Connection Details (IP & Port) */}
+                <div className={'bg-gray-800/60 p-3 rounded-xl border border-gray-700/60 space-y-2'}>
+                    <div className={'flex items-center justify-between text-xs'}>
+                        <span className={'font-semibold text-gray-200 flex items-center gap-1.5'}>
+                            <LuGlobe className={'w-3.5 h-3.5 text-sky-400'} /> Bedrock Connection Info
+                        </span>
+                        <span className={'text-[10px] text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20'}>
+                            Port Cloned
+                        </span>
+                    </div>
+
+                    <div className={'grid grid-cols-2 gap-2 text-xs'}>
+                        <div className={'bg-gray-900/60 p-2 rounded-lg border border-gray-700/50 flex items-center justify-between'}>
+                            <div className={'truncate mr-2'}>
+                                <span className={'text-[10px] text-gray-400 block'}>Address</span>
+                                <span className={'font-mono text-gray-200 font-semibold select-all text-xs truncate block'}>{bedrockAddress}</span>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => handleCopy('address', bedrockAddress)}
+                                className={'p-1 rounded text-gray-400 hover:text-white transition-colors'}
+                                title="Copy Address"
+                            >
+                                {copiedField === 'address' ? <LuCheckCheck className={'w-3.5 h-3.5 text-emerald-400'} /> : <LuCopy className={'w-3.5 h-3.5'} />}
+                            </button>
+                        </div>
+
+                        <div className={'bg-gray-900/60 p-2 rounded-lg border border-gray-700/50 flex items-center justify-between'}>
+                            <div>
+                                <span className={'text-[10px] text-gray-400 block'}>Port</span>
+                                <span className={'font-mono text-emerald-400 font-semibold select-all text-xs'}>{bedrockPort}</span>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => handleCopy('port', bedrockPort)}
+                                className={'p-1 rounded text-gray-400 hover:text-white transition-colors'}
+                                title="Copy Port"
+                            >
+                                {copiedField === 'port' ? <LuCheckCheck className={'w-3.5 h-3.5 text-emerald-400'} /> : <LuCopy className={'w-3.5 h-3.5'} />}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                {/* 1-Click Workflow Explainer */}
+                <div className={'text-xs text-gray-400 space-y-1 bg-gray-800/40 p-3 rounded-xl border border-gray-700/40'}>
+                    <p className={'font-semibold text-gray-300 text-[11px] uppercase tracking-wider'}>What 1-Click Setup Does:</p>
+                    <ul className={'space-y-1 text-gray-300 text-[11px] list-disc list-inside mt-1'}>
+                        <li>Downloads <span className={'text-sky-300 font-medium'}>GeyserMC</span> + <span className={'text-emerald-300 font-medium'}>Floodgate</span> (Xbox auth bypass)</li>
+                        <li>Gives the server a restart to initialize plugin dependencies</li>
+                        <li>Configures Geyser to listen on server port <span className={'font-mono text-emerald-400 font-bold'}>{bedrockPort}</span></li>
+                    </ul>
+                </div>
+
+                {/* Unsupported warning */}
+                {!profile.supportsCrossplay && (
+                    <div className={'bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 text-xs text-amber-200'}>
+                        <p className={'font-semibold text-amber-300'}>Not Supported</p>
+                        <p className={'mt-0.5 leading-relaxed'}>{profile.reason}</p>
+                    </div>
+                )}
+
+                {/* Actions */}
+                <div className={'flex items-center justify-end gap-2 pt-2 border-t border-gray-700'}>
+                    <Button.Text disabled={isBusy} onClick={onClose} size={'small'}>
+                        Close
+                    </Button.Text>
+
+                    {profile.supportsCrossplay && isInstalled && (
+                        <Button.Danger
+                            disabled={isBusy}
+                            onClick={handleUninstall}
+                            size={'small'}
+                            className={'flex items-center gap-1 text-xs'}
+                        >
+                            <LuTrash2 className={'w-3.5 h-3.5'} /> Uninstall
+                        </Button.Danger>
+                    )}
+
+                    {profile.supportsCrossplay && (
+                        <Button.Success
+                            disabled={isBusy}
+                            onClick={handleInstall}
+                            size={'small'}
+                            className={'flex items-center gap-1.5 font-semibold text-xs'}
+                        >
+                            {isInstalled ? (
+                                <>
+                                    <LuRefreshCw className={'w-3.5 h-3.5'} /> Re-apply Setup & Restart
+                                </>
+                            ) : (
+                                <>
+                                    <LuSparkles className={'w-3.5 h-3.5'} /> Enable Crossplay (1-Click)
+                                </>
+                            )}
+                        </Button.Success>
+                    )}
+                </div>
+            </div>
+        </Dialog>
+    );
+};
+
+export default GeyserCrossplayModal;
