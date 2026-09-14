@@ -74,18 +74,55 @@ trait UpgradesLegacyEggScripts
             $script = str_replace('https://api.papermc.io/v2', 'https://fill.papermc.io/v3', $script);
         }
 
+        // Clean up or neutralize any legacy echo lines that mention curl before touching curl commands.
+        // This prevents nested unescaped quotes which cause syntax error near unexpected token '(' in sh/ash.
+        $script = str_replace(
+            'echo -e "Running curl -o ${SERVER_JARFILE} ${DOWNLOAD_URL}"',
+            'echo -e "Downloading ${SERVER_JARFILE} from ${DOWNLOAD_URL}..."',
+            $script
+        );
+        $script = str_replace(
+            'echo -e "running: curl -o ${SERVER_JARFILE} $DOWNLOAD_URL"',
+            'echo -e "Downloading ${SERVER_JARFILE} from $DOWNLOAD_URL..."',
+            $script
+        );
+        $script = str_replace(
+            'echo -e "Running curl -sSLf --user-agent \"Pterodactyl (https://pterodactyl.io)\" --retry 3 -o ${SERVER_JARFILE} \"${DOWNLOAD_URL}\""',
+            'echo -e "Downloading ${SERVER_JARFILE} from ${DOWNLOAD_URL}..."',
+            $script
+        );
+        $script = str_replace(
+            'echo -e "Running curl -sSLf --user-agent \"${USER_AGENT}\" -o ${SERVER_JARFILE} ${DOWNLOAD_URL}"',
+            'echo -e "Downloading ${SERVER_JARFILE} from ${DOWNLOAD_URL}..."',
+            $script
+        );
+
         // Ensure curl follows redirects (-L), fails on HTTP errors (-f), retries, and uses user-agent
         if (str_contains($script, 'curl -o ${SERVER_JARFILE} ${DOWNLOAD_URL}')) {
             $script = str_replace(
                 'curl -o ${SERVER_JARFILE} ${DOWNLOAD_URL}',
-                'curl -sSLf --user-agent "Pterodactyl (https://pterodactyl.io)" --retry 3 -o ${SERVER_JARFILE} "${DOWNLOAD_URL}"',
+                'curl -sSLf --user-agent "Pterodactyl (https://pterodactyl.io)" --retry 3 -o "${SERVER_JARFILE}" "${DOWNLOAD_URL}"',
+                $script
+            );
+        }
+        if (str_contains($script, 'curl -o ${SERVER_JARFILE} $DOWNLOAD_URL')) {
+            $script = str_replace(
+                'curl -o ${SERVER_JARFILE} $DOWNLOAD_URL',
+                'curl -sSLf --user-agent "Pterodactyl (https://pterodactyl.io)" --retry 3 -o "${SERVER_JARFILE}" "$DOWNLOAD_URL"',
                 $script
             );
         }
 
-        // Protect against corrupt or incomplete jar files (< 100KB)
+        // Upgrade legacy corrupt check to include fallback restoration if present
+        $script = str_replace(
+            "if [ -f \"\${SERVER_JARFILE}\" ] && [ $(wc -c < \"\${SERVER_JARFILE}\") -lt 100000 ]; then\n    echo -e \"ERROR: Downloaded jar file is corrupt or incomplete (<100KB). Removing corrupt binary.\"\n    rm -f \"\${SERVER_JARFILE}\"\n    exit 1\nfi",
+            "if [ -f \"\${SERVER_JARFILE}\" ]; then\n    FILE_SIZE=$(wc -c < \"\${SERVER_JARFILE}\" | tr -d ' ')\n    if [ -n \"\${FILE_SIZE}\" ] && [ \"\${FILE_SIZE}\" -lt 100000 ]; then\n        echo -e \"ERROR: Downloaded jar file is corrupt or incomplete (\${FILE_SIZE} bytes < 100KB). Removing corrupt binary.\"\n        rm -f \"\${SERVER_JARFILE}\"\n        if [ -f \"\${SERVER_JARFILE}.old\" ]; then\n            echo -e \"Restoring previous \${SERVER_JARFILE}.old...\"\n            mv \"\${SERVER_JARFILE}.old\" \"\${SERVER_JARFILE}\"\n        fi\n        exit 1\n    fi\nfi",
+            $script
+        );
+
+        // Protect against corrupt or incomplete jar files (< 100KB) if not already guarded
         if (str_contains($script, 'SERVER_JARFILE') && !str_contains($script, 'corrupt or incomplete')) {
-            $script .= "\n\nif [ -f \"\${SERVER_JARFILE}\" ] && [ $(wc -c < \"\${SERVER_JARFILE}\") -lt 100000 ]; then\n    echo -e \"ERROR: Downloaded jar file is corrupt or incomplete (<100KB). Removing corrupt binary.\"\n    rm -f \"\${SERVER_JARFILE}\"\n    exit 1\nfi\n";
+            $script .= "\n\nif [ -f \"\${SERVER_JARFILE}\" ]; then\n    FILE_SIZE=$(wc -c < \"\${SERVER_JARFILE}\" | tr -d ' ')\n    if [ -n \"\${FILE_SIZE}\" ] && [ \"\${FILE_SIZE}\" -lt 100000 ]; then\n        echo -e \"ERROR: Downloaded jar file is corrupt or incomplete (\${FILE_SIZE} bytes < 100KB). Removing corrupt binary.\"\n        rm -f \"\${SERVER_JARFILE}\"\n        if [ -f \"\${SERVER_JARFILE}.old\" ]; then\n            echo -e \"Restoring previous \${SERVER_JARFILE}.old...\"\n            mv \"\${SERVER_JARFILE}.old\" \"\${SERVER_JARFILE}\"\n        fi\n        exit 1\n    fi\nfi\n";
         }
 
         return $script;
