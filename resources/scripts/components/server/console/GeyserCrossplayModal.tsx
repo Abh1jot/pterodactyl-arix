@@ -396,7 +396,7 @@ remote:
     const isBusy = status === 'installing' || status === 'restarting' || status === 'configuring' || status === 'uninstalling';
 
     return (
-        <Dialog open={open} onClose={isBusy ? () => {} : onClose} title={'Bedrock Crossplay Setup'}>
+        <Dialog open={open} onClose={isBusy ? () => {} : onClose} title={'Enable Bedrock/Mobile Players Crossplay'}>
             <div className={'space-y-4 max-w-lg'}>
                 {/* Header Profile Info */}
                 <div className={'flex items-center gap-3.5 bg-gray-800/80 p-3.5 rounded-xl border border-gray-700/60'}>
@@ -405,7 +405,7 @@ remote:
                     </div>
                     <div className={'flex-1 min-w-0'}>
                         <div className={'flex items-center gap-2'}>
-                            <h4 className={'text-sm font-bold text-gray-100 truncate'}>Bedrock Edition Crossplay</h4>
+                            <h4 className={'text-sm font-bold text-gray-100 truncate'}>Enable Bedrock/Mobile Players Crossplay</h4>
                             {isInstalled ? (
                                 <span className={'px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center gap-1'}>
                                     <span className={'w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse'} /> Active
@@ -541,7 +541,7 @@ remote:
                                 </>
                             ) : (
                                 <>
-                                    <LuSparkles className={'w-3.5 h-3.5'} /> Enable Crossplay (1-Click)
+                                    <LuSparkles className={'w-3.5 h-3.5'} /> Enable Bedrock/Mobile Players Crossplay
                                 </>
                             )}
                         </Button.Success>

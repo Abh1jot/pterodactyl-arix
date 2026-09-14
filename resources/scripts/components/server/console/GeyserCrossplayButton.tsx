@@ -37,9 +37,9 @@ export const GeyserCrossplayButton: React.FC<Props> = ({ icons, className }) => 
             <button
                 type="button"
                 onClick={() => setOpen(true)}
-                title={isInstalled ? 'Bedrock Crossplay (Active)' : 'Bedrock Crossplay Setup'}
+                title={isInstalled ? 'Bedrock/Mobile Crossplay (Active)' : 'Enable Bedrock/Mobile Players Crossplay'}
                 className={classNames(
-                    'flex items-center justify-center gap-x-1.5 px-3 py-2 rounded font-medium text-sm transition-all duration-200 shadow-sm select-none',
+                    'flex items-center justify-center gap-x-1.5 px-3 py-2 rounded font-medium text-xs transition-all duration-200 shadow-sm select-none',
                     isInstalled
                         ? 'bg-emerald-600/20 text-emerald-300 hover:bg-emerald-600/30 border border-emerald-500/30'
                         : 'bg-gray-600/70 text-gray-200 hover:bg-gray-600 hover:text-white border border-gray-500/30',
@@ -52,7 +52,7 @@ export const GeyserCrossplayButton: React.FC<Props> = ({ icons, className }) => 
                         <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                     )}
                 </div>
-                {!icons && <span className="whitespace-nowrap">Crossplay</span>}
+                {!icons && <span className="whitespace-nowrap truncate">{isInstalled ? 'Bedrock/Mobile Active' : 'Bedrock/Mobile'}</span>}
             </button>
 
             {open && (
