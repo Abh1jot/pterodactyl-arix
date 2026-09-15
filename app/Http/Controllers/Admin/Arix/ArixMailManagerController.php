@@ -157,15 +157,37 @@ class ArixMailManagerController extends Controller
      */
     public function renderLivePreview(Request $request): JsonResponse
     {
-        $contentHtml = $request->input('content_html', '');
-        $currentUser = $request->user();
+        try {
+            $contentHtml = $request->input('content_html', '');
+            $currentUser = $request->user();
 
-        $compiled = $this->composer->compileForUser($contentHtml, $currentUser);
+            if (empty(trim((string) $contentHtml))) {
+                $contentHtml = '<div style="text-align: left; padding: 6px 0;">'
+                    . '<h2 style="color: #0f172a; margin-top: 0; font-size: 20px; font-weight: 700;">Scheduled Node Maintenance Notice</h2>'
+                    . '<p style="color: #334155; font-size: 15px; line-height: 1.6;">Hello <strong>{{user_name}}</strong>,</p>'
+                    . '<p style="color: #334155; font-size: 15px; line-height: 1.6;">We are performing scheduled maintenance on our hosting infrastructure to ensure top-tier reliability, network throughput, and low-latency performance for all your servers.</p>'
+                    . '<div style="background-color: #f1f5f9; border-left: 4px solid #6366f1; padding: 14px 18px; margin: 20px 0; border-radius: 6px;">'
+                    . '<p style="margin: 0; font-size: 13.5px; color: #334155; line-height: 1.6;"><strong>Window:</strong> {{date}}<br><strong>Estimated Duration:</strong> ~15 minutes<br><strong>Status:</strong> All your server files, databases, and configurations remain 100% safe.</p>'
+                    . '</div>'
+                    . '<p style="color: #334155; font-size: 15px; line-height: 1.6;">You can track real-time server and node health right from your client dashboard at any time:</p>'
+                    . '<div style="margin: 24px 0;"><a href="{{panel_url}}" style="background-color: #4f46e5; color: #ffffff; padding: 12px 26px; text-decoration: none; border-radius: 8px; font-weight: 700; display: inline-block; box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);">Open Control Panel</a></div>'
+                    . '<p style="color: #64748b; font-size: 13px; margin-bottom: 0;">Thank you for hosting with us,<br><strong>{{panel_name}} Team</strong></p>'
+                    . '</div>';
+            }
 
-        return response()->json([
-            'success' => true,
-            'html'    => $compiled,
-        ]);
+            $compiled = $this->composer->compileForUser($contentHtml, $currentUser);
+
+            return response()->json([
+                'success' => true,
+                'html'    => $compiled,
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'error'   => $e->getMessage(),
+                'html'    => '<div style="padding: 24px; color: #b91c1c; background: #fef2f2; border: 1px solid #f87171; border-radius: 8px; font-family: sans-serif;"><strong>Preview Error:</strong> ' . htmlspecialchars($e->getMessage()) . '</div>',
+            ]);
+        }
     }
 
     /**

@@ -176,6 +176,17 @@
         background: #ffffff;
         box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
     }
+    .spinner-custom {
+        width: 34px;
+        height: 34px;
+        border: 3px solid #e2e8f0;
+        border-top-color: #4f46e5;
+        border-radius: 50%;
+        animation: spin-custom 0.8s linear infinite;
+    }
+    @keyframes spin-custom {
+        to { transform: rotate(360deg); }
+    }
 </style>
 
 <div class="header" style="margin-bottom: 24px;">
@@ -435,9 +446,80 @@
             </div>
         </div>
 
-        <div id="simulatorContainer" style="background: #e2e8f0; padding: 24px; border-radius: 12px; min-height: 500px;">
-            <div id="previewFrameWrapper" style="width: 100%; max-width: 720px; margin: 0 auto; transition: max-width 0.3s ease;">
-                <iframe id="livePreviewIframe" style="width: 100%; height: 600px; border: none; border-radius: 8px; background: #fff;" title="Live Preview"></iframe>
+        <div id="simulatorContainer" style="background: #cbd5e1; padding: 24px; border-radius: 12px; min-height: 540px; position: relative;">
+            <div id="previewFrameWrapper" style="width: 100%; max-width: 780px; margin: 0 auto; transition: max-width 0.3s ease; box-shadow: 0 20px 40px -15px rgba(0,0,0,0.3); border-radius: 12px; overflow: hidden; background: #ffffff;">
+                
+                <!-- Desktop Chrome / Gmail Top Bar -->
+                <div id="desktopBrowserBar" style="background: #f1f3f4; border-bottom: 1px solid #e0e0e0; padding: 10px 16px; display: flex; align-items: center; justify-content: space-between;">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span style="width: 11px; height: 11px; border-radius: 50%; background: #ff5f56; display: inline-block;"></span>
+                        <span style="width: 11px; height: 11px; border-radius: 50%; background: #ffbd2e; display: inline-block;"></span>
+                        <span style="width: 11px; height: 11px; border-radius: 50%; background: #27c93f; display: inline-block;"></span>
+                    </div>
+                    <div style="background: #ffffff; border-radius: 20px; padding: 4px 18px; font-size: 11.5px; color: #5f6368; font-family: monospace; display: flex; align-items: center; gap: 6px; box-shadow: inset 0 1px 2px rgba(0,0,0,0.05); width: 340px; justify-content: center;">
+                        <i data-lucide="lock" style="width: 12px; height: 12px; color: #1e8e3e;"></i> mail.google.com/mail/u/0/#inbox
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px; color: #5f6368;">
+                        <i data-lucide="minus" style="width: 14px; height: 14px;"></i>
+                        <i data-lucide="square" style="width: 12px; height: 12px;"></i>
+                        <i data-lucide="x" style="width: 14px; height: 14px;"></i>
+                    </div>
+                </div>
+
+                <!-- Gmail Inner Header (Subject, Sender info, Toolbar) -->
+                <div id="gmailHeaderBar" style="background: #ffffff; border-bottom: 1px solid #eaedf0; padding: 16px 22px;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <h2 id="gmailHeaderSubject" style="margin: 0; font-size: 18px; font-weight: 700; color: #202124; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">Scheduled Node Maintenance Notice</h2>
+                            <span style="background: #f1f3f4; color: #444746; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 4px;">Inbox <span style="cursor: pointer;">&times;</span></span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 12px; color: #5f6368; font-size: 13px;">
+                            <i data-lucide="printer" style="width: 16px; height: 16px; cursor: pointer;"></i>
+                            <i data-lucide="external-link" style="width: 16px; height: 16px; cursor: pointer;"></i>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; align-items: center; justify-content: space-between;">
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <div id="gmailSenderAvatar" style="width: 36px; height: 36px; border-radius: 50%; background: #4f46e5; color: #ffffff; font-weight: 700; font-size: 15px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                                S
+                            </div>
+                            <div>
+                                <div style="font-size: 13.5px; color: #202124;">
+                                    <strong id="gmailHeaderFromName">{{ $settings['default_from_name'] }}</strong>
+                                    <span id="gmailHeaderReplyTo" style="color: #5f6368; font-size: 12px; margin-left: 4px;">&lt;{{ $settings['default_reply_to'] ?: 'support@yourdomain.com' }}&gt;</span>
+                                </div>
+                                <div style="font-size: 11.5px; color: #5f6368; margin-top: 1px;">
+                                    to me &bull; <span id="gmailHeaderDate">{{ date('M j, Y, g:i A') }}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 10px; color: #5f6368;">
+                            <i data-lucide="star" style="width: 16px; height: 16px; cursor: pointer;"></i>
+                            <i data-lucide="reply" style="width: 16px; height: 16px; cursor: pointer;"></i>
+                            <i data-lucide="more-vertical" style="width: 16px; height: 16px; cursor: pointer;"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mobile Notch Bar (Visible only in Mobile View) -->
+                <div id="mobilePhoneBar" style="display: none; background: #0f172a; color: #ffffff; padding: 8px 16px; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 600;">
+                    <span>9:41</span>
+                    <div style="width: 80px; height: 14px; background: #000; border-radius: 10px;"></div>
+                    <div style="display: flex; align-items: center; gap: 6px;">
+                        <i data-lucide="wifi" style="width: 12px; height: 12px;"></i>
+                        <i data-lucide="battery-charging" style="width: 14px; height: 14px;"></i>
+                    </div>
+                </div>
+
+                <!-- Iframe Container with Loading Overlay -->
+                <div style="position: relative; background: #ffffff;">
+                    <div id="previewLoadingSpinner" style="display: none; position: absolute; inset: 0; background: rgba(255,255,255,0.9); z-index: 10; align-items: center; justify-content: center; flex-direction: column; gap: 10px;">
+                        <div class="spinner-custom"></div>
+                        <span style="font-size: 12.5px; color: #475569; font-weight: 600;">Rendering Gmail Live Preview...</span>
+                    </div>
+                    <iframe id="livePreviewIframe" style="width: 100%; height: 600px; border: none; background: #fff; display: block;" title="Live Preview"></iframe>
+                </div>
             </div>
         </div>
     </div>
@@ -613,7 +695,12 @@
         if (el) el.classList.add('active');
 
         if (tabId === 'preview') {
-            refreshLivePreview();
+            setTimeout(function() {
+                refreshLivePreview();
+                if (typeof lucide !== 'undefined') {
+                    lucide.createIcons();
+                }
+            }, 60);
         }
     }
 
@@ -790,9 +877,34 @@
         });
     }
 
+    let previewDebounceTimer = null;
+
     function refreshLivePreview() {
         const htmlInput = document.getElementById('content_html');
         const html = htmlInput ? htmlInput.value : '';
+        const subjectInput = document.getElementById('subject');
+        const fromNameInput = document.getElementById('from_name');
+        const replyToInput = document.getElementById('reply_to');
+
+        const subject = (subjectInput && subjectInput.value.trim()) ? subjectInput.value.trim() : 'Scheduled Node Maintenance Notice';
+        const fromName = (fromNameInput && fromNameInput.value.trim()) ? fromNameInput.value.trim() : '{{ $settings['default_from_name'] ?: 'Support' }}';
+        const replyTo = (replyToInput && replyToInput.value.trim()) ? replyToInput.value.trim() : '{{ $settings['default_reply_to'] ?: 'support@yourdomain.com' }}';
+
+        const elSubject = document.getElementById('gmailHeaderSubject');
+        if (elSubject) elSubject.textContent = subject;
+
+        const elFromName = document.getElementById('gmailHeaderFromName');
+        if (elFromName) elFromName.textContent = fromName;
+
+        const elReplyTo = document.getElementById('gmailHeaderReplyTo');
+        if (elReplyTo) elReplyTo.textContent = '<' + replyTo + '>';
+
+        const elAvatar = document.getElementById('gmailSenderAvatar');
+        if (elAvatar) elAvatar.textContent = (fromName.charAt(0) || 'A').toUpperCase();
+
+        const spinner = document.getElementById('previewLoadingSpinner');
+        if (spinner) spinner.style.display = 'flex';
+
         fetch('{{ route('admin.arix.mailmanager.preview') }}', {
             method: 'POST',
             headers: {
@@ -804,31 +916,55 @@
         })
         .then(res => res.json())
         .then(data => {
-            if (data && data.success) {
+            if (data && data.html) {
                 const iframe = document.getElementById('livePreviewIframe');
                 if (iframe) {
                     iframe.srcdoc = data.html;
+                    try {
+                        const doc = iframe.contentWindow ? iframe.contentWindow.document : (iframe.contentDocument || null);
+                        if (doc) {
+                            doc.open();
+                            doc.write(data.html);
+                            doc.close();
+                        }
+                    } catch (e) {
+                        // srcdoc handles fallback
+                    }
                 }
             }
         })
         .catch(err => {
             console.warn('Live preview refresh warning:', err);
+        })
+        .finally(() => {
+            if (spinner) spinner.style.display = 'none';
         });
+    }
+
+    function debouncedRefreshLivePreview() {
+        clearTimeout(previewDebounceTimer);
+        previewDebounceTimer = setTimeout(refreshLivePreview, 400);
     }
 
     function setSimulatorView(view) {
         const wrapper = document.getElementById('previewFrameWrapper');
         const btnDesktop = document.getElementById('btnViewDesktop');
         const btnMobile = document.getElementById('btnViewMobile');
+        const desktopBar = document.getElementById('desktopBrowserBar');
+        const mobileBar = document.getElementById('mobilePhoneBar');
 
         if (view === 'mobile') {
-            wrapper.style.maxWidth = '390px';
-            btnMobile.className = 'button button-primary';
-            btnDesktop.className = 'button button-secondary';
+            if (wrapper) wrapper.style.maxWidth = '390px';
+            if (btnMobile) { btnMobile.className = 'button button-primary'; }
+            if (btnDesktop) { btnDesktop.className = 'button button-secondary'; }
+            if (desktopBar) desktopBar.style.display = 'none';
+            if (mobileBar) mobileBar.style.display = 'flex';
         } else {
-            wrapper.style.maxWidth = '720px';
-            btnDesktop.className = 'button button-primary';
-            btnMobile.className = 'button button-secondary';
+            if (wrapper) wrapper.style.maxWidth = '780px';
+            if (btnDesktop) { btnDesktop.className = 'button button-primary'; }
+            if (btnMobile) { btnMobile.className = 'button button-secondary'; }
+            if (desktopBar) desktopBar.style.display = 'flex';
+            if (mobileBar) mobileBar.style.display = 'none';
         }
     }
 
@@ -844,6 +980,13 @@
         if (typeof lucide !== 'undefined') {
             lucide.createIcons();
         }
+
+        ['content_html', 'subject', 'from_name', 'reply_to'].forEach(function(id) {
+            const el = document.getElementById(id);
+            if (el) {
+                el.addEventListener('input', debouncedRefreshLivePreview);
+            }
+        });
     });
 </script>
 @endsection

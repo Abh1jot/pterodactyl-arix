@@ -49,6 +49,7 @@ class MailComposerService
             'default_reply_to'    => $this->settings->get('settings::arix:mail_default_reply_to', ''),
             'batch_size'          => (int) $this->settings->get('settings::arix:mail_batch_size', 50),
             'batch_pause_seconds' => (int) $this->settings->get('settings::arix:mail_batch_pause_seconds', 1),
+            'year'                => date('Y'),
         ];
     }
 
@@ -96,6 +97,7 @@ class MailComposerService
         $supportUrl       = filter_var($settings['support_url'] ?? '', FILTER_VALIDATE_URL) ? $settings['support_url'] : '';
         $discordUrl       = filter_var($settings['discord_url'] ?? '', FILTER_VALIDATE_URL) ? $settings['discord_url'] : '';
         $panelUrl         = rtrim(config('app.url', '#'), '/');
+        $year             = $settings['year'] ?? date('Y');
 
         // Build header brand element
         $logoHtml = '';
@@ -185,7 +187,7 @@ class MailComposerService
                         {$footerDisclaimer}
                     </p>
                     <p style="margin: 0; font-size: 12px; color: #94a3b8;">
-                        &copy; {$settings['year']} {$brandName}. {$footerCopyright}
+                        &copy; {$year} {$brandName}. {$footerCopyright}
                     </p>
                 </td>
             </tr>
