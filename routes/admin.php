@@ -66,6 +66,7 @@ Route::group(['prefix' => 'arix'], function () {
     Route::get('/billing', [Admin\Arix\ArixBillingController::class, 'index'])->name('admin.arix.billing');
     Route::post('/billing', [Admin\Arix\ArixBillingController::class, 'store']);
     Route::post('/billing/test', [Admin\Arix\ArixBillingController::class, 'test'])->name('admin.arix.billing.test');
+    Route::post('/billing/test-whmcs', [Admin\Arix\ArixBillingController::class, 'testWhmcs'])->name('admin.arix.billing.test-whmcs');
 
     Route::get('/advanced', [Admin\Arix\ArixAdvancedController::class, 'index'])->name('admin.arix.advanced');
     Route::post('/advanced', [Admin\Arix\ArixAdvancedController::class, 'store']);

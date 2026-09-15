@@ -9,7 +9,9 @@ import { format, parseISO } from 'date-fns';
 
 const BillingAlert = () => {
     const uuid = ServerContext.useStoreState((state) => state.server.data?.uuid);
-    const isEnabled = useStoreState((state: ApplicationStore) => state.settings.data?.arix.paymenter_enabled ?? false);
+    const paymenterEnabled = useStoreState((state: ApplicationStore) => state.settings.data?.arix.paymenter_enabled ?? false);
+    const whmcsEnabled = useStoreState((state: ApplicationStore) => state.settings.data?.arix.whmcs_enabled ?? false);
+    const isEnabled = paymenterEnabled || whmcsEnabled;
     const showConsoleBanner = useStoreState((state: ApplicationStore) => state.settings.data?.arix.paymenter_console_banner ?? true);
 
     const [billingData, setBillingData] = useState<PaymenterBillingData | null>(null);

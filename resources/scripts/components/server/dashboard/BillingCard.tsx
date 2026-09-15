@@ -15,9 +15,12 @@ const BillingCard = () => {
     const uuid = ServerContext.useStoreState((state) => state.server.data!.uuid);
     const showPrice = useStoreState((state: ApplicationStore) => state.settings.data?.arix.paymenter_show_price ?? true);
     const paymenterUrl = useStoreState((state: ApplicationStore) => state.settings.data?.arix.paymenter_url ?? '');
+    const whmcsUrl = useStoreState((state: ApplicationStore) => state.settings.data?.arix.whmcs_url ?? '');
 
     const [loading, setLoading] = useState(true);
     const [billingData, setBillingData] = useState<PaymenterBillingData | null>(null);
+
+    const portalUrl = (billingData?.provider === 'whmcs' ? whmcsUrl : paymenterUrl) || whmcsUrl || paymenterUrl;
 
     useEffect(() => {
         let isMounted = true;
@@ -59,9 +62,9 @@ const BillingCard = () => {
                 <div className="py-4 text-center text-gray-400">
                     <CreditCardIcon className="w-8 h-8 mx-auto mb-2 text-gray-500 opacity-60" />
                     <p className="text-sm">No linked billing service detected for this server.</p>
-                    {paymenterUrl && (
+                    {portalUrl && (
                         <a
-                            href={paymenterUrl}
+                            href={portalUrl}
                             target="_blank"
                             rel="noreferrer"
                             className="inline-flex items-center gap-1 mt-3 text-xs text-primary-400 hover:text-primary-300 transition-colors"
@@ -129,7 +132,7 @@ const BillingCard = () => {
                     </span>
                     {service_id && (
                         <span className="text-xs text-gray-400 bg-gray-700/60 px-1.5 py-0.5 rounded">
-                            #{service_id}
+                            {billingData.provider === 'whmcs' ? 'WHMCS #' : '#'}{service_id}
                         </span>
                     )}
                 </div>
@@ -205,7 +208,7 @@ const BillingCard = () => {
                             !renewal_needed ? 'w-full' : ''
                         }`}
                     >
-                        Manage in Paymenter <LuExternalLink className="w-3 h-3 opacity-70" />
+                        Manage in {billingData.provider === 'whmcs' ? 'WHMCS' : 'Paymenter'} <LuExternalLink className="w-3 h-3 opacity-70" />
                     </a>
                 )}
             </div>

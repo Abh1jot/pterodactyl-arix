@@ -140,6 +140,10 @@ export interface SiteSettings {
         paymenter_console_banner?: boolean;
         paymenter_show_price?: boolean;
 
+        /* WHMCS BILLING */
+        whmcs_enabled?: boolean;
+        whmcs_url?: string;
+
         /* COLORS */
         primary: string,
     };

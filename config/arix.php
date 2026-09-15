@@ -158,6 +158,14 @@ return [
         'paymenter_console_banner' => true,
         'paymenter_show_price' => true,
 
+        /* WHMCS BILLING */
+        'whmcs_enabled' => false,
+        'whmcs_url' => '',
+        'whmcs_api_identifier' => '',
+        'whmcs_api_secret' => '',
+        'whmcs_renew_days' => 6,
+        'whmcs_currency' => 'INR',
+
         /* BOT & APPLICATION ADDONS */
         'env_enabled' => true,
         'env_all_bots' => true,

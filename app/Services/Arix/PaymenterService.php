@@ -206,6 +206,7 @@ class PaymenterService
                 return [
                     'enabled' => true,
                     'linked' => true,
+                    'provider' => 'paymenter',
                     'service_id' => (int) $serviceId,
                     'product_name' => $productName,
                     'status' => $status,

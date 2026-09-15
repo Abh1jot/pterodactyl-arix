@@ -3,6 +3,7 @@ import http from '@/api/http';
 export interface PaymenterBillingData {
     enabled: boolean;
     linked: boolean;
+    provider?: 'paymenter' | 'whmcs';
     service_id?: number;
     product_name?: string;
     status?: 'active' | 'suspended' | 'cancelled' | 'pending' | string;

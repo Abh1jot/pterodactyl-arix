@@ -248,6 +248,10 @@ class AssetComposer
                 'paymenter_renew_days' => (int) $this->settings->get('settings::arix:paymenter_renew_days', 6),
                 'paymenter_console_banner' => $this->settings->get('settings::arix:paymenter_console_banner', 'true') === 'true' || $this->settings->get('settings::arix:paymenter_console_banner') === true,
                 'paymenter_show_price' => $this->settings->get('settings::arix:paymenter_show_price', 'true') === 'true' || $this->settings->get('settings::arix:paymenter_show_price') === true,
+
+                /* WHMCS BILLING */
+                'whmcs_enabled' => $this->settings->get('settings::arix:whmcs_enabled', 'false') === 'true' || $this->settings->get('settings::arix:whmcs_enabled') === true,
+                'whmcs_url' => rtrim($this->settings->get('settings::arix:whmcs_url', ''), '/'),
             ],
             'locale' => config('app.locale') ?? 'en',
             'recaptcha' => [

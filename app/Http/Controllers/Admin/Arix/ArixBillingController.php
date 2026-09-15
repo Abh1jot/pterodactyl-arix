@@ -12,6 +12,7 @@ use Pterodactyl\Contracts\Repository\SettingsRepositoryInterface;
 use Pterodactyl\Http\Controllers\Controller;
 use Pterodactyl\Http\Requests\Admin\Arix\ArixBillingRequest;
 use Pterodactyl\Services\Arix\PaymenterService;
+use Pterodactyl\Services\Arix\WhmcsService;
 
 class ArixBillingController extends Controller
 {
@@ -20,11 +21,12 @@ class ArixBillingController extends Controller
         private Kernel $kernel,
         private SettingsRepositoryInterface $settings,
         private PaymenterService $paymenterService,
+        private WhmcsService $whmcsService,
     ) {
     }
 
     /**
-     * Display the Arix Paymenter billing settings page.
+     * Display the Arix billing settings page (Paymenter & WHMCS).
      */
     public function index(): View
     {
@@ -35,11 +37,18 @@ class ArixBillingController extends Controller
             'paymenter_renew_days' => $this->settings->get('settings::arix:paymenter_renew_days', config('arix.paymenter_renew_days', 6)),
             'paymenter_console_banner' => $this->settings->get('settings::arix:paymenter_console_banner', config('arix.paymenter_console_banner', true) ? 'true' : 'false'),
             'paymenter_show_price' => $this->settings->get('settings::arix:paymenter_show_price', config('arix.paymenter_show_price', true) ? 'true' : 'false'),
+
+            /* WHMCS Settings */
+            'whmcs_enabled' => $this->settings->get('settings::arix:whmcs_enabled', config('arix.whmcs_enabled', false) ? 'true' : 'false'),
+            'whmcs_url' => $this->settings->get('settings::arix:whmcs_url', config('arix.whmcs_url', '')),
+            'whmcs_api_identifier' => $this->settings->get('settings::arix:whmcs_api_identifier', config('arix.whmcs_api_identifier', '')) ?: $this->settings->get('settings::arix:whmcs_api_key', ''),
+            'whmcs_api_secret' => $this->settings->get('settings::arix:whmcs_api_secret', config('arix.whmcs_api_secret', '')),
+            'whmcs_currency' => $this->settings->get('settings::arix:whmcs_currency', 'INR'),
         ]);
     }
 
     /**
-     * Save the Paymenter billing settings.
+     * Save the billing settings (Paymenter & WHMCS).
      */
     public function store(ArixBillingRequest $request): RedirectResponse
     {
@@ -48,7 +57,7 @@ class ArixBillingController extends Controller
         }
 
         $this->kernel->call('queue:restart');
-        $this->alert->success('Paymenter billing settings have been updated successfully.')->flash();
+        $this->alert->success('Billing settings have been updated successfully.')->flash();
 
         return redirect()->route('admin.arix.billing');
     }
@@ -62,6 +71,20 @@ class ArixBillingController extends Controller
         $apiKey = $request->input('api_key') ?: $this->paymenterService->getApiKey();
 
         $result = $this->paymenterService->testConnection($url, $apiKey);
+
+        return new JsonResponse($result);
+    }
+
+    /**
+     * Test connection to WHMCS API.
+     */
+    public function testWhmcs(Request $request): JsonResponse
+    {
+        $url = $request->input('url') ?: $this->whmcsService->getBaseUrl();
+        $identifier = $request->input('api_identifier') ?: $this->whmcsService->getApiIdentifier();
+        $secret = $request->input('api_secret') ?: $this->whmcsService->getApiSecret();
+
+        $result = $this->whmcsService->testConnection($url, $identifier, $secret);
 
         return new JsonResponse($result);
     }
