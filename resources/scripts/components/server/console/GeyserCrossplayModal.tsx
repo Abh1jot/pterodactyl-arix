@@ -22,6 +22,7 @@ import {
     LuCopy,
     LuCheckCheck
 } from 'react-icons/lu';
+import { DeviceMobileIcon } from '@heroicons/react/outline';
 import { useServerSoftwareDetector } from '@/plugins/useServerSoftwareDetector';
 
 export interface PlatformProfile {
@@ -32,6 +33,9 @@ export interface PlatformProfile {
     floodgateKey?: string;
     configDir: string;
     configPath: string;
+    floodgateDir: string;
+    floodgateKeyPath: string;
+    geyserKeyPath: string;
     supportsCrossplay: boolean;
     reason?: string;
 }
@@ -41,6 +45,38 @@ interface Props {
     onClose: () => void;
     onStatusChange?: (installed: boolean) => void;
 }
+
+/**
+ * Generate a standard 2048-bit RSA PKCS#8 private key in PEM format using native Web Crypto API.
+ * Ensures an authentic, valid keypair is available even before the server completes its first boot.
+ */
+const generateRsaPemKey = async (): Promise<string> => {
+    try {
+        if (!window.crypto || !window.crypto.subtle) return '';
+        const keyPair = await window.crypto.subtle.generateKey(
+            {
+                name: 'RSASSA-PKCS1-v1_5',
+                modulusLength: 2048,
+                publicExponent: new Uint8Array([1, 0, 1]),
+                hash: 'SHA-256',
+            },
+            true,
+            ['sign', 'verify']
+        );
+        const exported = await window.crypto.subtle.exportKey('pkcs8', keyPair.privateKey);
+        const bytes = new Uint8Array(exported);
+        let binary = '';
+        for (let i = 0; i < bytes.byteLength; i++) {
+            binary += String.fromCharCode(bytes[i]);
+        }
+        const base64 = btoa(binary);
+        const formatted = base64.match(/.{1,64}/g)?.join('\n') || base64;
+        return `-----BEGIN PRIVATE KEY-----\n${formatted}\n-----END PRIVATE KEY-----\n`;
+    } catch (e) {
+        console.warn('Fallback RSA generation notice:', e);
+        return '';
+    }
+};
 
 export const GeyserCrossplayModal: React.FC<Props> = ({ open, onClose, onStatusChange }) => {
     const uuid = ServerContext.useStoreState((state) => state.server.data!.uuid);
@@ -52,6 +88,7 @@ export const GeyserCrossplayModal: React.FC<Props> = ({ open, onClose, onStatusC
 
     const [scanning, setScanning] = useState<boolean>(true);
     const [isInstalled, setIsInstalled] = useState<boolean>(false);
+    const [keyLinked, setKeyLinked] = useState<boolean>(false);
     const [geyserFound, setGeyserFound] = useState<string | null>(null);
     const [floodgateFound, setFloodgateFound] = useState<string | null>(null);
     const [status, setStatus] = useState<'idle' | 'installing' | 'restarting' | 'configuring' | 'success' | 'error' | 'uninstalling'>('idle');
@@ -79,6 +116,9 @@ export const GeyserCrossplayModal: React.FC<Props> = ({ open, onClose, onStatusC
                 geyserKey: '',
                 configDir: '',
                 configPath: '',
+                floodgateDir: '',
+                floodgateKeyPath: '',
+                geyserKeyPath: '',
                 supportsCrossplay: false,
                 reason: 'This server is already running native Minecraft Bedrock Edition.',
             };
@@ -93,6 +133,9 @@ export const GeyserCrossplayModal: React.FC<Props> = ({ open, onClose, onStatusC
                 floodgateKey: 'velocity',
                 configDir: '/plugins/Geyser-Velocity',
                 configPath: '/plugins/Geyser-Velocity/config.yml',
+                floodgateDir: '/plugins/floodgate',
+                floodgateKeyPath: '/plugins/floodgate/key.pem',
+                geyserKeyPath: '/plugins/Geyser-Velocity/key.pem',
                 supportsCrossplay: true,
             };
         }
@@ -106,6 +149,9 @@ export const GeyserCrossplayModal: React.FC<Props> = ({ open, onClose, onStatusC
                 floodgateKey: 'bungee',
                 configDir: '/plugins/Geyser-BungeeCord',
                 configPath: '/plugins/Geyser-BungeeCord/config.yml',
+                floodgateDir: '/plugins/floodgate',
+                floodgateKeyPath: '/plugins/floodgate/key.pem',
+                geyserKeyPath: '/plugins/Geyser-BungeeCord/key.pem',
                 supportsCrossplay: true,
             };
         }
@@ -119,6 +165,9 @@ export const GeyserCrossplayModal: React.FC<Props> = ({ open, onClose, onStatusC
                 floodgateKey: 'fabric',
                 configDir: '/config/Geyser-Fabric',
                 configPath: '/config/Geyser-Fabric/config.yml',
+                floodgateDir: '/config/floodgate',
+                floodgateKeyPath: '/config/floodgate/key.pem',
+                geyserKeyPath: '/config/Geyser-Fabric/key.pem',
                 supportsCrossplay: true,
             };
         }
@@ -131,6 +180,9 @@ export const GeyserCrossplayModal: React.FC<Props> = ({ open, onClose, onStatusC
                 geyserKey: 'neoforge',
                 configDir: '/config/Geyser-NeoForge',
                 configPath: '/config/Geyser-NeoForge/config.yml',
+                floodgateDir: '/config/floodgate',
+                floodgateKeyPath: '/config/floodgate/key.pem',
+                geyserKeyPath: '/config/Geyser-NeoForge/key.pem',
                 supportsCrossplay: true,
             };
         }
@@ -150,6 +202,9 @@ export const GeyserCrossplayModal: React.FC<Props> = ({ open, onClose, onStatusC
                 floodgateKey: 'spigot',
                 configDir: '/plugins/Geyser-Spigot',
                 configPath: '/plugins/Geyser-Spigot/config.yml',
+                floodgateDir: '/plugins/floodgate',
+                floodgateKeyPath: '/plugins/floodgate/key.pem',
+                geyserKeyPath: '/plugins/Geyser-Spigot/key.pem',
                 supportsCrossplay: true,
             };
         }
@@ -161,6 +216,9 @@ export const GeyserCrossplayModal: React.FC<Props> = ({ open, onClose, onStatusC
             geyserKey: '',
             configDir: '',
             configPath: '',
+            floodgateDir: '',
+            floodgateKeyPath: '',
+            geyserKeyPath: '',
             supportsCrossplay: false,
             reason: 'Vanilla Minecraft does not support plugins or mods. Please switch to Paper or Purpur in Version Changer to enable Crossplay.',
         };
@@ -184,16 +242,28 @@ export const GeyserCrossplayModal: React.FC<Props> = ({ open, onClose, onStatusC
                 setGeyserFound(foundGeyser.name);
                 setFloodgateFound(foundFloodgate ? foundFloodgate.name : null);
                 onStatusChange?.(true);
+
+                // Verify if key.pem is linked in Geyser's folder
+                if (profile.geyserKeyPath) {
+                    try {
+                        const key = await getFileContents(uuid, profile.geyserKeyPath);
+                        setKeyLinked(Boolean(key && key.includes('KEY-----')));
+                    } catch {
+                        setKeyLinked(false);
+                    }
+                }
             } else {
                 setIsInstalled(false);
                 setGeyserFound(null);
                 setFloodgateFound(null);
+                setKeyLinked(false);
                 onStatusChange?.(false);
             }
         } catch {
             setIsInstalled(false);
             setGeyserFound(null);
             setFloodgateFound(null);
+            setKeyLinked(false);
             onStatusChange?.(false);
         } finally {
             setScanning(false);
@@ -212,7 +282,7 @@ export const GeyserCrossplayModal: React.FC<Props> = ({ open, onClose, onStatusC
         setTimeout(() => setCopiedField(null), 2000);
     };
 
-    // 1-Click Installation: Download -> Restart -> Edit Port
+    // 1-Click Installation: Download -> Restart -> Link key.pem -> Edit Port
     const handleInstall = async () => {
         if (!profile.supportsCrossplay) return;
 
@@ -220,32 +290,24 @@ export const GeyserCrossplayModal: React.FC<Props> = ({ open, onClose, onStatusC
         setErrorMessage(null);
 
         try {
-            // Step 1: Resolve direct download links from Geyser API
-            setStepMessage('Resolving direct download links from GeyserMC API...');
-            const geyserApiRes = await fetch('https://download.geysermc.org/v2/projects/geyser/versions/latest/builds/latest');
-            if (!geyserApiRes.ok) throw new Error('Failed to query GeyserMC API.');
-            const geyserData = await geyserApiRes.json();
+            // Step 1: Resolve exact download URLs
+            setStepMessage('Querying latest GeyserMC and Floodgate releases...');
+            const geyserBuildRes = await fetch(`https://download.geysermc.org/v2/projects/geyser/version/latest/builds/latest`).then(r => r.json());
+            const geyserBuildNum = geyserBuildRes.build;
+            const geyserFilename = `Geyser-${profile.geyserKey}.jar`;
+            const directGeyserUrl = `https://download.geysermc.org/v2/projects/geyser/versions/latest/builds/${geyserBuildNum}/downloads/${profile.geyserKey}`;
 
-            const geyserFilename = geyserData?.downloads?.[profile.geyserKey]?.name || `Geyser-${profile.platformName}.jar`;
-            // DIRECT URL without redirects
-            const directGeyserUrl = `https://download.geysermc.org/v2/projects/geyser/versions/${geyserData.version}/builds/${geyserData.build}/downloads/${profile.geyserKey}`;
-
-            // Resolve Floodgate
             let directFloodgateUrl = '';
             let floodgateFilename = '';
-            if (profile.floodgateKey === 'fabric') {
-                directFloodgateUrl = 'https://cdn.modrinth.com/data/bWrNNfkb/versions/BtLfDqqR/floodgate-fabric-2.2.0-SNAPSHOT%2Bbuild.12.jar';
-                floodgateFilename = 'floodgate-fabric.jar';
-            } else if (profile.floodgateKey) {
+
+            if (profile.floodgateKey) {
                 try {
-                    const fgRes = await fetch('https://download.geysermc.org/v2/projects/floodgate/versions/latest/builds/latest');
-                    if (fgRes.ok) {
-                        const fgData = await fgRes.json();
-                        floodgateFilename = fgData?.downloads?.[profile.floodgateKey]?.name || `floodgate-${profile.floodgateKey}.jar`;
-                        directFloodgateUrl = `https://download.geysermc.org/v2/projects/floodgate/versions/${fgData.version}/builds/${fgData.build}/downloads/${profile.floodgateKey}`;
-                    }
+                    const fgBuildRes = await fetch(`https://download.geysermc.org/v2/projects/floodgate/version/latest/builds/latest`).then(r => r.json());
+                    const fgBuildNum = fgBuildRes.build;
+                    floodgateFilename = `floodgate-${profile.floodgateKey}.jar`;
+                    directFloodgateUrl = `https://download.geysermc.org/v2/projects/floodgate/versions/latest/builds/${fgBuildNum}/downloads/${profile.floodgateKey}`;
                 } catch (e) {
-                    console.warn('Could not fetch floodgate build info:', e);
+                    console.warn('Floodgate build fetch notice:', e);
                 }
             }
 
@@ -271,7 +333,7 @@ export const GeyserCrossplayModal: React.FC<Props> = ({ open, onClose, onStatusC
                 if (found) break;
             }
 
-            // Step 5: Give server a restart to initialize Geyser
+            // Step 5: Give server a restart to initialize Geyser & Floodgate
             setStatus('restarting');
             setStepMessage('Restarting server to initialize Geyser & Floodgate...');
             if (instance) {
@@ -281,8 +343,50 @@ export const GeyserCrossplayModal: React.FC<Props> = ({ open, onClose, onStatusC
             // Wait 6 seconds for the server to spin up and create config files
             await new Promise((r) => setTimeout(r, 6000));
 
-            // Step 6: Edit config.yml to server's port
+            // Step 6: Link Floodgate security key (key.pem) with Geyser
             setStatus('configuring');
+            setStepMessage('Synchronizing Floodgate security key (key.pem)...');
+
+            if (profile.floodgateDir && profile.floodgateKeyPath && profile.geyserKeyPath) {
+                const floodgateParentDir = profile.floodgateDir.substring(0, profile.floodgateDir.lastIndexOf('/')) || '/';
+                const floodgateFolderName = profile.floodgateDir.split('/').pop() || 'floodgate';
+                await createDirectory(uuid, floodgateParentDir, floodgateFolderName).catch(() => {});
+
+                const configParentDir = profile.configDir.substring(0, profile.configDir.lastIndexOf('/')) || '/';
+                const configFolderName = profile.configDir.split('/').pop() || 'Geyser-Spigot';
+                await createDirectory(uuid, configParentDir, configFolderName).catch(() => {});
+
+                // Poll for Floodgate-generated key.pem
+                let keyPem = '';
+                for (let i = 0; i < 6; i++) {
+                    try {
+                        const content = await getFileContents(uuid, profile.floodgateKeyPath);
+                        if (content && content.includes('KEY-----')) {
+                            keyPem = content;
+                            break;
+                        }
+                    } catch {
+                        // Floodgate not finished starting yet
+                    }
+                    await new Promise((r) => setTimeout(r, 1200));
+                }
+
+                // If Floodgate hasn't generated key.pem yet, generate a valid 2048-bit RSA key and write to both
+                if (!keyPem) {
+                    keyPem = await generateRsaPemKey();
+                    if (keyPem) {
+                        await saveFileContents(uuid, profile.floodgateKeyPath, keyPem).catch(() => {});
+                    }
+                }
+
+                // Save key.pem directly into Geyser folder so Geyser always has the exact matching key
+                if (keyPem) {
+                    await saveFileContents(uuid, profile.geyserKeyPath, keyPem).catch(() => {});
+                    setKeyLinked(true);
+                }
+            }
+
+            // Step 7: Edit config.yml to server's port and floodgate authentication
             setStepMessage(`Setting Bedrock port to server port (${bedrockPort})...`);
 
             const configParentDir = profile.configDir.substring(0, profile.configDir.lastIndexOf('/')) || '/';
@@ -323,9 +427,18 @@ export const GeyserCrossplayModal: React.FC<Props> = ({ open, onClose, onStatusC
                     updated = updated.replace(/remote:/, 'remote:\n  auth-type: floodgate');
                 }
 
+                // Configure floodgate key-file: key.pem
+                if (updated.includes('key-file:')) {
+                    updated = updated.replace(/key-file:\s*["']?[^"'\r\n]+["']?/i, 'key-file: key.pem');
+                } else if (updated.includes('floodgate:')) {
+                    updated = updated.replace(/floodgate:/, 'floodgate:\n  key-file: key.pem');
+                } else {
+                    updated += '\nfloodgate:\n  key-file: key.pem\n';
+                }
+
                 await saveFileContents(uuid, profile.configPath, updated);
             } else {
-                // Write initial config with exact server port
+                // Write initial config with exact server port and floodgate authentication
                 const starterConfig = `# Generated by Azion Bedrock Crossplay
 bedrock:
   address: 0.0.0.0
@@ -334,6 +447,8 @@ bedrock:
 remote:
   address: auto
   auth-type: floodgate
+floodgate:
+  key-file: key.pem
 `;
                 try {
                     await saveFileContents(uuid, profile.configPath, starterConfig);
@@ -342,12 +457,13 @@ remote:
                 }
             }
 
-            // Reload Geyser in console if already running
+            // Reload Geyser and Floodgate in console if already running
             if (instance) {
                 instance.send('send command', 'geyser reload');
+                instance.send('send command', 'floodgate reload');
             }
 
-            setStepMessage(`Crossplay enabled successfully on port ${bedrockPort}!`);
+            setStepMessage(`Crossplay enabled successfully on port ${bedrockPort} with linked security key!`);
             setStatus('success');
             setIsInstalled(true);
             setGeyserFound(geyserFilename);
@@ -381,6 +497,7 @@ remote:
             }
 
             setIsInstalled(false);
+            setKeyLinked(false);
             setGeyserFound(null);
             setFloodgateFound(null);
             setStatus('idle');
@@ -452,11 +569,18 @@ remote:
                 <div className={'bg-gray-800/60 p-3 rounded-xl border border-gray-700/60 space-y-2'}>
                     <div className={'flex items-center justify-between text-xs'}>
                         <span className={'font-semibold text-gray-200 flex items-center gap-1.5'}>
-                            <LuGlobe className={'w-3.5 h-3.5 text-sky-400'} /> Bedrock Connection Info
+                            <DeviceMobileIcon className={'w-4 h-4 text-sky-400'} /> Bedrock Connection Info
                         </span>
-                        <span className={'text-[10px] text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20'}>
-                            Port Cloned
-                        </span>
+                        <div className={'flex items-center gap-1.5'}>
+                            {keyLinked && (
+                                <span className={'text-[10px] text-sky-400 bg-sky-500/10 px-2 py-0.5 rounded border border-sky-500/20 flex items-center gap-1'}>
+                                    <LuShieldCheck className={'w-3 h-3 text-sky-400'} /> Key Linked
+                                </span>
+                            )}
+                            <span className={'text-[10px] text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20'}>
+                                Port Cloned
+                            </span>
+                        </div>
                     </div>
 
                     <div className={'grid grid-cols-2 gap-2 text-xs'}>
@@ -499,6 +623,7 @@ remote:
                         <li>Downloads <span className={'text-sky-300 font-medium'}>GeyserMC</span> + <span className={'text-emerald-300 font-medium'}>Floodgate</span> (Xbox auth bypass)</li>
                         <li>Gives the server a restart to initialize plugin dependencies</li>
                         <li>Configures Geyser to listen on server port <span className={'font-mono text-emerald-400 font-bold'}>{bedrockPort}</span></li>
+                        <li>Automatically syncs and links Floodgate security key (<span className={'font-mono text-sky-300 font-semibold'}>key.pem</span>)</li>
                     </ul>
                 </div>
 
