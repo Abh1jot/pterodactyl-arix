@@ -87,26 +87,72 @@ class WhmcsService
             $response = Http::asForm()
                 ->timeout(8)
                 ->withoutVerifying()
+                ->withHeaders([
+                    'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+                    'Accept' => 'application/json',
+                ])
                 ->post($apiUrl, $postFields);
 
-            if (!$response->successful()) {
+            // WHMCS returns JSON even on HTTP 403 / 401 / error responses (e.g. {"result":"error","message":"Invalid IP 127.0.0.1"})
+            $json = $response->json();
+            if (is_array($json)) {
+                if (($json['result'] ?? '') === 'error') {
+                    $rawMsg = $json['message'] ?? 'Unknown error';
+                    if (stripos($rawMsg, 'Invalid IP') !== false) {
+                        $rawMsg .= " — WHMCS blocked this connection due to its API IP Access Restriction. Please add this IP to WHMCS: Configuration > System Settings > General Settings > Security > 'API IP Access Restriction' and check your API Credential's allowed IPs.";
+                    } elseif (stripos($rawMsg, 'Authentication Failed') !== false) {
+                        $rawMsg .= " — Please verify that your API Identifier and Secret are correct and active in WHMCS: Configuration > System Settings > API Credentials.";
+                    }
+
+                    return [
+                        'result' => 'error',
+                        'message' => $rawMsg,
+                        'http_status' => $response->status(),
+                        'data' => $json,
+                    ];
+                }
+
+                return $json;
+            }
+
+            // WHMCS legacy fallback format: result=error;message=Invalid IP ...
+            $body = $response->body();
+            if (preg_match('/message=([^;\n\r]+)/i', $body, $matches)) {
+                $rawMsg = trim($matches[1]);
+                if (stripos($rawMsg, 'Invalid IP') !== false) {
+                    $rawMsg .= " — WHMCS blocked this connection due to its API IP Access Restriction. Please add this IP to WHMCS: Configuration > System Settings > General Settings > Security > 'API IP Access Restriction' and check your API Credential's allowed IPs.";
+                }
+
                 return [
                     'result' => 'error',
-                    'message' => "WHMCS responded with HTTP {$response->status()}",
+                    'message' => $rawMsg,
                     'http_status' => $response->status(),
                 ];
             }
 
-            $json = $response->json();
-            if (!is_array($json)) {
+            // If non-JSON and non-legacy, report HTTP status and snippet
+            if (!$response->successful()) {
+                $snippet = trim(substr(strip_tags($body), 0, 200));
+                $errorMsg = "WHMCS responded with HTTP {$response->status()}";
+                if (!empty($snippet)) {
+                    $errorMsg .= ": {$snippet}";
+                }
+                if ($response->status() === 403) {
+                    $errorMsg .= " (Request blocked. Check WHMCS IP Access Restriction or Cloudflare WAF for /includes/api.php).";
+                }
+
                 return [
                     'result' => 'error',
-                    'message' => 'Invalid JSON response received from WHMCS. Check your WHMCS URL or IP restrictions.',
-                    'raw_response' => substr($response->body(), 0, 300),
+                    'message' => $errorMsg,
+                    'http_status' => $response->status(),
                 ];
             }
 
-            return $json;
+            return [
+                'result' => 'error',
+                'message' => 'Invalid non-JSON response received from WHMCS. Check your WHMCS URL.',
+                'raw_response' => substr($body, 0, 300),
+            ];
         } catch (Exception $e) {
             return [
                 'result' => 'error',
@@ -131,9 +177,6 @@ class WhmcsService
         }
 
         $errorMsg = $response['message'] ?? 'Authentication failed or unknown error returned from WHMCS.';
-        if (stripos($errorMsg, 'Invalid IP') !== false || stripos($errorMsg, 'IP Not Allowed') !== false) {
-            $errorMsg .= ' (Make sure your Pterodactyl server IP is whitelisted in WHMCS under Setup -> General Settings -> Security -> API IP Access Restriction)';
-        }
 
         return [
             'success' => false,
