@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ServerContext } from '@/state/server';
-import { LuGlobe } from 'react-icons/lu';
+import { DeviceMobileIcon } from '@heroicons/react/outline';
 import GeyserCrossplayModal from '@/components/server/console/GeyserCrossplayModal';
 import loadDirectory from '@/api/server/files/loadDirectory';
 import classNames from 'classnames';
@@ -10,7 +10,7 @@ interface Props {
     className?: string;
 }
 
-export const GeyserCrossplayButton: React.FC<Props> = ({ icons, className }) => {
+export const GeyserCrossplayButton: React.FC<Props> = ({ className }) => {
     const uuid = ServerContext.useStoreState((state) => state.server.data!.uuid);
     const eggName = ServerContext.useStoreState((state) => state.server.data?.eggName || '');
     const [open, setOpen] = useState(false);
@@ -37,22 +37,24 @@ export const GeyserCrossplayButton: React.FC<Props> = ({ icons, className }) => 
             <button
                 type="button"
                 onClick={() => setOpen(true)}
-                title={isInstalled ? 'Bedrock/Mobile Crossplay (Active)' : 'Enable Bedrock/Mobile Players Crossplay'}
+                title={isInstalled ? 'Bedrock Crossplay (Active)' : 'Enable Bedrock Crossplay'}
                 className={classNames(
-                    'flex items-center justify-center gap-x-1.5 px-3 py-2 rounded font-medium text-xs transition-all duration-200 shadow-sm select-none',
+                    'px-3.5 py-2 inline-flex items-center justify-center gap-x-1.5 rounded-component text-sm font-medium transition-all duration-150 select-none shadow-sm',
                     isInstalled
-                        ? 'bg-emerald-600/20 text-emerald-300 hover:bg-emerald-600/30 border border-emerald-500/30'
-                        : 'bg-gray-600/70 text-gray-200 hover:bg-gray-600 hover:text-white border border-gray-500/30',
+                        ? 'bg-success-200 text-success-50 hover:bg-success-100 hover:text-success-50 border-success-100 border-[1px]'
+                        : 'bg-arix text-white/90 hover:text-white hover:opacity-90 border border-white/10',
                     className
                 )}
             >
-                <div className="relative flex items-center justify-center">
-                    <LuGlobe className={classNames('w-4 h-4', isInstalled ? 'text-emerald-400' : 'text-sky-400')} />
+                <div className="relative flex items-center justify-center flex-shrink-0">
+                    <DeviceMobileIcon className={classNames('w-5 h-5', isInstalled ? 'text-success-50' : 'text-white')} />
                     {isInstalled && (
-                        <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                        <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse" />
                     )}
                 </div>
-                {!icons && <span className="whitespace-nowrap truncate">{isInstalled ? 'Bedrock/Mobile Active' : 'Bedrock/Mobile'}</span>}
+                <span className="whitespace-nowrap font-medium text-xs md:text-sm">
+                    {isInstalled ? 'Bedrock Crossplay Active' : 'Enable Bedrock Crossplay'}
+                </span>
             </button>
 
             {open && (

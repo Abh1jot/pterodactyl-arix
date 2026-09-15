@@ -72,9 +72,18 @@ export default ({ className, icons }: PowerButtonProps) => {
         );
     }, [nestId, eggName, softwareCap]);
 
-    const computedClassName = (isSupported && className?.includes('grid-cols-3'))
-        ? className.replace('grid-cols-3', 'grid-cols-4')
-        : className;
+    const computedClassName = useMemo(() => {
+        if (!isSupported || !className) return className;
+        if (icons) {
+            // Keep 3-column grid for power icons on mobile/sidebar, crossplay button spans col-span-3
+            return className;
+        }
+        // In desktop bar, convert grid-cols-3 to flex items-center so all 4 buttons align naturally side-by-side
+        if (className.includes('grid-cols-3')) {
+            return className.replace('grid grid-cols-3', 'flex items-center').replace('grid-cols-3', 'flex items-center');
+        }
+        return className;
+    }, [isSupported, className, icons]);
 
     return (
         <div className={computedClassName}>
@@ -115,7 +124,7 @@ export default ({ className, icons }: PowerButtonProps) => {
             </Can>
             {isSupported && (
                 <Can action={'file.*'}>
-                    <GeyserCrossplayButton icons={icons} />
+                    <GeyserCrossplayButton className={icons ? 'col-span-3 w-full mt-1' : ''} />
                 </Can>
             )}
         </div>

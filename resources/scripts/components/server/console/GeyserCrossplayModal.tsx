@@ -17,7 +17,6 @@ import {
     LuTrash2, 
     LuSparkles, 
     LuAlertTriangle,
-    LuGlobe,
     LuShieldCheck,
     LuPower,
     LuCopy,
