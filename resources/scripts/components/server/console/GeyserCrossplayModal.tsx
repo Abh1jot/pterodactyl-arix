@@ -290,60 +290,68 @@ export const GeyserCrossplayModal: React.FC<Props> = ({ open, onClose, onStatusC
         setErrorMessage(null);
 
         try {
-            // Step 1: Resolve exact download URLs
-            setStepMessage('Querying latest GeyserMC and Floodgate releases...');
-            const geyserBuildRes = await fetch(`https://download.geysermc.org/v2/projects/geyser/version/latest/builds/latest`).then(r => r.json());
-            const geyserBuildNum = geyserBuildRes.build;
             const geyserFilename = `Geyser-${profile.geyserKey}.jar`;
-            const directGeyserUrl = `https://download.geysermc.org/v2/projects/geyser/versions/latest/builds/${geyserBuildNum}/downloads/${profile.geyserKey}`;
+            // Use stable redirect URLs — no build number lookup needed, GeyserMC CDN resolves /latest/ correctly
+            const directGeyserUrl = `https://download.geysermc.org/v2/projects/geyser/versions/latest/builds/latest/downloads/${profile.geyserKey}`;
 
             let directFloodgateUrl = '';
             let floodgateFilename = '';
 
             if (profile.floodgateKey) {
-                try {
-                    const fgBuildRes = await fetch(`https://download.geysermc.org/v2/projects/floodgate/version/latest/builds/latest`).then(r => r.json());
-                    const fgBuildNum = fgBuildRes.build;
-                    floodgateFilename = `floodgate-${profile.floodgateKey}.jar`;
-                    directFloodgateUrl = `https://download.geysermc.org/v2/projects/floodgate/versions/latest/builds/${fgBuildNum}/downloads/${profile.floodgateKey}`;
-                } catch (e) {
-                    console.warn('Floodgate build fetch notice:', e);
-                }
+                floodgateFilename = `floodgate-${profile.floodgateKey}.jar`;
+                directFloodgateUrl = `https://download.geysermc.org/v2/projects/floodgate/versions/latest/builds/latest/downloads/${profile.floodgateKey}`;
             }
 
-            // Step 2: Ensure target directory exists
+            // Step 1: Ensure target directory exists before initiating pull
             setStepMessage(`Preparing ${profile.directory} directory...`);
-            await createDirectory(uuid, '/', profile.directory.replace('/', '')).catch(() => {});
+            await createDirectory(uuid, '/', profile.directory.replace(/^\//, '')).catch(() => {});
 
-            // Step 3: Trigger Wings pull (background mode)
+            // Step 2: Trigger Wings background file pull for Geyser
             setStepMessage(`Downloading GeyserMC (${geyserFilename})...`);
             await pullFile(uuid, directGeyserUrl, profile.directory, geyserFilename);
 
+            // Step 3: Trigger Wings background file pull for Floodgate
             if (directFloodgateUrl && floodgateFilename) {
                 setStepMessage(`Downloading Floodgate (${floodgateFilename})...`);
                 await pullFile(uuid, directFloodgateUrl, profile.directory, floodgateFilename);
             }
 
-            // Step 4: Poll to verify files arrived
-            setStepMessage('Verifying download completion...');
-            for (let i = 0; i < 12; i++) {
-                await new Promise((r) => setTimeout(r, 1200));
+            // Step 4: Poll to verify files fully downloaded (Wings pull is async — wait for non-zero size)
+            // Poll up to ~90 seconds total (30 attempts × 3s) to accommodate slow connections
+            setStepMessage('Waiting for download to complete (this may take up to 90 seconds)...');
+            let downloadConfirmed = false;
+            for (let i = 0; i < 30; i++) {
+                await new Promise((r) => setTimeout(r, 3000));
                 const checkFiles = await loadDirectory(uuid, profile.directory).catch(() => []);
-                const found = checkFiles.some((f) => f.name.toLowerCase().includes('geyser'));
-                if (found) break;
+                const geyserFile = checkFiles.find((f) => f.name === geyserFilename);
+                // Consider download complete when file exists with size > 1MB (Geyser jar is ~10MB)
+                if (geyserFile && (geyserFile as any).size > 1_000_000) {
+                    downloadConfirmed = true;
+                    break;
+                }
+                // Fallback: accept if file is present regardless of size after 15+ attempts
+                if (i >= 14 && geyserFile) {
+                    downloadConfirmed = true;
+                    break;
+                }
             }
 
-            // Step 5: Give server a restart to initialize Geyser & Floodgate
+            if (!downloadConfirmed) {
+                // Still attempt to proceed — Wings may have completed without size info
+                setStepMessage('Download may still be in progress. Proceeding with setup...');
+            }
+
+            // Step 5: Restart server so Geyser/Floodgate plugin loads and creates its config/key files
             setStatus('restarting');
             setStepMessage('Restarting server to initialize Geyser & Floodgate...');
             if (instance) {
                 instance.send('set state', serverStatus === 'offline' ? 'start' : 'restart');
             }
 
-            // Wait 6 seconds for the server to spin up and create config files
-            await new Promise((r) => setTimeout(r, 6000));
+            // Wait 20 seconds for server JVM to start + plugins to load and write their config files
+            await new Promise((r) => setTimeout(r, 20000));
 
-            // Step 6: Link Floodgate security key (key.pem) with Geyser
+            // Step 6: Link Floodgate security key (key.pem) with Geyser config folder
             setStatus('configuring');
             setStepMessage('Synchronizing Floodgate security key (key.pem)...');
 
@@ -352,13 +360,13 @@ export const GeyserCrossplayModal: React.FC<Props> = ({ open, onClose, onStatusC
                 const floodgateFolderName = profile.floodgateDir.split('/').pop() || 'floodgate';
                 await createDirectory(uuid, floodgateParentDir, floodgateFolderName).catch(() => {});
 
-                const configParentDir = profile.configDir.substring(0, profile.configDir.lastIndexOf('/')) || '/';
-                const configFolderName = profile.configDir.split('/').pop() || 'Geyser-Spigot';
-                await createDirectory(uuid, configParentDir, configFolderName).catch(() => {});
+                const configParentDirMk = profile.configDir.substring(0, profile.configDir.lastIndexOf('/')) || '/';
+                const configFolderNameMk = profile.configDir.split('/').pop() || 'Geyser-Spigot';
+                await createDirectory(uuid, configParentDirMk, configFolderNameMk).catch(() => {});
 
-                // Poll for Floodgate-generated key.pem
+                // Poll for Floodgate-generated key.pem (Floodgate writes it on first boot)
                 let keyPem = '';
-                for (let i = 0; i < 6; i++) {
+                for (let i = 0; i < 10; i++) {
                     try {
                         const content = await getFileContents(uuid, profile.floodgateKeyPath);
                         if (content && content.includes('KEY-----')) {
@@ -366,68 +374,69 @@ export const GeyserCrossplayModal: React.FC<Props> = ({ open, onClose, onStatusC
                             break;
                         }
                     } catch {
-                        // Floodgate not finished starting yet
+                        // Floodgate not finished starting yet — keep polling
                     }
-                    await new Promise((r) => setTimeout(r, 1200));
+                    await new Promise((r) => setTimeout(r, 2000));
                 }
 
-                // If Floodgate hasn't generated key.pem yet, generate a valid 2048-bit RSA key and write to both
+                // Floodgate hasn't generated key.pem yet — generate a valid 2048-bit RSA key client-side
                 if (!keyPem) {
+                    setStepMessage('Generating RSA security key for Floodgate...');
                     keyPem = await generateRsaPemKey();
                     if (keyPem) {
                         await saveFileContents(uuid, profile.floodgateKeyPath, keyPem).catch(() => {});
                     }
                 }
 
-                // Save key.pem directly into Geyser folder so Geyser always has the exact matching key
+                // Copy key.pem into Geyser config folder so Geyser reads the exact same key as Floodgate
                 if (keyPem) {
                     await saveFileContents(uuid, profile.geyserKeyPath, keyPem).catch(() => {});
                     setKeyLinked(true);
                 }
             }
 
-            // Step 7: Edit config.yml to server's port and floodgate authentication
-            setStepMessage(`Setting Bedrock port to server port (${bedrockPort})...`);
+            // Step 7: Configure config.yml — set server port and floodgate auth
+            setStepMessage(`Configuring Geyser (port: ${bedrockPort}, auth: floodgate)...`);
 
             const configParentDir = profile.configDir.substring(0, profile.configDir.lastIndexOf('/')) || '/';
             const configFolderName = profile.configDir.split('/').pop() || 'Geyser-Spigot';
             await createDirectory(uuid, configParentDir, configFolderName).catch(() => {});
 
-            // Poll for existing config or create starter
+            // Poll for config.yml created by Geyser on first load
             let configText = '';
-            for (let i = 0; i < 6; i++) {
+            for (let i = 0; i < 10; i++) {
                 try {
                     configText = await getFileContents(uuid, profile.configPath);
                     if (configText && configText.length > 10) break;
                 } catch {
-                    // Not ready yet
+                    // Config not written yet
                 }
-                await new Promise((r) => setTimeout(r, 1500));
+                await new Promise((r) => setTimeout(r, 2000));
             }
 
             if (configText && configText.length > 10) {
                 let updated = configText;
 
-                // Configure port: <bedrockPort>
+                // Set bedrock port to match the server's allocated port
                 if (/port:\s*\d+/.test(updated)) {
                     updated = updated.replace(/port:\s*\d+/, `port: ${bedrockPort}`);
                 }
 
-                // Configure clone-remote-port: true
+                // Enable clone-remote-port so Bedrock port always mirrors Java port
                 if (updated.includes('clone-remote-port:')) {
                     updated = updated.replace(/clone-remote-port:\s*(false|true)/i, 'clone-remote-port: true');
                 } else if (updated.includes('bedrock:')) {
                     updated = updated.replace(/bedrock:/, 'bedrock:\n  clone-remote-port: true');
                 }
 
-                // Configure auth-type: floodgate
+                // Set auth-type to floodgate for Xbox/Microsoft auth bypass
                 if (updated.includes('auth-type:')) {
                     updated = updated.replace(/auth-type:\s*["']?\w+["']?/i, 'auth-type: floodgate');
                 } else if (updated.includes('remote:')) {
                     updated = updated.replace(/remote:/, 'remote:\n  auth-type: floodgate');
                 }
 
-                // Configure floodgate key-file: key.pem
+                // Ensure key-file points to key.pem in Geyser's config folder
                 if (updated.includes('key-file:')) {
                     updated = updated.replace(/key-file:\s*["']?[^"'\r\n]+["']?/i, 'key-file: key.pem');
                 } else if (updated.includes('floodgate:')) {
@@ -438,7 +447,7 @@ export const GeyserCrossplayModal: React.FC<Props> = ({ open, onClose, onStatusC
 
                 await saveFileContents(uuid, profile.configPath, updated);
             } else {
-                // Write initial config with exact server port and floodgate authentication
+                // Geyser config not generated yet — write a minimal working starter config
                 const starterConfig = `# Generated by Azion Bedrock Crossplay
 bedrock:
   address: 0.0.0.0
@@ -450,20 +459,18 @@ remote:
 floodgate:
   key-file: key.pem
 `;
-                try {
-                    await saveFileContents(uuid, profile.configPath, starterConfig);
-                } catch (e) {
+                await saveFileContents(uuid, profile.configPath, starterConfig).catch((e) => {
                     console.warn('Config write notice:', e);
-                }
+                });
             }
 
-            // Reload Geyser and Floodgate in console if already running
-            if (instance) {
+            // Step 8: Hot-reload Geyser config if server is already running
+            if (instance && serverStatus !== 'offline') {
                 instance.send('send command', 'geyser reload');
                 instance.send('send command', 'floodgate reload');
             }
 
-            setStepMessage(`Crossplay enabled successfully on port ${bedrockPort} with linked security key!`);
+            setStepMessage(`Crossplay enabled on port ${bedrockPort}. Restart the server once to apply all changes.`);
             setStatus('success');
             setIsInstalled(true);
             setGeyserFound(geyserFilename);
@@ -472,7 +479,7 @@ floodgate:
         } catch (err: any) {
             console.error('Geyser install error:', err);
             setStatus('error');
-            setErrorMessage(err?.response?.data?.message || err?.message || 'Failed to install GeyserMC. Please check disk space.');
+            setErrorMessage(err?.response?.data?.message || err?.message || 'Failed to install GeyserMC. Please check disk space and server permissions.');
         }
     };
 
