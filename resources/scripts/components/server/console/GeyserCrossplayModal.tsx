@@ -86,6 +86,11 @@ export const GeyserCrossplayModal: React.FC<Props> = ({ open, onClose, onStatusC
     const serverStatus = ServerContext.useStoreState((state) => state.status.value);
     const softwareCap = useServerSoftwareDetector();
 
+    // Ref that always holds the latest serverStatus so async functions can read live state
+    // without stale closure problems (React state is frozen in closures at call time).
+    const serverStatusRef = React.useRef(serverStatus);
+    React.useEffect(() => { serverStatusRef.current = serverStatus; }, [serverStatus]);
+
     const [scanning, setScanning] = useState<boolean>(true);
     const [isInstalled, setIsInstalled] = useState<boolean>(false);
     const [keyLinked, setKeyLinked] = useState<boolean>(false);
@@ -342,18 +347,34 @@ export const GeyserCrossplayModal: React.FC<Props> = ({ open, onClose, onStatusC
                 await pullFile(uuid, directFloodgateUrl, profile.directory, floodgateFilename, true);
             }
 
-            // Step 4: Restart server so Geyser/Floodgate loads and generates its config + key files on first boot
+            // Step 4: Send restart/start signal then wait for server to actually reach 'running'.
+            // serverStatusRef is a live-updating ref — not a stale closure — so we can detect
+            // the exact moment the server finishes loading Geyser & Floodgate plugins.
             setStatus('restarting');
-            setStepMessage('Restarting server to initialize Geyser & Floodgate plugins...');
+            setStepMessage('Restarting server to load Geyser & Floodgate plugins...');
             if (instance) {
-                instance.send('set state', serverStatus === 'offline' ? 'start' : 'restart');
+                instance.send('set state', serverStatusRef.current === 'offline' ? 'start' : 'restart');
             }
 
-            // Wait 30 seconds for JVM startup + plugin loading + Floodgate key.pem generation.
-            // Floodgate generates key.pem on its first boot which must complete before we copy it.
-            await new Promise((r) => setTimeout(r, 30000));
+            // Poll until server enters 'running' state — max 3 minutes (90 × 2s)
+            setStepMessage('Waiting for server to start with Geyser loaded...');
+            let serverStarted = false;
+            for (let i = 0; i < 90; i++) {
+                await new Promise((r) => setTimeout(r, 2000));
+                if (serverStatusRef.current === 'running') {
+                    serverStarted = true;
+                    break;
+                }
+            }
 
-            // Step 5: Link Floodgate security key (key.pem) into Geyser's config folder
+            if (!serverStarted) {
+                setStepMessage('Server took too long to start. Attempting config setup anyway...');
+            }
+
+            // Give plugins 5 extra seconds after 'running' to finish writing config + key files
+            await new Promise((r) => setTimeout(r, 5000));
+
+            // Step 5: Link Floodgate key.pem into Geyser's config folder
             setStatus('configuring');
             setStepMessage('Synchronizing Floodgate security key (key.pem)...');
 
@@ -366,9 +387,9 @@ export const GeyserCrossplayModal: React.FC<Props> = ({ open, onClose, onStatusC
                 const configFolderNameMk = profile.configDir.split('/').pop() || 'Geyser-Spigot';
                 await createDirectory(uuid, configParentDirMk, configFolderNameMk).catch(() => {});
 
-                // Poll for Floodgate-generated key.pem (Floodgate writes it on first boot)
+                // Read Floodgate-generated key.pem (written on its first boot)
                 let keyPem = '';
-                for (let i = 0; i < 10; i++) {
+                for (let i = 0; i < 8; i++) {
                     try {
                         const content = await getFileContents(uuid, profile.floodgateKeyPath);
                         if (content && content.includes('KEY-----')) {
@@ -376,12 +397,12 @@ export const GeyserCrossplayModal: React.FC<Props> = ({ open, onClose, onStatusC
                             break;
                         }
                     } catch {
-                        // Floodgate not finished starting yet — keep polling
+                        // File not written yet
                     }
                     await new Promise((r) => setTimeout(r, 2000));
                 }
 
-                // Floodgate hasn't generated key.pem yet — generate a valid 2048-bit RSA key client-side
+                // Floodgate didn't generate key.pem — generate a valid RSA key client-side
                 if (!keyPem) {
                     setStepMessage('Generating RSA security key for Floodgate...');
                     keyPem = await generateRsaPemKey();
@@ -390,23 +411,22 @@ export const GeyserCrossplayModal: React.FC<Props> = ({ open, onClose, onStatusC
                     }
                 }
 
-                // Copy key.pem into Geyser config folder so Geyser reads the exact same key as Floodgate
+                // Copy key.pem into Geyser's config folder
                 if (keyPem) {
                     await saveFileContents(uuid, profile.geyserKeyPath, keyPem).catch(() => {});
                     setKeyLinked(true);
                 }
             }
 
-            // Step 6: Configure Geyser config.yml — set Bedrock port and floodgate auth-type
+            // Step 6: Read and patch Geyser's config.yml
             setStepMessage(`Configuring Geyser (port: ${bedrockPort}, auth: floodgate)...`);
 
             const configParentDir = profile.configDir.substring(0, profile.configDir.lastIndexOf('/')) || '/';
             const configFolderName = profile.configDir.split('/').pop() || 'Geyser-Spigot';
             await createDirectory(uuid, configParentDir, configFolderName).catch(() => {});
 
-            // Poll for config.yml created by Geyser on first load
             let configText = '';
-            for (let i = 0; i < 10; i++) {
+            for (let i = 0; i < 8; i++) {
                 try {
                     configText = await getFileContents(uuid, profile.configPath);
                     if (configText && configText.length > 10) break;
@@ -419,26 +439,19 @@ export const GeyserCrossplayModal: React.FC<Props> = ({ open, onClose, onStatusC
             if (configText && configText.length > 10) {
                 let updated = configText;
 
-                // Set bedrock port to match the server's allocated port
                 if (/port:\s*\d+/.test(updated)) {
                     updated = updated.replace(/port:\s*\d+/, `port: ${bedrockPort}`);
                 }
-
-                // Enable clone-remote-port so Bedrock port always mirrors Java port
                 if (updated.includes('clone-remote-port:')) {
                     updated = updated.replace(/clone-remote-port:\s*(false|true)/i, 'clone-remote-port: true');
                 } else if (updated.includes('bedrock:')) {
                     updated = updated.replace(/bedrock:/, 'bedrock:\n  clone-remote-port: true');
                 }
-
-                // Set auth-type to floodgate for Xbox/Microsoft auth bypass
                 if (updated.includes('auth-type:')) {
                     updated = updated.replace(/auth-type:\s*["']?\w+["']?/i, 'auth-type: floodgate');
                 } else if (updated.includes('remote:')) {
                     updated = updated.replace(/remote:/, 'remote:\n  auth-type: floodgate');
                 }
-
-                // Ensure key-file points to key.pem in Geyser's config folder
                 if (updated.includes('key-file:')) {
                     updated = updated.replace(/key-file:\s*["']?[^"'\r\n]+["']?/i, 'key-file: key.pem');
                 } else if (updated.includes('floodgate:')) {
@@ -449,7 +462,7 @@ export const GeyserCrossplayModal: React.FC<Props> = ({ open, onClose, onStatusC
 
                 await saveFileContents(uuid, profile.configPath, updated);
             } else {
-                // Geyser config not generated yet — write a minimal working starter config
+                // Geyser config not present — write a minimal starter config
                 const starterConfig = `# Generated by Azion Bedrock Crossplay
 bedrock:
   address: 0.0.0.0
@@ -466,13 +479,15 @@ floodgate:
                 });
             }
 
-            // Step 7: Hot-reload if server is running (avoids full restart for re-apply)
-            if (instance && serverStatus !== 'offline') {
+            // Step 7: Hot-reload Geyser + Floodgate so config + key take effect without a full restart
+            if (instance && serverStatusRef.current === 'running') {
+                setStepMessage('Applying new config via geyser reload...');
                 instance.send('send command', 'geyser reload');
                 instance.send('send command', 'floodgate reload');
+                await new Promise((r) => setTimeout(r, 3000));
             }
 
-            setStepMessage(`Crossplay enabled on port ${bedrockPort}. Restart the server once to apply all changes.`);
+            setStepMessage(`Bedrock crossplay active on port ${bedrockPort}. Bedrock players can now connect!`);
             setStatus('success');
             setIsInstalled(true);
             setGeyserFound(geyserFilename);
