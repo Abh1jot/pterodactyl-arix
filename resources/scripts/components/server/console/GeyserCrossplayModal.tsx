@@ -347,7 +347,12 @@ export const GeyserCrossplayModal: React.FC<Props> = ({ open, onClose, onStatusC
                 await pullFile(uuid, directFloodgateUrl, profile.directory, floodgateFilename, true);
             }
 
-            // Step 4: Send restart/start signal then wait for server to actually reach 'running'.
+            // Step 4: Write eula.txt before restart so Paper's first-boot EULA check doesn't block startup.
+            // Paper requires eula=true in eula.txt; without it the server won't load plugins on first run.
+            setStepMessage('Accepting EULA for first-boot server startup...');
+            await saveFileContents(uuid, '/eula.txt', `# Auto-accepted by Azion Crossplay Setup\neula=true\n`).catch(() => {});
+
+            // Step 5: Send restart/start signal then wait for server to actually reach 'running'.
             // serverStatusRef is a live-updating ref — not a stale closure — so we can detect
             // the exact moment the server finishes loading Geyser & Floodgate plugins.
             setStatus('restarting');
@@ -373,6 +378,21 @@ export const GeyserCrossplayModal: React.FC<Props> = ({ open, onClose, onStatusC
 
             // Give plugins 5 extra seconds after 'running' to finish writing config + key files
             await new Promise((r) => setTimeout(r, 5000));
+
+            // Check if Geyser actually enabled by verifying the JAR is still present in the plugins dir.
+            // If Geyser crashed on enable (e.g. MC version incompatibility), warn the user but still
+            // write config so the next boot attempt after a Geyser update will work automatically.
+            if (serverStarted && profile.directory) {
+                try {
+                    const pluginFiles = await loadDirectory(uuid, profile.directory).catch(() => []);
+                    const geyserStillPresent = pluginFiles.some((f) => f.name === geyserFilename);
+                    if (!geyserStillPresent) {
+                        setStepMessage('Warning: Geyser JAR not found after restart — the download may have failed. Config will still be written for next boot.');
+                    }
+                } catch {
+                    // Ignore — non-fatal
+                }
+            }
 
             // Step 5: Link Floodgate key.pem into Geyser's config folder
             setStatus('configuring');
@@ -479,15 +499,32 @@ floodgate:
                 });
             }
 
-            // Step 7: Hot-reload Geyser + Floodgate so config + key take effect without a full restart
-            if (instance && serverStatusRef.current === 'running') {
-                setStepMessage('Applying new config via geyser reload...');
-                instance.send('send command', 'geyser reload');
-                instance.send('send command', 'floodgate reload');
-                await new Promise((r) => setTimeout(r, 3000));
+            // Step 7: Hot-reload Geyser + Floodgate so config + key take effect without a full restart.
+            // Only send reload commands if Geyser actually loaded — if it crashed on enable
+            // (e.g. MC version incompatibility) the /geyser command won't exist and reload will error.
+            let geyserLoaded = false;
+            if (instance && serverStatusRef.current === 'running' && profile.directory) {
+                try {
+                    const checkPlugins = await loadDirectory(uuid, profile.directory).catch(() => []);
+                    geyserLoaded = checkPlugins.some((f) => f.name === geyserFilename);
+                } catch {
+                    // Ignore check failure
+                }
+                if (geyserLoaded) {
+                    setStepMessage('Applying config via geyser reload...');
+                    instance.send('send command', 'geyser reload');
+                    instance.send('send command', 'floodgate reload');
+                    await new Promise((r) => setTimeout(r, 3000));
+                }
             }
 
-            setStepMessage(`Bedrock crossplay active on port ${bedrockPort}. Bedrock players can now connect!`);
+            if (geyserLoaded) {
+                setStepMessage(`Bedrock crossplay active on port ${bedrockPort}. Bedrock players can now connect!`);
+            } else {
+                setStepMessage(
+                    `Plugins installed. If Geyser failed to enable, your Minecraft version may not be supported by the current Geyser stable build yet — check server console for details. Config is saved and will apply automatically once Geyser is compatible.`
+                );
+            }
             setStatus('success');
             setIsInstalled(true);
             setGeyserFound(geyserFilename);
