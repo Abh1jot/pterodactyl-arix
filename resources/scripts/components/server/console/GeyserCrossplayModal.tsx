@@ -291,15 +291,38 @@ export const GeyserCrossplayModal: React.FC<Props> = ({ open, onClose, onStatusC
 
         try {
             const geyserFilename = `Geyser-${profile.geyserKey}.jar`;
-            // Use stable redirect URLs — GeyserMC CDN resolves /latest/ via 302 which Wings follows
-            const directGeyserUrl = `https://download.geysermc.org/v2/projects/geyser/versions/latest/builds/latest/downloads/${profile.geyserKey}`;
+
+            // Wings intentionally refuses to follow HTTP redirects (security: SSRF prevention).
+            // The /latest/ convenience URLs return 302 → Wings rejects them with 500.
+            // We must resolve the exact versioned URL (which returns 200 directly) in the browser first.
+            setStepMessage('Resolving latest GeyserMC build...');
+            const geyserMeta = await fetch('https://download.geysermc.org/v2/projects/geyser/versions/latest/builds/latest', { redirect: 'follow' })
+                .then(r => r.json())
+                .catch(() => null);
+
+            if (!geyserMeta?.version || !geyserMeta?.build) {
+                throw new Error('Failed to fetch GeyserMC build metadata. Check your internet connection.');
+            }
+
+            const geyserVersion = geyserMeta.version;
+            const geyserBuild = geyserMeta.build;
+            // Direct versioned URL — returns HTTP 200 with no redirect (Wings compatible)
+            const directGeyserUrl = `https://download.geysermc.org/v2/projects/geyser/versions/${geyserVersion}/builds/${geyserBuild}/downloads/${profile.geyserKey}`;
 
             let directFloodgateUrl = '';
             let floodgateFilename = '';
 
             if (profile.floodgateKey) {
-                floodgateFilename = `floodgate-${profile.floodgateKey}.jar`;
-                directFloodgateUrl = `https://download.geysermc.org/v2/projects/floodgate/versions/latest/builds/latest/downloads/${profile.floodgateKey}`;
+                setStepMessage('Resolving latest Floodgate build...');
+                const floodgateMeta = await fetch('https://download.geysermc.org/v2/projects/floodgate/versions/latest/builds/latest', { redirect: 'follow' })
+                    .then(r => r.json())
+                    .catch(() => null);
+
+                if (floodgateMeta?.version && floodgateMeta?.build) {
+                    floodgateFilename = `floodgate-${profile.floodgateKey}.jar`;
+                    // Direct versioned URL — returns HTTP 200 with no redirect (Wings compatible)
+                    directFloodgateUrl = `https://download.geysermc.org/v2/projects/floodgate/versions/${floodgateMeta.version}/builds/${floodgateMeta.build}/downloads/${profile.floodgateKey}`;
+                }
             }
 
             // Step 1: Ensure target directory exists before initiating pull
