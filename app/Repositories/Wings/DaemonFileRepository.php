@@ -279,16 +279,23 @@ class DaemonFileRepository extends DaemonRepository
     {
         Assert::isInstanceOf($this->server, Server::class);
 
+        $foreground = (bool) ($params['foreground'] ?? false);
+
         $attributes = [
             'url' => $url,
             'root' => $directory ?? '/',
             'file_name' => $params['filename'] ?? null,
             'use_header' => $params['use_header'] ?? null,
-            'foreground' => $params['foreground'] ?? null,
+            'foreground' => $foreground ?: null,
         ];
 
+        // When foreground=true Wings blocks the HTTP response until the file is fully written.
+        // The default Guzzle timeout of 15s is far too short for a large JAR (~10–50MB).
+        // Use a 5-minute timeout for foreground pulls; background pulls return 202 immediately.
+        $extraOptions = $foreground ? ['timeout' => 300] : [];
+
         try {
-            return $this->getHttpClient()->post(
+            return $this->getHttpClient([], $extraOptions)->post(
                 sprintf('/api/servers/%s/files/pull', $this->server->uuid),
                 [
                     'json' => array_filter($attributes, fn ($value) => !is_null($value)),

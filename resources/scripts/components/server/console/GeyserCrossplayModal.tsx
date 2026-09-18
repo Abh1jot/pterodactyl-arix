@@ -282,7 +282,7 @@ export const GeyserCrossplayModal: React.FC<Props> = ({ open, onClose, onStatusC
         setTimeout(() => setCopiedField(null), 2000);
     };
 
-    // 1-Click Installation: Download -> Restart -> Link key.pem -> Edit Port
+    // 1-Click Installation: Download (foreground) -> Restart -> Link key.pem -> Configure
     const handleInstall = async () => {
         if (!profile.supportsCrossplay) return;
 
@@ -291,7 +291,7 @@ export const GeyserCrossplayModal: React.FC<Props> = ({ open, onClose, onStatusC
 
         try {
             const geyserFilename = `Geyser-${profile.geyserKey}.jar`;
-            // Use stable redirect URLs — no build number lookup needed, GeyserMC CDN resolves /latest/ correctly
+            // Use stable redirect URLs — GeyserMC CDN resolves /latest/ via 302 which Wings follows
             const directGeyserUrl = `https://download.geysermc.org/v2/projects/geyser/versions/latest/builds/latest/downloads/${profile.geyserKey}`;
 
             let directFloodgateUrl = '';
@@ -306,52 +306,31 @@ export const GeyserCrossplayModal: React.FC<Props> = ({ open, onClose, onStatusC
             setStepMessage(`Preparing ${profile.directory} directory...`);
             await createDirectory(uuid, '/', profile.directory.replace(/^\//, '')).catch(() => {});
 
-            // Step 2: Trigger Wings background file pull for Geyser
-            setStepMessage(`Downloading GeyserMC (${geyserFilename})...`);
-            await pullFile(uuid, directGeyserUrl, profile.directory, geyserFilename);
+            // Step 2: Download Geyser JAR in FOREGROUND mode.
+            // foreground=true makes Wings block the HTTP response until the file is fully written to disk.
+            // This is the same approach used by VersionChangerContainer for all official JARs.
+            // The request will hang for as long as the download takes — this is intentional and correct.
+            setStepMessage(`Downloading GeyserMC (${geyserFilename})... This may take 30-60 seconds.`);
+            await pullFile(uuid, directGeyserUrl, profile.directory, geyserFilename, true);
 
-            // Step 3: Trigger Wings background file pull for Floodgate
+            // Step 3: Download Floodgate JAR in FOREGROUND mode.
             if (directFloodgateUrl && floodgateFilename) {
-                setStepMessage(`Downloading Floodgate (${floodgateFilename})...`);
-                await pullFile(uuid, directFloodgateUrl, profile.directory, floodgateFilename);
+                setStepMessage(`Downloading Floodgate (${floodgateFilename})... This may take 30-60 seconds.`);
+                await pullFile(uuid, directFloodgateUrl, profile.directory, floodgateFilename, true);
             }
 
-            // Step 4: Poll to verify files fully downloaded (Wings pull is async — wait for non-zero size)
-            // Poll up to ~90 seconds total (30 attempts × 3s) to accommodate slow connections
-            setStepMessage('Waiting for download to complete (this may take up to 90 seconds)...');
-            let downloadConfirmed = false;
-            for (let i = 0; i < 30; i++) {
-                await new Promise((r) => setTimeout(r, 3000));
-                const checkFiles = await loadDirectory(uuid, profile.directory).catch(() => []);
-                const geyserFile = checkFiles.find((f) => f.name === geyserFilename);
-                // Consider download complete when file exists with size > 1MB (Geyser jar is ~10MB)
-                if (geyserFile && (geyserFile as any).size > 1_000_000) {
-                    downloadConfirmed = true;
-                    break;
-                }
-                // Fallback: accept if file is present regardless of size after 15+ attempts
-                if (i >= 14 && geyserFile) {
-                    downloadConfirmed = true;
-                    break;
-                }
-            }
-
-            if (!downloadConfirmed) {
-                // Still attempt to proceed — Wings may have completed without size info
-                setStepMessage('Download may still be in progress. Proceeding with setup...');
-            }
-
-            // Step 5: Restart server so Geyser/Floodgate plugin loads and creates its config/key files
+            // Step 4: Restart server so Geyser/Floodgate loads and generates its config + key files on first boot
             setStatus('restarting');
-            setStepMessage('Restarting server to initialize Geyser & Floodgate...');
+            setStepMessage('Restarting server to initialize Geyser & Floodgate plugins...');
             if (instance) {
                 instance.send('set state', serverStatus === 'offline' ? 'start' : 'restart');
             }
 
-            // Wait 20 seconds for server JVM to start + plugins to load and write their config files
-            await new Promise((r) => setTimeout(r, 20000));
+            // Wait 30 seconds for JVM startup + plugin loading + Floodgate key.pem generation.
+            // Floodgate generates key.pem on its first boot which must complete before we copy it.
+            await new Promise((r) => setTimeout(r, 30000));
 
-            // Step 6: Link Floodgate security key (key.pem) with Geyser config folder
+            // Step 5: Link Floodgate security key (key.pem) into Geyser's config folder
             setStatus('configuring');
             setStepMessage('Synchronizing Floodgate security key (key.pem)...');
 
@@ -395,7 +374,7 @@ export const GeyserCrossplayModal: React.FC<Props> = ({ open, onClose, onStatusC
                 }
             }
 
-            // Step 7: Configure config.yml — set server port and floodgate auth
+            // Step 6: Configure Geyser config.yml — set Bedrock port and floodgate auth-type
             setStepMessage(`Configuring Geyser (port: ${bedrockPort}, auth: floodgate)...`);
 
             const configParentDir = profile.configDir.substring(0, profile.configDir.lastIndexOf('/')) || '/';
@@ -464,7 +443,7 @@ floodgate:
                 });
             }
 
-            // Step 8: Hot-reload Geyser config if server is already running
+            // Step 7: Hot-reload if server is running (avoids full restart for re-apply)
             if (instance && serverStatus !== 'offline') {
                 instance.send('send command', 'geyser reload');
                 instance.send('send command', 'floodgate reload');
