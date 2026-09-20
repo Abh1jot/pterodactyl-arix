@@ -59,6 +59,9 @@ class ArixAddonsController extends Controller
         $rawServerIconEggs = $this->settings->get('settings::arix:server_icon_eggs', '[]');
         $serverIconEggs = is_array($rawServerIconEggs) ? $rawServerIconEggs : (json_decode($rawServerIconEggs, true) ?? []);
 
+        $rawCrossplayEggs = $this->settings->get('settings::arix:crossplay_eggs', '[]');
+        $crossplayEggs = is_array($rawCrossplayEggs) ? $rawCrossplayEggs : (json_decode($rawCrossplayEggs, true) ?? []);
+
         $nests = Nest::with('eggs')->get();
 
         return view('admin.arix.addons', [
@@ -93,6 +96,10 @@ class ArixAddonsController extends Controller
             'serverIconEnabled' => $this->settings->get('settings::arix:server_icon_enabled', 'true'),
             'serverIconAllMinecraft' => $this->settings->get('settings::arix:server_icon_all_minecraft', 'true'),
             'serverIconEggs' => $serverIconEggs,
+
+            'crossplayEnabled' => $this->settings->get('settings::arix:crossplay_enabled', 'false'),
+            'crossplayAllMinecraft' => $this->settings->get('settings::arix:crossplay_all_minecraft', 'true'),
+            'crossplayEggs' => $crossplayEggs,
 
             'envEnabled' => $this->settings->get('settings::arix:env_enabled', 'true'),
             'envAllBots' => $this->settings->get('settings::arix:env_all_bots', 'true'),
@@ -147,6 +154,10 @@ class ArixAddonsController extends Controller
         $this->settings->set('settings::arix:server_icon_enabled', $request->input('arix:server_icon_enabled'));
         $this->settings->set('settings::arix:server_icon_all_minecraft', $request->input('arix:server_icon_all_minecraft'));
         $this->settings->set('settings::arix:server_icon_eggs', json_encode(array_map('intval', $request->input('arix:server_icon_eggs', []))));
+
+        $this->settings->set('settings::arix:crossplay_enabled', $request->input('arix:crossplay_enabled', 'false'));
+        $this->settings->set('settings::arix:crossplay_all_minecraft', $request->input('arix:crossplay_all_minecraft', 'true'));
+        $this->settings->set('settings::arix:crossplay_eggs', json_encode(array_map('intval', $request->input('arix:crossplay_eggs', []))));
 
         $this->settings->set('settings::arix:env_enabled', $request->input('arix:env_enabled'));
         $this->settings->set('settings::arix:env_all_bots', $request->input('arix:env_all_bots'));

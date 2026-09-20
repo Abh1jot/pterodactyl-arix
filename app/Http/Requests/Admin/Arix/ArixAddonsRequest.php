@@ -54,6 +54,11 @@ class ArixAddonsRequest extends AdminFormRequest
             'arix:server_icon_eggs' => 'nullable|array',
             'arix:server_icon_eggs.*' => 'numeric',
 
+            'arix:crossplay_enabled' => 'required|in:true,false',
+            'arix:crossplay_all_minecraft' => 'required|in:true,false',
+            'arix:crossplay_eggs' => 'nullable|array',
+            'arix:crossplay_eggs.*' => 'numeric',
+
             'arix:env_enabled' => 'required|in:true,false',
             'arix:env_all_bots' => 'required|in:true,false',
             'arix:env_eggs' => 'nullable|array',

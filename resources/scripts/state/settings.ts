@@ -104,6 +104,11 @@ export interface SiteSettings {
         server_icon_all_minecraft?: boolean;
         server_icon_eggs?: number[];
 
+        /* BEDROCK CROSSPLAY */
+        crossplay_enabled?: boolean;
+        crossplay_all_minecraft?: boolean;
+        crossplay_eggs?: number[];
+
         /* BOT & APPLICATION ADDONS */
         env_enabled?: boolean;
         env_all_bots?: boolean;

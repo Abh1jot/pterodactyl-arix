@@ -227,6 +227,11 @@ class AssetComposer
                 'server_icon_all_minecraft' => $this->settings->get('settings::arix:server_icon_all_minecraft', 'true') === 'true',
                 'server_icon_eggs' => json_decode($this->settings->get('settings::arix:server_icon_eggs', '[]'), true) ?? [],
 
+                /* BEDROCK CROSSPLAY */
+                'crossplay_enabled' => $this->settings->get('settings::arix:crossplay_enabled', 'false') === 'true',
+                'crossplay_all_minecraft' => $this->settings->get('settings::arix:crossplay_all_minecraft', 'true') === 'true',
+                'crossplay_eggs' => json_decode($this->settings->get('settings::arix:crossplay_eggs', '[]'), true) ?? [],
+
                 /* TRUSTPILOT */
                 'trustpilot_url' => $this->settings->get('settings::arix:trustpilot_url', ''),
                 'trustpilot_button_enabled' => $this->settings->get('settings::arix:trustpilot_button_enabled', 'true') === 'true',

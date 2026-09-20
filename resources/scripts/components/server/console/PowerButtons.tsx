@@ -8,6 +8,8 @@ import { Dialog } from '@/components/elements/dialog';
 import { useTranslation } from 'react-i18next';
 import GeyserCrossplayButton from '@/components/server/console/GeyserCrossplayButton';
 import { useServerSoftwareDetector } from '@/plugins/useServerSoftwareDetector';
+import { useStoreState } from 'easy-peasy';
+import { ApplicationStore } from '@/state';
 
 interface PowerButtonProps {
     icons?: boolean;
@@ -20,7 +22,9 @@ export default ({ className, icons }: PowerButtonProps) => {
     const status = ServerContext.useStoreState((state) => state.status.value);
     const instance = ServerContext.useStoreState((state) => state.socket.instance);
     const nestId = ServerContext.useStoreState((state) => state.server.data?.nestId);
+    const eggId = ServerContext.useStoreState((state) => state.server.data?.eggId);
     const eggName = ServerContext.useStoreState((state) => state.server.data?.eggName || '');
+    const arixSettings = useStoreState((state: ApplicationStore) => state.settings.data?.arix);
     const softwareCap = useServerSoftwareDetector();
 
     const killable = status === 'stopping';
@@ -45,9 +49,28 @@ export default ({ className, icons }: PowerButtonProps) => {
         }
     }, [status]);
 
-    // Check if the current server egg actually supports Geyser crossplay
+    // Check if the current server egg actually supports Geyser crossplay and feature is enabled in admin settings
     const isSupported = useMemo(() => {
-        if (nestId !== 1) return false;
+        if (!arixSettings?.crossplay_enabled || String(arixSettings?.crossplay_enabled) === 'false') {
+            return false;
+        }
+
+        const allowAllMc = arixSettings?.crossplay_all_minecraft !== false && String(arixSettings?.crossplay_all_minecraft) !== 'false';
+        const rawEggs = arixSettings?.crossplay_eggs;
+        const allowedEggs = Array.isArray(rawEggs)
+            ? rawEggs.map((id: any) => Number(id))
+            : typeof rawEggs === 'string'
+            ? rawEggs.split(',').map((id: any) => Number(id.trim())).filter((n) => !isNaN(n))
+            : [];
+
+        if (allowAllMc) {
+            if (nestId !== 1) return false;
+        } else {
+            if (!eggId || !allowedEggs.includes(Number(eggId))) {
+                return false;
+            }
+        }
+
         const lowerEgg = eggName.toLowerCase();
 
         // Explicitly unsupported eggs
@@ -70,7 +93,7 @@ export default ({ className, icons }: PowerButtonProps) => {
             softwareCap.softwareName.toLowerCase().includes('fabric') ||
             softwareCap.softwareName.toLowerCase().includes('neoforge')
         );
-    }, [nestId, eggName, softwareCap]);
+    }, [arixSettings, nestId, eggId, eggName, softwareCap]);
 
     const computedClassName = useMemo(() => {
         if (!isSupported || !className) return className;

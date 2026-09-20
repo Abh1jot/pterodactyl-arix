@@ -4,6 +4,8 @@ import { DeviceMobileIcon } from '@heroicons/react/outline';
 import GeyserCrossplayModal from '@/components/server/console/GeyserCrossplayModal';
 import loadDirectory from '@/api/server/files/loadDirectory';
 import classNames from 'classnames';
+import { useStoreState } from 'easy-peasy';
+import { ApplicationStore } from '@/state';
 
 interface Props {
     icons?: boolean;
@@ -13,10 +15,14 @@ interface Props {
 export const GeyserCrossplayButton: React.FC<Props> = ({ className }) => {
     const uuid = ServerContext.useStoreState((state) => state.server.data!.uuid);
     const eggName = ServerContext.useStoreState((state) => state.server.data?.eggName || '');
+    const arixSettings = useStoreState((state: ApplicationStore) => state.settings.data?.arix);
     const [open, setOpen] = useState(false);
     const [isInstalled, setIsInstalled] = useState(false);
 
+    const isEnabled = Boolean(arixSettings?.crossplay_enabled && String(arixSettings?.crossplay_enabled) !== 'false');
+
     useEffect(() => {
+        if (!isEnabled) return;
         const checkInstall = async () => {
             try {
                 const lower = eggName.toLowerCase();
@@ -30,7 +36,11 @@ export const GeyserCrossplayButton: React.FC<Props> = ({ className }) => {
         };
 
         checkInstall();
-    }, [uuid, eggName]);
+    }, [uuid, eggName, isEnabled]);
+
+    if (!isEnabled) {
+        return null;
+    }
 
     return (
         <>
