@@ -3,6 +3,8 @@
 namespace Pterodactyl\Services\Arix;
 
 use Carbon\CarbonImmutable;
+use GuzzleHttp\Client as GuzzleClient;
+use GuzzleHttp\RequestOptions;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -375,20 +377,43 @@ class MigrationApiService
     }
 
     /**
-     * Tell the source Wings to compress the server files into a tar.gz archive.
-     * Wings API: POST /api/servers/{uuid}/compress
+     * Tell the source Wings to compress ALL server files into a tar.gz archive.
+     *
+     * IMPORTANT: We enumerate the directory first, then pass the actual file names
+     * to Wings compress. Passing ['.'] caused Wings to compress only a directory
+     * entry named '.' which resulted in tiny, incomplete archives.
+     *
+     * Wings API: POST /api/servers/{uuid}/files/compress
      */
     public function compressServerFiles(string $nodeScheme, string $nodeFqdn, int $nodePort, string $daemonToken, string $serverUuid): array
     {
+        // Step 1: List all files/dirs in the server root
+        $listing = $this->listWingsDirectory($nodeScheme, $nodeFqdn, $nodePort, $daemonToken, $serverUuid, '/');
+        $fileNames = [];
+        foreach ($listing as $entry) {
+            $name = $entry['name'] ?? null;
+            // Skip hidden entries like previous migration archives to avoid nested archives
+            if ($name && !str_starts_with($name, 'archive-')) {
+                $fileNames[] = $name;
+            }
+        }
+
+        if (empty($fileNames)) {
+            // Fallback: if listing failed or server has no files, pass ['*'] as a wildcard hint
+            // Some Wings versions support this; worst case they return an empty archive
+            $fileNames = ['*'];
+        }
+
+        // Step 2: Compress the listed files
         $response = Http::withHeaders([
             'Authorization' => "Bearer {$daemonToken}",
             'Accept' => 'application/json',
             'Content-Type' => 'application/json',
-        ])->timeout(300)->post(
+        ])->timeout(900)->post( // 15 min — large servers take time
             "{$nodeScheme}://{$nodeFqdn}:{$nodePort}/api/servers/{$serverUuid}/files/compress",
             [
-                'root' => '/',
-                'files' => ['.'],
+                'root'  => '/',
+                'files' => $fileNames,
             ]
         );
 
@@ -418,9 +443,9 @@ class MigrationApiService
     /**
      * Download a file from Wings using a signed JWT download token.
      *
-     * Wings' /download/file endpoint requires a JWT signed with the node's daemon token.
-     * Using /api/servers/{uuid}/files/contents is ONLY for small text files and will
-     * return a JSON error for binary archives.
+     * Uses Guzzle directly (not Laravel Http facade) for proper binary streaming.
+     * The signed JWT is required — /download/file validates token.file_path must
+     * match the requested file path INCLUDING the leading slash.
      *
      * @param string $panelUrl  The source panel's base URL (used as JWT issuer)
      */
@@ -436,6 +461,11 @@ class MigrationApiService
     ): int {
         $nodeAddress = "{$nodeScheme}://{$nodeFqdn}:{$nodePort}";
 
+        // Wings' download handler compares token.file_path to the file query param.
+        // The panel always stores file paths WITH a leading slash (e.g. /archive-xxx.tar.gz).
+        // Normalize: ensure leading slash.
+        $jwtFilePath = '/' . ltrim($filePath, '/');
+
         // Build a signed JWT for the download
         $token = $this->generateWingsJwt(
             $daemonToken,
@@ -443,43 +473,62 @@ class MigrationApiService
             $nodeAddress,
             'file-download',
             $serverUuid,
-            $filePath
+            $jwtFilePath
         );
 
-        $url = "{$nodeAddress}/download/file?token=" . urlencode($token);
+        $url = "{$nodeAddress}/download/file?token=" . $token;
+
+        // Use Guzzle directly for reliable binary streaming to disk
+        $client = new GuzzleClient([
+            'timeout'         => 1800,     // 30 min for large archives
+            'connect_timeout' => 30,
+            'verify'          => false,    // VPS may have self-signed cert
+            'allow_redirects' => true,
+        ]);
 
         $fp = fopen($localDestinationPath, 'w+b');
         if (!$fp) {
-            throw new \RuntimeException("Failed to open local temporary file: {$localDestinationPath}");
+            throw new \RuntimeException("Failed to open local temp file: {$localDestinationPath}");
         }
 
-        $response = Http::withOptions([
-            'sink'   => $fp,
-            'verify' => false,
-        ])
-        ->timeout(1800)
-        ->get($url);
+        try {
+            $guzzleResponse = $client->get($url, [
+                RequestOptions::SINK => $fp,
+            ]);
+        } catch (\Exception $e) {
+            fclose($fp);
+            @unlink($localDestinationPath);
+            throw new \RuntimeException("Wings download request failed: " . $e->getMessage());
+        }
 
         fclose($fp);
 
-        if (!$response->successful()) {
+        $httpStatus = $guzzleResponse->getStatusCode();
+        if ($httpStatus < 200 || $httpStatus >= 300) {
             @unlink($localDestinationPath);
-            throw new \RuntimeException("Wings download failed for '{$filePath}' (HTTP {$response->status()}): " . $response->body());
+            throw new \RuntimeException("Wings download failed for '{$filePath}' (HTTP {$httpStatus})");
         }
 
         $size = filesize($localDestinationPath);
         if ($size === false || $size === 0) {
             @unlink($localDestinationPath);
-            throw new \RuntimeException("Downloaded archive '{$filePath}' is 0 bytes — download may have failed silently.");
+            throw new \RuntimeException("Downloaded archive '{$filePath}' is 0 bytes — JWT may be invalid or file missing.");
         }
 
         // Sanity check: reject tiny files that are clearly JSON error responses
-        if ($size < 512) {
+        if ($size < 1024) {
             $peek = file_get_contents($localDestinationPath, false, null, 0, 512);
             if ($peek !== false && (str_starts_with(trim($peek), '{') || str_starts_with(trim($peek), '['))) {
                 @unlink($localDestinationPath);
-                throw new \RuntimeException("Downloaded file looks like a JSON error response ({$size} bytes): " . trim($peek));
+                throw new \RuntimeException("Downloaded file is a JSON error response ({$size} bytes). JWT may be wrong. Body: " . trim($peek));
             }
+        }
+
+        // Verify it looks like a gzip/tar by checking magic bytes
+        $magicBytes = file_get_contents($localDestinationPath, false, null, 0, 2);
+        if ($magicBytes !== false && strlen($magicBytes) >= 2 && $magicBytes !== "\x1f\x8b") {
+            @unlink($localDestinationPath);
+            throw new \RuntimeException("Downloaded file does not appear to be a gzip archive. Magic bytes: " . bin2hex($magicBytes) . " Body: " . trim(file_get_contents($localDestinationPath, false, null, 0, 200)));
         }
 
         return (int) $size;

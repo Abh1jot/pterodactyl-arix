@@ -112,6 +112,26 @@ class ProcessServerMigrationJob implements ShouldQueue
             'source_server_name' => $sourceServer['name'],
         ]);
 
+        // Fetch source node Wings connection details here (outside STOP_SOURCE try-catch)
+        // so these variables are always defined for ARCHIVE + TRANSFER stages even if stop fails.
+        $sourceNodeId      = (int) $sourceServer['node'];
+        $sourceNodeInfo    = null;
+        $sourceDaemonToken = '';
+        $sourceScheme      = 'https';
+        $sourceFqdn        = '';
+        $sourcePort        = 8080;
+
+        try {
+            $sourceNodeInfo    = $source->getNode($sourceNodeId);
+            $sourceDaemonToken = $source->getNodeDaemonToken($sourceNodeId);
+            $sourceScheme      = $sourceNodeInfo['scheme'] ?? 'https';
+            $sourceFqdn        = $sourceNodeInfo['fqdn'];
+            $sourcePort        = (int) ($sourceNodeInfo['daemon_listen'] ?? 8080);
+        } catch (\Exception $e) {
+            $this->fail($job, ArixMigrationJob::STAGE_VALIDATE, 'Could not fetch source node details: ' . $e->getMessage());
+            return;
+        }
+
         // ----------------------------------------------------------------
         // 2. CREATE / FIND USER on destination
         // ----------------------------------------------------------------
@@ -319,14 +339,6 @@ class ProcessServerMigrationJob implements ShouldQueue
         $this->setStage($job, ArixMigrationJob::STAGE_STOP_SOURCE);
 
         try {
-            // Get source node details to talk to Wings
-            $sourceNodeId  = $sourceServer['node'];
-            $sourceNodeInfo = $source->getNode((int) $sourceNodeId);
-            $sourceDaemonToken = $source->getNodeDaemonToken((int) $sourceNodeId);
-            $sourceScheme  = $sourceNodeInfo['scheme'] ?? 'https';
-            $sourceFqdn    = $sourceNodeInfo['fqdn'];
-            $sourcePort    = $sourceNodeInfo['daemon_listen'] ?? 8080;
-
             $source->serverPowerAction($sourceScheme, $sourceFqdn, $sourcePort, $sourceDaemonToken, $sourceServerUuid, 'stop');
             sleep(8); // Wait for shutdown
             $this->log($job, 'info', ArixMigrationJob::STAGE_STOP_SOURCE, 'Source server stopped gracefully.');
@@ -342,12 +354,18 @@ class ProcessServerMigrationJob implements ShouldQueue
 
         $archiveName = null;
         try {
+            $this->log($job, 'info', ArixMigrationJob::STAGE_CREATE_ARCHIVE, "Listing source server files and compressing — this may take several minutes for large servers...");
+
             $archiveData = $source->compressServerFiles($sourceScheme, $sourceFqdn, $sourcePort, $sourceDaemonToken, $sourceServerUuid);
             $archiveName = $archiveData['name'] ?? null;
+
 
             if (!$archiveName) {
                 throw new \RuntimeException('Wings did not return archive name in response.');
             }
+
+            // Brief pause to ensure Wings has fully flushed the archive to disk
+            sleep(2);
 
             $this->log($job, 'success', ArixMigrationJob::STAGE_CREATE_ARCHIVE, "Archive created: {$archiveName}");
         } catch (\Exception $e) {
