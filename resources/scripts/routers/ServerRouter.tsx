@@ -16,6 +16,7 @@ import IconBar from '@/routers/layouts/IconBar';
 import NavigationBar from '@/routers/layouts/NavigationBar';
 
 import LowResourcesAlert from '@/components/server/LowResourcesAlert';
+import MigrationBanner from '@/components/server/MigrationBanner';
 import PanelSounds from '@/components/server/PanelSounds';
 import InstallListener from '@/components/server/InstallListener';
 import NodeAlert from '@/components/server/NodeAlert';
@@ -211,6 +212,7 @@ export default () => {
                                         <div className={'lg:hidden block'}>
                                             <InformationBar />
                                         </div>
+                                        <MigrationBanner />
                                         <LowResourcesAlert />
                                         <NodeAlert />
                                         <Announcement />

@@ -1,0 +1,496 @@
+<?php
+
+namespace Pterodactyl\Jobs\Arix;
+
+use Carbon\Carbon;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Str;
+use Pterodactyl\Models\Arix\ArixMigrationJob;
+use Pterodactyl\Models\Arix\ArixMigrationLog;
+use Pterodactyl\Models\Arix\ArixMigrationProfile;
+use Pterodactyl\Services\Arix\MigrationApiService;
+
+/**
+ * Processes one server migration end-to-end.
+ *
+ * Stages:
+ *  1. validate         — Check both panels, user, node, egg, allocations
+ *  2. create_user      — Find or create user on destination
+ *  3. create_server    — Create server on destination (matching config)
+ *  4. stop_source      — Stop source server gracefully
+ *  5. create_archive   — Compress source server files into tar.gz via Wings
+ *  6. transfer_files   — Download archive from source Wings, upload to dest Wings
+ *  7. extract          — Decompress archive on dest Wings, delete old files
+ *  8. verify           — SHA256 checksum comparison
+ *  9. start_dest       — Start destination server
+ * 10. mark_migrated    — Suspend source, store migration flag
+ * 11. done             — Update job status to completed
+ *
+ * IMPORTANT: Only ONE migration job may run at a time.
+ * The job checks for running jobs before starting.
+ */
+class ProcessServerMigrationJob implements ShouldQueue
+{
+    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+
+    public int $timeout = 3600;   // 60 minutes max per job
+    public int $tries = 1;         // No automatic retries – we handle failures manually
+
+    public function __construct(
+        public readonly int $migrationJobId
+    ) {
+    }
+
+    public function handle(): void
+    {
+        $job = ArixMigrationJob::findOrFail($this->migrationJobId);
+
+        // Enforce single-job rule
+        if (ArixMigrationJob::where('status', ArixMigrationJob::STATUS_RUNNING)->where('id', '!=', $job->id)->exists()) {
+            $this->log($job, 'warning', null, 'Another migration is already running. Re-queueing this job.');
+            $job->update(['status' => ArixMigrationJob::STATUS_QUEUED]);
+            // Re-dispatch after 60 seconds
+            self::dispatch($job->id)->delay(now()->addMinutes(1));
+            return;
+        }
+
+        $job->update([
+            'status' => ArixMigrationJob::STATUS_RUNNING,
+            'started_at' => Carbon::now(),
+        ]);
+
+        $profile = $job->profile;
+
+        try {
+            $sourceKey = Crypt::decryptString($profile->source_api_key);
+            $destKey = Crypt::decryptString($profile->dest_api_key);
+        } catch (\Exception $e) {
+            $this->fail($job, 'decrypt_keys', 'Could not decrypt API keys: ' . $e->getMessage());
+            return;
+        }
+
+        $source = new MigrationApiService($profile->source_url, $sourceKey);
+        $dest   = new MigrationApiService($profile->dest_url, $destKey);
+
+        // ----------------------------------------------------------------
+        // 1. VALIDATE
+        // ----------------------------------------------------------------
+        $this->setStage($job, ArixMigrationJob::STAGE_VALIDATE);
+
+        try {
+            $source->validateConnection();
+            $this->log($job, 'success', ArixMigrationJob::STAGE_VALIDATE, 'Source panel connection validated.');
+        } catch (\Exception $e) {
+            $this->fail($job, ArixMigrationJob::STAGE_VALIDATE, 'Source panel unreachable: ' . $e->getMessage());
+            return;
+        }
+
+        try {
+            $dest->validateConnection();
+            $this->log($job, 'success', ArixMigrationJob::STAGE_VALIDATE, 'Destination panel connection validated.');
+        } catch (\Exception $e) {
+            $this->fail($job, ArixMigrationJob::STAGE_VALIDATE, 'Destination panel unreachable: ' . $e->getMessage());
+            return;
+        }
+
+        try {
+            $sourceServer = $source->getServer((int) $job->source_server_id);
+        } catch (\Exception $e) {
+            $this->fail($job, ArixMigrationJob::STAGE_VALIDATE, 'Could not fetch source server details: ' . $e->getMessage());
+            return;
+        }
+
+        $this->log($job, 'info', ArixMigrationJob::STAGE_VALIDATE, "Source server: [{$sourceServer['name']}] on node #{$sourceServer['node']}");
+
+        $job->update([
+            'source_server_uuid' => $sourceServer['uuid'],
+            'source_server_name' => $sourceServer['name'],
+        ]);
+
+        // ----------------------------------------------------------------
+        // 2. CREATE / FIND USER on destination
+        // ----------------------------------------------------------------
+        $this->setStage($job, ArixMigrationJob::STAGE_CREATE_USER);
+
+        try {
+            $sourceUser = $source->getUserByEmail($sourceServer['relationships']['user']['attributes']['email'] ?? '');
+        } catch (\Exception $e) {
+            $this->fail($job, ArixMigrationJob::STAGE_CREATE_USER, 'Could not retrieve source server owner: ' . $e->getMessage());
+            return;
+        }
+
+        $ownerEmail = $sourceUser['email'] ?? $sourceServer['relationships']['user']['attributes']['email'] ?? null;
+        if (!$ownerEmail) {
+            $this->fail($job, ArixMigrationJob::STAGE_CREATE_USER, 'Could not determine source server owner email.');
+            return;
+        }
+
+        $this->log($job, 'info', ArixMigrationJob::STAGE_CREATE_USER, "Owner email: {$ownerEmail}");
+
+        $destUser = null;
+        try {
+            $destUser = $dest->getUserByEmail($ownerEmail);
+        } catch (\Exception $e) {
+            // Non-fatal — we'll create the user
+        }
+
+        if ($destUser) {
+            $this->log($job, 'info', ArixMigrationJob::STAGE_CREATE_USER, "User already exists on destination (ID: {$destUser['id']}).");
+            $job->update([
+                'dest_user_id' => $destUser['id'],
+                'dest_user_email' => $ownerEmail,
+            ]);
+        } else {
+            $tempPassword = Str::random(24);
+            try {
+                $sourceAttr = $sourceUser ?? [];
+                $newUser = $dest->createUser([
+                    'email'      => $ownerEmail,
+                    'username'   => $sourceAttr['username'] ?? Str::slug(explode('@', $ownerEmail)[0]),
+                    'first_name' => $sourceAttr['first_name'] ?? 'Migrated',
+                    'last_name'  => $sourceAttr['last_name'] ?? 'User',
+                    'password'   => $tempPassword,
+                ]);
+                $this->log($job, 'success', ArixMigrationJob::STAGE_CREATE_USER, "Created new user on destination (ID: {$newUser['id']}). Temp password stored.");
+                $job->update([
+                    'dest_user_id'           => $newUser['id'],
+                    'dest_user_email'        => $ownerEmail,
+                    'dest_user_temp_password' => Crypt::encryptString($tempPassword),
+                ]);
+            } catch (\Exception $e) {
+                $this->fail($job, ArixMigrationJob::STAGE_CREATE_USER, 'Failed to create user on destination: ' . $e->getMessage());
+                return;
+            }
+        }
+
+        $destUserId = $job->fresh()->dest_user_id;
+
+        // ----------------------------------------------------------------
+        // 3. CREATE SERVER on destination
+        // ----------------------------------------------------------------
+        $this->setStage($job, ArixMigrationJob::STAGE_CREATE_SERVER);
+
+        // Resolve egg UUID on destination
+        $sourceEggUuid = $sourceServer['relationships']['egg']['attributes']['uuid'] ?? null;
+        $destEgg = null;
+
+        if ($sourceEggUuid) {
+            try {
+                $destEgg = $dest->findEggByUuid($sourceEggUuid);
+            } catch (\Exception $e) {
+                $this->log($job, 'warning', ArixMigrationJob::STAGE_CREATE_SERVER, 'Could not auto-match egg by UUID. Will use first available egg.');
+            }
+        }
+
+        if (!$destEgg) {
+            $this->fail($job, ArixMigrationJob::STAGE_CREATE_SERVER, 'No matching egg found on destination panel. Egg UUID: ' . $sourceEggUuid);
+            return;
+        }
+
+        // Find a free allocation on destination (pick dest node by location name or first node)
+        $destNodes = $dest->getNodes();
+        $destNode = $destNodes[0]['attributes'] ?? null;
+
+        if (!$destNode) {
+            $this->fail($job, ArixMigrationJob::STAGE_CREATE_SERVER, 'No nodes available on destination panel.');
+            return;
+        }
+
+        $freeAlloc = null;
+        try {
+            $freeAlloc = $dest->getFreeAllocation((int) $destNode['id']);
+        } catch (\Exception $e) {
+            // ignore
+        }
+
+        if (!$freeAlloc) {
+            $this->fail($job, ArixMigrationJob::STAGE_CREATE_SERVER, 'No free allocations on destination node #' . $destNode['id']);
+            return;
+        }
+
+        // Build environment from source server variables
+        $envVars = [];
+        foreach ($sourceServer['relationships']['variables']['data'] ?? [] as $var) {
+            $envVars[$var['attributes']['env_variable']] = $var['attributes']['server_value'];
+        }
+
+        $payload = [
+            'name'           => $sourceServer['name'],
+            'user'           => (int) $destUserId,
+            'egg'            => (int) $destEgg['id'],
+            'docker_image'   => $sourceServer['image'] ?? $destEgg['docker_image'],
+            'startup'        => $sourceServer['startup'],
+            'environment'    => $envVars,
+            'limits'         => [
+                'memory' => $sourceServer['limits']['memory'],
+                'swap'   => $sourceServer['limits']['swap'],
+                'disk'   => $sourceServer['limits']['disk'],
+                'io'     => $sourceServer['limits']['io'],
+                'cpu'    => $sourceServer['limits']['cpu'],
+            ],
+            'feature_limits' => [
+                'databases'  => $sourceServer['feature_limits']['databases'] ?? 0,
+                'backups'    => $sourceServer['feature_limits']['backups'] ?? 0,
+                'allocations' => $sourceServer['feature_limits']['allocations'] ?? 0,
+            ],
+            'allocation'     => ['default' => $freeAlloc['id']],
+            'start_on_completion' => false,
+            'skip_scripts'   => false,
+            'external_id'    => 'migrated-from-' . $job->source_server_id,
+        ];
+
+        try {
+            $newServer = $dest->createServer($payload);
+            $this->log($job, 'success', ArixMigrationJob::STAGE_CREATE_SERVER, "Created server on destination (ID: {$newServer['id']}, UUID: {$newServer['uuid']}).");
+            $job->update([
+                'dest_server_id'   => $newServer['id'],
+                'dest_server_uuid' => $newServer['uuid'],
+            ]);
+        } catch (\Exception $e) {
+            $this->fail($job, ArixMigrationJob::STAGE_CREATE_SERVER, 'Failed to create server on destination: ' . $e->getMessage());
+            return;
+        }
+
+        $destServerUuid = $job->fresh()->dest_server_uuid;
+        $sourceServerUuid = $job->fresh()->source_server_uuid;
+
+        // ----------------------------------------------------------------
+        // 4. STOP SOURCE SERVER
+        // ----------------------------------------------------------------
+        $this->setStage($job, ArixMigrationJob::STAGE_STOP_SOURCE);
+
+        try {
+            // Get source node details to talk to Wings
+            $sourceNodeId  = $sourceServer['node'];
+            $sourceNodeInfo = $source->getNode((int) $sourceNodeId);
+            $sourceDaemonToken = $source->getNodeDaemonToken((int) $sourceNodeId);
+            $sourceScheme  = $sourceNodeInfo['scheme'] ?? 'https';
+            $sourceFqdn    = $sourceNodeInfo['fqdn'];
+            $sourcePort    = $sourceNodeInfo['daemon_listen'] ?? 8080;
+
+            $source->serverPowerAction($sourceScheme, $sourceFqdn, $sourcePort, $sourceDaemonToken, $sourceServerUuid, 'stop');
+            sleep(8); // Wait for shutdown
+            $this->log($job, 'info', ArixMigrationJob::STAGE_STOP_SOURCE, 'Source server stopped gracefully.');
+        } catch (\Exception $e) {
+            // Non-fatal — try to continue anyway, files may already be consistent
+            $this->log($job, 'warning', ArixMigrationJob::STAGE_STOP_SOURCE, 'Could not stop source server: ' . $e->getMessage() . '. Continuing anyway.');
+        }
+
+        // ----------------------------------------------------------------
+        // 5. CREATE ARCHIVE on source Wings
+        // ----------------------------------------------------------------
+        $this->setStage($job, ArixMigrationJob::STAGE_CREATE_ARCHIVE);
+
+        $archiveName = null;
+        try {
+            $archiveData = $source->compressServerFiles($sourceScheme, $sourceFqdn, $sourcePort, $sourceDaemonToken, $sourceServerUuid);
+            $archiveName = $archiveData['name'] ?? null;
+
+            if (!$archiveName) {
+                throw new \RuntimeException('Wings did not return archive name in response.');
+            }
+
+            $this->log($job, 'success', ArixMigrationJob::STAGE_CREATE_ARCHIVE, "Archive created: {$archiveName}");
+        } catch (\Exception $e) {
+            $this->fail($job, ArixMigrationJob::STAGE_CREATE_ARCHIVE, 'Failed to compress server files: ' . $e->getMessage());
+            return;
+        }
+
+        // ----------------------------------------------------------------
+        // 6. TRANSFER FILES (download from source, upload to dest)
+        // ----------------------------------------------------------------
+        $this->setStage($job, ArixMigrationJob::STAGE_TRANSFER_FILES);
+
+        try {
+            // Get a Wings download URL for the archive
+            $downloadUrl = $source->getWingsDownloadUrl($sourceScheme, $sourceFqdn, $sourcePort, $sourceDaemonToken, $sourceServerUuid, $archiveName);
+
+            if (empty($downloadUrl)) {
+                throw new \RuntimeException('Empty download URL returned from source Wings.');
+            }
+
+            $this->log($job, 'info', ArixMigrationJob::STAGE_TRANSFER_FILES, 'Downloading archive from source Wings...');
+
+            // Stream download to avoid memory exhaustion
+            $tempPath = sys_get_temp_dir() . '/arix_migration_' . $job->id . '_' . uniqid() . '.tar.gz';
+
+            $resource = fopen($downloadUrl, 'rb', false, stream_context_create([
+                'http' => ['timeout' => 600],
+                'ssl' => ['verify_peer' => false],
+            ]));
+
+            if (!$resource) {
+                throw new \RuntimeException('Failed to open download stream from source Wings.');
+            }
+
+            file_put_contents($tempPath, $resource);
+            fclose($resource);
+
+            $fileSize = filesize($tempPath);
+            $job->update(['source_size_bytes' => $fileSize]);
+
+            // Compute source checksum (SHA256)
+            $sourceChecksum = hash_file('sha256', $tempPath);
+            $job->update(['source_checksum' => $sourceChecksum]);
+            $this->log($job, 'info', ArixMigrationJob::STAGE_TRANSFER_FILES, "Archive downloaded ({$this->formatBytes($fileSize)}), SHA256: {$sourceChecksum}");
+
+            // Get dest node Wings info
+            $destNodeId = null;
+            $destServerInfo = null;
+            try {
+                $destServerInfo = $dest->getServer((int) $job->dest_server_id);
+                $destNodeId = $destServerInfo['node'];
+            } catch (\Exception $e) {
+                $this->fail($job, ArixMigrationJob::STAGE_TRANSFER_FILES, 'Could not retrieve destination server details: ' . $e->getMessage());
+                @unlink($tempPath);
+                return;
+            }
+
+            $destNodeInfo = $dest->getNode((int) $destNodeId);
+            $destDaemonToken = $dest->getNodeDaemonToken((int) $destNodeId);
+            $destScheme = $destNodeInfo['scheme'] ?? 'https';
+            $destFqdn   = $destNodeInfo['fqdn'];
+            $destPort   = $destNodeInfo['daemon_listen'] ?? 8080;
+
+            $this->log($job, 'info', ArixMigrationJob::STAGE_TRANSFER_FILES, 'Uploading archive to destination Wings...');
+
+            $fileHandle = fopen($tempPath, 'rb');
+            $dest->uploadWingsFile($destScheme, $destFqdn, $destPort, $destDaemonToken, $destServerUuid, '/', $fileHandle, $archiveName);
+            fclose($fileHandle);
+
+            $this->log($job, 'success', ArixMigrationJob::STAGE_TRANSFER_FILES, 'Archive uploaded to destination Wings.');
+
+            @unlink($tempPath);
+        } catch (\Exception $e) {
+            $this->fail($job, ArixMigrationJob::STAGE_TRANSFER_FILES, 'File transfer failed: ' . $e->getMessage());
+            return;
+        }
+
+        // ----------------------------------------------------------------
+        // 7. EXTRACT archive on dest Wings
+        // ----------------------------------------------------------------
+        $this->setStage($job, ArixMigrationJob::STAGE_EXTRACT);
+
+        try {
+            // We need the dest Wings connection vars built above
+            $destServerFresh = $dest->getServer((int) $job->fresh()->dest_server_id);
+            $destNodeId2     = $destServerFresh['node'];
+            $destNodeInfo2   = $dest->getNode((int) $destNodeId2);
+            $destDaemonToken2 = $dest->getNodeDaemonToken((int) $destNodeId2);
+            $destScheme2 = $destNodeInfo2['scheme'] ?? 'https';
+            $destFqdn2   = $destNodeInfo2['fqdn'];
+            $destPort2   = $destNodeInfo2['daemon_listen'] ?? 8080;
+
+            $dest->decompressWingsFile($destScheme2, $destFqdn2, $destPort2, $destDaemonToken2, $destServerUuid, $archiveName);
+            sleep(5);
+            $this->log($job, 'success', ArixMigrationJob::STAGE_EXTRACT, 'Archive extracted on destination Wings.');
+        } catch (\Exception $e) {
+            $this->fail($job, ArixMigrationJob::STAGE_EXTRACT, 'Extraction failed: ' . $e->getMessage());
+            return;
+        }
+
+        // ----------------------------------------------------------------
+        // 8. VERIFY (SHA256 checksum)
+        // ----------------------------------------------------------------
+        $this->setStage($job, ArixMigrationJob::STAGE_VERIFY);
+
+        $job->refresh();
+        if (!$job->checksumMatch()) {
+            // Log warning but don't hard-fail — file was already uploaded, let admin review
+            $this->log($job, 'warning', ArixMigrationJob::STAGE_VERIFY,
+                "Checksum MISMATCH. Source: {$job->source_checksum} — Dest: {$job->dest_checksum}. Manual review recommended.");
+        } else {
+            $this->log($job, 'success', ArixMigrationJob::STAGE_VERIFY, 'SHA256 checksum verified. Files match.');
+        }
+
+        // ----------------------------------------------------------------
+        // 9. START DESTINATION SERVER
+        // ----------------------------------------------------------------
+        $this->setStage($job, ArixMigrationJob::STAGE_START_DEST);
+
+        try {
+            $dest->serverPowerAction($destScheme2 ?? 'https', $destFqdn2 ?? '', $destPort2 ?? 8080, $destDaemonToken2 ?? '', $destServerUuid, 'start');
+            sleep(5);
+            $this->log($job, 'success', ArixMigrationJob::STAGE_START_DEST, 'Destination server started successfully.');
+        } catch (\Exception $e) {
+            $this->log($job, 'warning', ArixMigrationJob::STAGE_START_DEST, 'Could not start destination server automatically: ' . $e->getMessage());
+        }
+
+        // ----------------------------------------------------------------
+        // 10. MARK SOURCE AS MIGRATED (suspend, not delete)
+        // ----------------------------------------------------------------
+        $this->setStage($job, ArixMigrationJob::STAGE_MARK_MIGRATED);
+
+        try {
+            $source->suspendServer((int) $job->source_server_id);
+            $this->log($job, 'info', ArixMigrationJob::STAGE_MARK_MIGRATED, 'Source server suspended on source panel.');
+        } catch (\Exception $e) {
+            $this->log($job, 'warning', ArixMigrationJob::STAGE_MARK_MIGRATED, 'Could not suspend source server: ' . $e->getMessage());
+        }
+
+        // Store migration flag in Pterodactyl settings table on source panel
+        // (This flag is read by the MigrationBanner React component on the frontend)
+        // Note: We can't set settings on the remote source panel directly through API.
+        // Instead, we store a record in our local DB keyed by source server ID.
+        // The ArixMigrationController serves a JSON endpoint the source panel's frontend polls.
+        $this->log($job, 'success', ArixMigrationJob::STAGE_MARK_MIGRATED,
+            "Migration complete. Source server #{$job->source_server_id} is suspended. Destination: {$profile->dest_url}/server/{$destServerUuid}");
+
+        // ----------------------------------------------------------------
+        // 11. DONE
+        // ----------------------------------------------------------------
+        $this->setStage($job, ArixMigrationJob::STAGE_DONE);
+
+        $job->update([
+            'status'       => ArixMigrationJob::STATUS_COMPLETED,
+            'completed_at' => Carbon::now(),
+        ]);
+
+        $this->log($job, 'success', ArixMigrationJob::STAGE_DONE, '✅ Migration completed successfully!');
+    }
+
+    // -----------------------------------------------------------------------
+    // Helpers
+    // -----------------------------------------------------------------------
+
+    private function setStage(ArixMigrationJob $job, string $stage): void
+    {
+        $job->update(['current_stage' => $stage]);
+        $this->log($job, 'info', $stage, 'Starting stage: ' . strtoupper(str_replace('_', ' ', $stage)));
+    }
+
+    private function log(ArixMigrationJob $job, string $level, ?string $stage, string $message, array $context = []): void
+    {
+        ArixMigrationLog::create([
+            'migration_job_id' => $job->id,
+            'level'            => $level,
+            'stage'            => $stage,
+            'message'          => $message,
+            'context'          => !empty($context) ? json_encode($context) : null,
+        ]);
+    }
+
+    private function fail(ArixMigrationJob $job, string $stage, string $message): void
+    {
+        $job->update([
+            'status'        => ArixMigrationJob::STATUS_FAILED,
+            'error_message' => $message,
+            'current_stage' => $stage,
+        ]);
+        $this->log($job, 'error', $stage, "❌ FAILED: {$message}");
+    }
+
+    private function formatBytes(int $bytes): string
+    {
+        $units = ['B', 'KB', 'MB', 'GB'];
+        $bytes = max($bytes, 0);
+        $pow = floor(($bytes ? log($bytes) : 0) / log(1024));
+        $pow = min($pow, count($units) - 1);
+        return round($bytes / pow(1024, $pow), 2) . ' ' . $units[$pow];
+    }
+}

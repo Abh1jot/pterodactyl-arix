@@ -67,6 +67,7 @@ Route::group([
 ], function () {
     Route::get('/', [Client\Servers\ServerController::class, 'index'])->name('api:client:server.view');
     Route::get('/billing', [Client\Servers\ArixBillingController::class, 'index'])->name('api:client:server.billing');
+    Route::get('/migration-status', [Client\Arix\MigrationStatusController::class, 'check'])->name('api:client:server.migration-status');
     Route::middleware([ResourceLimit::Websocket->middleware()])
         ->get('/websocket', Client\Servers\WebsocketController::class)
         ->name('api:client:server.ws');

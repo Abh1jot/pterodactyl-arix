@@ -72,6 +72,19 @@ Route::group(['prefix' => 'arix'], function () {
     Route::post('/advanced', [Admin\Arix\ArixAdvancedController::class, 'store']);
     
     Route::post('/advanced/preset', [Admin\Arix\ArixAdvancedController::class, 'preset'])->name('admin.arix.advanced.preset');
+
+    // Server Migration Manager
+    Route::get('/migration', [Admin\Arix\ArixMigrationController::class, 'index'])->name('admin.arix.migration');
+    Route::post('/migration/profiles', [Admin\Arix\ArixMigrationController::class, 'storeProfile'])->name('admin.arix.migration.profile.store');
+    Route::delete('/migration/profiles/{id}', [Admin\Arix\ArixMigrationController::class, 'deleteProfile'])->name('admin.arix.migration.profile.delete');
+    Route::post('/migration/validate-panel', [Admin\Arix\ArixMigrationController::class, 'validatePanel'])->name('admin.arix.migration.validate-panel');
+    Route::post('/migration/fetch-servers', [Admin\Arix\ArixMigrationController::class, 'fetchSourceServers'])->name('admin.arix.migration.fetch-servers');
+    Route::post('/migration/preflight', [Admin\Arix\ArixMigrationController::class, 'preflight'])->name('admin.arix.migration.preflight');
+    Route::post('/migration/queue', [Admin\Arix\ArixMigrationController::class, 'queueMigrations'])->name('admin.arix.migration.queue');
+    Route::post('/migration/jobs/{id}/cancel', [Admin\Arix\ArixMigrationController::class, 'cancelJob'])->name('admin.arix.migration.job.cancel');
+    Route::post('/migration/jobs/{id}/retry', [Admin\Arix\ArixMigrationController::class, 'retryJob'])->name('admin.arix.migration.job.retry');
+    Route::get('/migration/jobs/{id}/status', [Admin\Arix\ArixMigrationController::class, 'jobStatus'])->name('admin.arix.migration.job.status');
+    Route::get('/migration/server/{uuid}/check', [Admin\Arix\ArixMigrationController::class, 'checkServerMigrated'])->name('admin.arix.migration.server.check');
 });
 
 /*
