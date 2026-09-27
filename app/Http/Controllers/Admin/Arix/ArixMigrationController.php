@@ -190,21 +190,27 @@ class ArixMigrationController extends Controller
                 $server = $source->getServer((int) $serverId);
                 $checks[] = ['label' => 'Source server exists', 'status' => 'pass', 'detail' => $server['name']];
 
-                // Check egg exists on dest
-                $eggUuid = $server['relationships']['egg']['attributes']['uuid'] ?? null;
+                // Check egg exists on dest (match by name/nest, fallback to UUID)
+                $eggAttr  = $server['relationships']['egg']['attributes'] ?? [];
+                $nestAttr = $server['relationships']['nest']['attributes'] ?? [];
+                $eggName  = $eggAttr['name'] ?? null;
+                $nestName = $nestAttr['name'] ?? null;
+                $eggUuid  = $eggAttr['uuid'] ?? null;
+
                 $destEgg = null;
-                if ($eggUuid) {
+                if ($eggName || $eggUuid) {
                     try {
-                        $destEgg = $dest->findEggByUuid($eggUuid);
+                        $destEgg = $dest->findMatchingEgg($eggName, $nestName, $eggUuid);
                     } catch (\Exception $e) {
                         // ignore
                     }
                 }
 
                 if ($destEgg) {
-                    $checks[] = ['label' => 'Matching egg found on destination', 'status' => 'pass', 'detail' => $destEgg['name']];
+                    $checks[] = ['label' => 'Matching egg found on destination', 'status' => 'pass', 'detail' => $destEgg['name'] . ' (ID #' . $destEgg['id'] . ')'];
                 } else {
-                    $checks[] = ['label' => 'Matching egg found on destination', 'status' => 'fail', 'detail' => 'Egg UUID ' . $eggUuid . ' not found'];
+                    $eggDisplayName = $eggName ?: "UUID {$eggUuid}";
+                    $checks[] = ['label' => 'Matching egg found on destination', 'status' => 'fail', 'detail' => "Egg '{$eggDisplayName}' not found on destination panel"];
                     $pass = false;
                 }
 

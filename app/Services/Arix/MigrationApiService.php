@@ -167,19 +167,115 @@ class MigrationApiService
         return $this->paginate("/api/application/nests/{$nestId}/eggs?include=variables");
     }
 
-    public function findEggByUuid(string $uuid): ?array
+    private ?array $cachedNestsWithEggs = null;
+
+    /**
+     * Get all nests and their eggs from the panel, cached for this service instance.
+     */
+    public function getAllNestsWithEggs(bool $forceRefresh = false): array
     {
+        if ($this->cachedNestsWithEggs !== null && !$forceRefresh) {
+            return $this->cachedNestsWithEggs;
+        }
+
+        $results = [];
         $nests = $this->getNests();
+
         foreach ($nests as $nest) {
-            $nestId = $nest['attributes']['id'];
-            $eggs = $this->getEggsByNest($nestId);
+            $nestAttr = $nest['attributes'] ?? $nest;
+            $nestId = (int) ($nestAttr['id'] ?? 0);
+            if (!$nestId) {
+                continue;
+            }
+
+            try {
+                $eggs = $this->getEggsByNest($nestId);
+            } catch (\Exception $e) {
+                $eggs = [];
+            }
+
+            $formattedEggs = [];
             foreach ($eggs as $egg) {
-                if (($egg['attributes']['uuid'] ?? null) === $uuid) {
-                    return $egg['attributes'];
+                $eggAttr = $egg['attributes'] ?? $egg;
+                if (!empty($egg['relationships'])) {
+                    $eggAttr['relationships'] = $egg['relationships'];
+                }
+                $formattedEggs[] = $eggAttr;
+            }
+
+            $results[] = [
+                'nest' => $nestAttr,
+                'eggs' => $formattedEggs,
+            ];
+        }
+
+        $this->cachedNestsWithEggs = $results;
+        return $results;
+    }
+
+    /**
+     * Find a matching egg on this panel.
+     * Priority:
+     * 1. Exact Egg Name + Same Nest Name (case-insensitive)
+     * 2. Exact Egg Name across any Nest (case-insensitive)
+     * 3. Normalized Egg Name (slug/alphanumeric match)
+     * 4. UUID fallback match
+     */
+    public function findMatchingEgg(?string $eggName, ?string $nestName = null, ?string $eggUuid = null): ?array
+    {
+        $all = $this->getAllNestsWithEggs();
+
+        $cleanEggName  = $eggName ? mb_strtolower(trim($eggName)) : null;
+        $cleanNestName = $nestName ? mb_strtolower(trim($nestName)) : null;
+        $eggSlug       = $eggName ? preg_replace('/[^a-z0-9]/', '', mb_strtolower($eggName)) : null;
+
+        $exactEggOnly = null;
+        $slugMatch    = null;
+        $uuidMatch    = null;
+
+        foreach ($all as $item) {
+            $nest = $item['nest'];
+            $currentNestName = mb_strtolower(trim($nest['name'] ?? ''));
+            $nestMatches = ($cleanNestName !== null && $currentNestName === $cleanNestName);
+
+            foreach ($item['eggs'] as $egg) {
+                $currentEggName = mb_strtolower(trim($egg['name'] ?? ''));
+                $currentEggUuid = $egg['uuid'] ?? '';
+                $currentEggSlug = preg_replace('/[^a-z0-9]/', '', $currentEggName);
+
+                // 1. Both Nest Name and Egg Name match exactly
+                if ($cleanEggName && $currentEggName === $cleanEggName && $nestMatches) {
+                    return $egg;
+                }
+
+                // 2. Exact Egg Name matches on any nest
+                if ($cleanEggName && $currentEggName === $cleanEggName && !$exactEggOnly) {
+                    $exactEggOnly = $egg;
+                }
+
+                // 3. Slug match (e.g. "Paper MC" == "PaperMC")
+                if ($eggSlug && $currentEggSlug === $eggSlug && !$slugMatch) {
+                    $slugMatch = $egg;
+                }
+
+                // 4. UUID fallback match
+                if ($eggUuid && $currentEggUuid === $eggUuid && !$uuidMatch) {
+                    $uuidMatch = $egg;
                 }
             }
         }
-        return null;
+
+        return $exactEggOnly ?? $slugMatch ?? $uuidMatch ?? null;
+    }
+
+    public function findEggByName(string $eggName, ?string $nestName = null): ?array
+    {
+        return $this->findMatchingEgg($eggName, $nestName, null);
+    }
+
+    public function findEggByUuid(string $uuid): ?array
+    {
+        return $this->findMatchingEgg(null, null, $uuid);
     }
 
     // -----------------------------------------------------------------------

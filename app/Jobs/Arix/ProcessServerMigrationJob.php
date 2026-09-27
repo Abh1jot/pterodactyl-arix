@@ -175,22 +175,38 @@ class ProcessServerMigrationJob implements ShouldQueue
         // ----------------------------------------------------------------
         $this->setStage($job, ArixMigrationJob::STAGE_CREATE_SERVER);
 
-        // Resolve egg UUID on destination
-        $sourceEggUuid = $sourceServer['relationships']['egg']['attributes']['uuid'] ?? null;
-        $destEgg = null;
+        // Resolve egg on destination (match primarily by Egg Name and Nest Name, fallback to UUID)
+        $sourceEggAttr  = $sourceServer['relationships']['egg']['attributes'] ?? [];
+        $sourceNestAttr = $sourceServer['relationships']['nest']['attributes'] ?? [];
+        $sourceEggName  = $sourceEggAttr['name'] ?? null;
+        $sourceNestName = $sourceNestAttr['name'] ?? null;
+        $sourceEggUuid  = $sourceEggAttr['uuid'] ?? null;
 
-        if ($sourceEggUuid) {
-            try {
-                $destEgg = $dest->findEggByUuid($sourceEggUuid);
-            } catch (\Exception $e) {
-                $this->log($job, 'warning', ArixMigrationJob::STAGE_CREATE_SERVER, 'Could not auto-match egg by UUID. Will use first available egg.');
-            }
+        $destEgg = null;
+        try {
+            $destEgg = $dest->findMatchingEgg($sourceEggName, $sourceNestName, $sourceEggUuid);
+        } catch (\Exception $e) {
+            $this->log($job, 'warning', ArixMigrationJob::STAGE_CREATE_SERVER, 'Failed searching for matching egg: ' . $e->getMessage());
         }
 
         if (!$destEgg) {
-            $this->fail($job, ArixMigrationJob::STAGE_CREATE_SERVER, 'No matching egg found on destination panel. Egg UUID: ' . $sourceEggUuid);
+            $availableList = [];
+            try {
+                foreach ($dest->getAllNestsWithEggs() as $item) {
+                    $nName = $item['nest']['name'] ?? 'Nest';
+                    foreach ($item['eggs'] as $e) {
+                        $availableList[] = "{$e['name']} [{$nName}]";
+                    }
+                }
+            } catch (\Exception $e) {
+                // ignore
+            }
+            $availStr = !empty($availableList) ? implode(', ', $availableList) : 'None';
+            $this->fail($job, ArixMigrationJob::STAGE_CREATE_SERVER, "No matching egg found on destination panel for '{$sourceEggName}' (Nest: '{$sourceNestName}'). Available destination eggs: {$availStr}");
             return;
         }
+
+        $this->log($job, 'success', ArixMigrationJob::STAGE_CREATE_SERVER, "Matched egg '{$destEgg['name']}' (ID: {$destEgg['id']}) on destination panel.");
 
         // Find a free allocation on destination (pick dest node by location name or first node)
         $destNodes = $dest->getNodes();
@@ -213,8 +229,16 @@ class ProcessServerMigrationJob implements ShouldQueue
             return;
         }
 
-        // Build environment from source server variables
+        // Build environment from destination egg defaults, overlaid by source server variables
         $envVars = [];
+        if (!empty($destEgg['relationships']['variables']['data'])) {
+            foreach ($destEgg['relationships']['variables']['data'] as $destVar) {
+                $varAttr = $destVar['attributes'] ?? [];
+                if (!empty($varAttr['env_variable'])) {
+                    $envVars[$varAttr['env_variable']] = $varAttr['default_value'] ?? '';
+                }
+            }
+        }
         foreach ($sourceServer['relationships']['variables']['data'] ?? [] as $var) {
             $envVars[$var['attributes']['env_variable']] = $var['attributes']['server_value'];
         }
