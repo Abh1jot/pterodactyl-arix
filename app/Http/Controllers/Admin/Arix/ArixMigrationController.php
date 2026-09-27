@@ -310,25 +310,35 @@ class ArixMigrationController extends Controller
     {
         $job = ArixMigrationJob::findOrFail($id);
 
-        if ($job->status === ArixMigrationJob::STATUS_RUNNING) {
-            return response()->json(['success' => false, 'message' => 'Cannot cancel a running migration.'], 422);
+        if ($job->status === ArixMigrationJob::STATUS_COMPLETED) {
+            return response()->json(['success' => false, 'message' => 'Cannot cancel an already completed migration.'], 422);
         }
 
-        $job->update(['status' => ArixMigrationJob::STATUS_CANCELLED]);
+        $job->update([
+            'status'        => ArixMigrationJob::STATUS_CANCELLED,
+            'error_message' => 'Cancelled by administrator.',
+        ]);
+
+        ArixMigrationLog::create([
+            'migration_job_id' => $job->id,
+            'level'            => 'warning',
+            'stage'            => $job->current_stage,
+            'message'          => 'Migration was cancelled by administrator.',
+        ]);
 
         return response()->json(['success' => true, 'message' => 'Migration cancelled.']);
     }
 
     // -----------------------------------------------------------------------
-    // Retry a failed migration
+    // Retry a failed or cancelled migration
     // -----------------------------------------------------------------------
 
     public function retryJob(int $id): JsonResponse
     {
         $job = ArixMigrationJob::findOrFail($id);
 
-        if (!$job->isFailed()) {
-            return response()->json(['success' => false, 'message' => 'Only failed jobs can be retried.'], 422);
+        if (!$job->isFailed() && $job->status !== ArixMigrationJob::STATUS_CANCELLED) {
+            return response()->json(['success' => false, 'message' => 'Only failed or cancelled jobs can be retried.'], 422);
         }
 
         // Reset the job

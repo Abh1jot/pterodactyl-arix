@@ -209,10 +209,13 @@
 
                 @if($activeJob)
                     <div class="mig-active-job" id="activeJobBlock" data-job-id="{{ $activeJob->id }}">
-                        <div class="mig-job-meta">
+                        <div class="mig-job-meta" style="align-items:center;">
                             <span><strong>Server:</strong> {{ $activeJob->source_server_name ?? '#'.$activeJob->source_server_id }}</span>
                             <span><strong>Stage:</strong> <span id="activeStage" class="mig-stage-pill">{{ $activeJob->current_stage ?? 'starting' }}</span></span>
                             <span><strong>Started:</strong> {{ $activeJob->started_at?->diffForHumans() }}</span>
+                            <button class="mig-btn mig-btn-sm mig-btn-danger" style="margin-left:auto;" onclick="cancelJob({{ $activeJob->id }})">
+                                <i data-lucide="x"></i> Cancel Migration
+                            </button>
                         </div>
                         <div class="mig-stage-timeline" id="stageTimeline">
                             @php
@@ -311,13 +314,13 @@
                                             <button class="mig-btn mig-btn-sm" title="View live logs" onclick="viewJobLogs({{ $job->id }})">
                                                 <i data-lucide="terminal"></i>
                                             </button>
-                                            @if($job->isFailed())
+                                            @if($job->isFailed() || $job->status === 'cancelled')
                                                 <button class="mig-btn mig-btn-sm mig-btn-warning" title="Retry migration" onclick="retryJob({{ $job->id }})">
                                                     <i data-lucide="rotate-ccw"></i>
                                                 </button>
                                             @endif
-                                            @if($job->status === 'queued')
-                                                <button class="mig-btn mig-btn-sm mig-btn-danger" title="Cancel" onclick="cancelJob({{ $job->id }})">
+                                            @if($job->status === 'queued' || $job->status === 'running')
+                                                <button class="mig-btn mig-btn-sm mig-btn-danger" title="Cancel migration" onclick="cancelJob({{ $job->id }})">
                                                     <i data-lucide="x"></i>
                                                 </button>
                                             @endif
