@@ -359,34 +359,90 @@ class MigrationApiService
     }
 
     /**
-     * Get a download link from Wings for a file (for inter-node transfer).
+     * Download a file from Wings daemon directly to a local file path using stream sink.
      */
-    public function getWingsDownloadUrl(string $nodeScheme, string $nodeFqdn, int $nodePort, string $daemonToken, string $serverUuid, string $filePath): string
+    public function downloadWingsFile(string $nodeScheme, string $nodeFqdn, int $nodePort, string $daemonToken, string $serverUuid, string $filePath, string $localDestinationPath): int
     {
+        $url = "{$nodeScheme}://{$nodeFqdn}:{$nodePort}/api/servers/{$serverUuid}/files/contents?file=" . urlencode($filePath);
+
+        $fp = fopen($localDestinationPath, 'w+b');
+        if (!$fp) {
+            throw new \RuntimeException("Failed to open local temporary file: {$localDestinationPath}");
+        }
+
         $response = Http::withHeaders([
             'Authorization' => "Bearer {$daemonToken}",
-            'Accept' => 'application/json',
-        ])->timeout(30)->get(
-            "{$nodeScheme}://{$nodeFqdn}:{$nodePort}/api/servers/{$serverUuid}/files/download",
-            ['file' => $filePath]
-        );
+        ])
+        ->withOptions([
+            'sink'   => $fp,
+            'verify' => false,
+        ])
+        ->timeout(1800)
+        ->get($url);
 
-        return $response->json('url') ?? '';
+        fclose($fp);
+
+        if (!$response->successful()) {
+            @unlink($localDestinationPath);
+            throw new \RuntimeException("Wings download failed for '{$filePath}' (HTTP {$response->status()}): " . $response->body());
+        }
+
+        $size = filesize($localDestinationPath);
+        if ($size === 0) {
+            @unlink($localDestinationPath);
+            throw new \RuntimeException("Downloaded archive '{$filePath}' is 0 bytes.");
+        }
+
+        return (int) $size;
     }
 
     /**
-     * Upload a file to the destination Wings server.
+     * Upload a local file to destination Wings server.
      */
-    public function uploadWingsFile(string $nodeScheme, string $nodeFqdn, int $nodePort, string $daemonToken, string $serverUuid, string $directory, $fileContents, string $fileName): void
+    public function uploadWingsFile(string $nodeScheme, string $nodeFqdn, int $nodePort, string $daemonToken, string $serverUuid, string $fileName, string $localFilePath): void
     {
+        if (!file_exists($localFilePath) || filesize($localFilePath) === 0) {
+            throw new \RuntimeException("Local archive file is missing or empty: {$localFilePath}");
+        }
+
+        $url = "{$nodeScheme}://{$nodeFqdn}:{$nodePort}/api/servers/{$serverUuid}/files/write?file=" . urlencode($fileName);
+
+        $fp = fopen($localFilePath, 'rb');
         $response = Http::withHeaders([
             'Authorization' => "Bearer {$daemonToken}",
-        ])->timeout(600)->attach('files', $fileContents, $fileName)->post(
-            "{$nodeScheme}://{$nodeFqdn}:{$nodePort}/api/servers/{$serverUuid}/files/upload?directory={$directory}"
-        );
+            'Content-Type'  => 'application/octet-stream',
+        ])
+        ->withOptions([
+            'body'   => $fp,
+            'verify' => false,
+        ])
+        ->timeout(1800)
+        ->post($url);
 
-        if (!$response->successful()) {
-            throw new \RuntimeException("Wings upload failed for {$fileName}: " . $response->body());
+        if (is_resource($fp)) {
+            fclose($fp);
+        }
+
+        if ($response->successful()) {
+            return;
+        }
+
+        // Fallback: try multipart form upload
+        $fp = fopen($localFilePath, 'rb');
+        $responseFallback = Http::withHeaders([
+            'Authorization' => "Bearer {$daemonToken}",
+        ])
+        ->withOptions(['verify' => false])
+        ->timeout(1800)
+        ->attach('files', $fp, $fileName)
+        ->post("{$nodeScheme}://{$nodeFqdn}:{$nodePort}/api/servers/{$serverUuid}/files/upload?directory=/");
+
+        if (is_resource($fp)) {
+            fclose($fp);
+        }
+
+        if (!$responseFallback->successful()) {
+            throw new \RuntimeException("Wings upload failed for {$fileName} (HTTP {$response->status()} / Fallback HTTP {$responseFallback->status()}): " . $response->body());
         }
     }
 
@@ -397,9 +453,12 @@ class MigrationApiService
     {
         $response = Http::withHeaders([
             'Authorization' => "Bearer {$daemonToken}",
-            'Accept' => 'application/json',
-            'Content-Type' => 'application/json',
-        ])->timeout(300)->post(
+            'Accept'        => 'application/json',
+            'Content-Type'  => 'application/json',
+        ])
+        ->withOptions(['verify' => false])
+        ->timeout(600)
+        ->post(
             "{$nodeScheme}://{$nodeFqdn}:{$nodePort}/api/servers/{$serverUuid}/files/decompress",
             [
                 'root' => '/',
@@ -410,6 +469,27 @@ class MigrationApiService
         if (!$response->successful()) {
             throw new \RuntimeException('Wings decompress failed: ' . $response->body());
         }
+    }
+
+    /**
+     * Delete files from a server on Wings.
+     */
+    public function deleteWingsFiles(string $nodeScheme, string $nodeFqdn, int $nodePort, string $daemonToken, string $serverUuid, array $files, string $root = '/'): void
+    {
+        Http::withHeaders([
+            'Authorization' => "Bearer {$daemonToken}",
+            'Accept'        => 'application/json',
+            'Content-Type'  => 'application/json',
+        ])
+        ->withOptions(['verify' => false])
+        ->timeout(60)
+        ->post(
+            "{$nodeScheme}://{$nodeFqdn}:{$nodePort}/api/servers/{$serverUuid}/files/delete",
+            [
+                'root'  => $root,
+                'files' => $files,
+            ]
+        );
     }
 
     /**

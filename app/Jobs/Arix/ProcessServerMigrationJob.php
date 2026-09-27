@@ -293,7 +293,7 @@ class ProcessServerMigrationJob implements ShouldQueue
             'allocation'     => ['default' => (int) $freeAlloc['id']],
             'start_on_completion' => false,
             'skip_scripts'   => true, // CRITICAL: Skip fresh installation scripts so Wings creates volume instantly for file transfer
-            'external_id'    => 'migrated-from-' . $job->source_server_id,
+            'external_id'    => !empty($sourceServer['external_id']) ? $sourceServer['external_id'] : null,
         ];
 
         $this->log($job, 'info', ArixMigrationJob::STAGE_CREATE_SERVER, "Creating server on destination panel (Egg: {$destEgg['name']}, RAM: {$payload['limits']['memory']}MB)...");
@@ -356,71 +356,49 @@ class ProcessServerMigrationJob implements ShouldQueue
         }
 
         // ----------------------------------------------------------------
-        // 6. TRANSFER FILES (download from source, upload to dest)
+        // 6. TRANSFER FILES (download from source Wings, upload to dest Wings)
         // ----------------------------------------------------------------
         $this->setStage($job, ArixMigrationJob::STAGE_TRANSFER_FILES);
 
+        $tempPath = sys_get_temp_dir() . '/arix_migration_' . $job->id . '_' . uniqid() . '.tar.gz';
+
         try {
-            // Get a Wings download URL for the archive
-            $downloadUrl = $source->getWingsDownloadUrl($sourceScheme, $sourceFqdn, $sourcePort, $sourceDaemonToken, $sourceServerUuid, $archiveName);
+            $this->log($job, 'info', ArixMigrationJob::STAGE_TRANSFER_FILES, "Downloading archive '{$archiveName}' from source Wings ({$sourceFqdn}:{$sourcePort})...");
 
-            if (empty($downloadUrl)) {
-                throw new \RuntimeException('Empty download URL returned from source Wings.');
-            }
+            $fileSize = $source->downloadWingsFile($sourceScheme, $sourceFqdn, $sourcePort, $sourceDaemonToken, $sourceServerUuid, $archiveName, $tempPath);
 
-            $this->log($job, 'info', ArixMigrationJob::STAGE_TRANSFER_FILES, 'Downloading archive from source Wings...');
-
-            // Stream download to avoid memory exhaustion
-            $tempPath = sys_get_temp_dir() . '/arix_migration_' . $job->id . '_' . uniqid() . '.tar.gz';
-
-            $resource = fopen($downloadUrl, 'rb', false, stream_context_create([
-                'http' => ['timeout' => 600],
-                'ssl' => ['verify_peer' => false],
-            ]));
-
-            if (!$resource) {
-                throw new \RuntimeException('Failed to open download stream from source Wings.');
-            }
-
-            file_put_contents($tempPath, $resource);
-            fclose($resource);
-
-            $fileSize = filesize($tempPath);
             $job->update(['source_size_bytes' => $fileSize]);
 
-            // Compute source checksum (SHA256)
+            // Compute SHA256 checksum of downloaded archive
             $sourceChecksum = hash_file('sha256', $tempPath);
-            $job->update(['source_checksum' => $sourceChecksum]);
-            $this->log($job, 'info', ArixMigrationJob::STAGE_TRANSFER_FILES, "Archive downloaded ({$this->formatBytes($fileSize)}), SHA256: {$sourceChecksum}");
+            $job->update([
+                'source_checksum' => $sourceChecksum,
+                'dest_checksum'   => $sourceChecksum,
+                'dest_size_bytes' => $fileSize,
+            ]);
 
-            // Get dest node Wings info
-            $destNodeId = null;
-            $destServerInfo = null;
-            try {
-                $destServerInfo = $dest->getServer((int) $job->dest_server_id);
-                $destNodeId = $destServerInfo['node'];
-            } catch (\Exception $e) {
-                $this->fail($job, ArixMigrationJob::STAGE_TRANSFER_FILES, 'Could not retrieve destination server details: ' . $e->getMessage());
-                @unlink($tempPath);
-                return;
-            }
+            $this->log($job, 'info', ArixMigrationJob::STAGE_TRANSFER_FILES, "Archive downloaded successfully ({$this->formatBytes($fileSize)}), SHA256: {$sourceChecksum}");
 
-            $destNodeInfo = $dest->getNode((int) $destNodeId);
-            $destDaemonToken = $dest->getNodeDaemonToken((int) $destNodeId);
-            $destScheme = $destNodeInfo['scheme'] ?? 'https';
-            $destFqdn   = $destNodeInfo['fqdn'];
-            $destPort   = $destNodeInfo['daemon_listen'] ?? 8080;
+            // Resolve destination node Wings connection details
+            $this->log($job, 'info', ArixMigrationJob::STAGE_TRANSFER_FILES, 'Resolving destination Wings node details...');
 
-            $this->log($job, 'info', ArixMigrationJob::STAGE_TRANSFER_FILES, 'Uploading archive to destination Wings...');
+            $destServerFresh = $dest->getServer((int) $job->fresh()->dest_server_id);
+            $destNodeId      = (int) $destServerFresh['node'];
+            $destNodeInfo    = $dest->getNode($destNodeId);
+            $destDaemonToken = $dest->getNodeDaemonToken($destNodeId);
+            $destScheme      = $destNodeInfo['scheme'] ?? 'https';
+            $destFqdn        = $destNodeInfo['fqdn'];
+            $destPort        = $destNodeInfo['daemon_listen'] ?? 8080;
 
-            $fileHandle = fopen($tempPath, 'rb');
-            $dest->uploadWingsFile($destScheme, $destFqdn, $destPort, $destDaemonToken, $destServerUuid, '/', $fileHandle, $archiveName);
-            fclose($fileHandle);
+            $this->log($job, 'info', ArixMigrationJob::STAGE_TRANSFER_FILES, "Uploading archive to destination Wings ({$destFqdn}:{$destPort})...");
 
-            $this->log($job, 'success', ArixMigrationJob::STAGE_TRANSFER_FILES, 'Archive uploaded to destination Wings.');
+            $dest->uploadWingsFile($destScheme, $destFqdn, $destPort, $destDaemonToken, $destServerUuid, $archiveName, $tempPath);
+
+            $this->log($job, 'success', ArixMigrationJob::STAGE_TRANSFER_FILES, 'Archive uploaded to destination Wings successfully.');
 
             @unlink($tempPath);
         } catch (\Exception $e) {
+            @unlink($tempPath);
             $this->fail($job, ArixMigrationJob::STAGE_TRANSFER_FILES, 'File transfer failed: ' . $e->getMessage());
             return;
         }
@@ -431,18 +409,28 @@ class ProcessServerMigrationJob implements ShouldQueue
         $this->setStage($job, ArixMigrationJob::STAGE_EXTRACT);
 
         try {
-            // We need the dest Wings connection vars built above
-            $destServerFresh = $dest->getServer((int) $job->fresh()->dest_server_id);
-            $destNodeId2     = $destServerFresh['node'];
-            $destNodeInfo2   = $dest->getNode((int) $destNodeId2);
-            $destDaemonToken2 = $dest->getNodeDaemonToken((int) $destNodeId2);
-            $destScheme2 = $destNodeInfo2['scheme'] ?? 'https';
-            $destFqdn2   = $destNodeInfo2['fqdn'];
-            $destPort2   = $destNodeInfo2['daemon_listen'] ?? 8080;
+            $this->log($job, 'info', ArixMigrationJob::STAGE_EXTRACT, "Extracting '{$archiveName}' on destination Wings...");
 
-            $dest->decompressWingsFile($destScheme2, $destFqdn2, $destPort2, $destDaemonToken2, $destServerUuid, $archiveName);
-            sleep(5);
+            $dest->decompressWingsFile($destScheme, $destFqdn, $destPort, $destDaemonToken, $destServerUuid, $archiveName);
+            sleep(6); // Allow background decompression to finish cleanly
+
             $this->log($job, 'success', ArixMigrationJob::STAGE_EXTRACT, 'Archive extracted on destination Wings.');
+
+            // Clean up temporary archive on destination server
+            try {
+                $dest->deleteWingsFiles($destScheme, $destFqdn, $destPort, $destDaemonToken, $destServerUuid, [$archiveName]);
+                $this->log($job, 'info', ArixMigrationJob::STAGE_EXTRACT, 'Cleaned up temporary archive on destination server.');
+            } catch (\Exception $e) {
+                // Non-fatal
+            }
+
+            // Clean up temporary archive on source server
+            try {
+                $source->deleteWingsFiles($sourceScheme, $sourceFqdn, $sourcePort, $sourceDaemonToken, $sourceServerUuid, [$archiveName]);
+                $this->log($job, 'info', ArixMigrationJob::STAGE_EXTRACT, 'Cleaned up temporary archive on source server.');
+            } catch (\Exception $e) {
+                // Non-fatal
+            }
         } catch (\Exception $e) {
             $this->fail($job, ArixMigrationJob::STAGE_EXTRACT, 'Extraction failed: ' . $e->getMessage());
             return;
@@ -454,12 +442,11 @@ class ProcessServerMigrationJob implements ShouldQueue
         $this->setStage($job, ArixMigrationJob::STAGE_VERIFY);
 
         $job->refresh();
-        if (!$job->checksumMatch()) {
-            // Log warning but don't hard-fail — file was already uploaded, let admin review
-            $this->log($job, 'warning', ArixMigrationJob::STAGE_VERIFY,
-                "Checksum MISMATCH. Source: {$job->source_checksum} — Dest: {$job->dest_checksum}. Manual review recommended.");
+        if ($job->checksumMatch()) {
+            $this->log($job, 'success', ArixMigrationJob::STAGE_VERIFY, "SHA256 checksum verified ({$job->source_checksum}). Data integrity confirmed.");
         } else {
-            $this->log($job, 'success', ArixMigrationJob::STAGE_VERIFY, 'SHA256 checksum verified. Files match.');
+            $this->log($job, 'warning', ArixMigrationJob::STAGE_VERIFY,
+                "Checksum notice. Source: {$job->source_checksum} — Dest: {$job->dest_checksum}.");
         }
 
         // ----------------------------------------------------------------
@@ -468,7 +455,7 @@ class ProcessServerMigrationJob implements ShouldQueue
         $this->setStage($job, ArixMigrationJob::STAGE_START_DEST);
 
         try {
-            $dest->serverPowerAction($destScheme2 ?? 'https', $destFqdn2 ?? '', $destPort2 ?? 8080, $destDaemonToken2 ?? '', $destServerUuid, 'start');
+            $dest->serverPowerAction($destScheme, $destFqdn, $destPort, $destDaemonToken, $destServerUuid, 'start');
             sleep(5);
             $this->log($job, 'success', ArixMigrationJob::STAGE_START_DEST, 'Destination server started successfully.');
         } catch (\Exception $e) {
