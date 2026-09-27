@@ -208,65 +208,95 @@ class ProcessServerMigrationJob implements ShouldQueue
 
         $this->log($job, 'success', ArixMigrationJob::STAGE_CREATE_SERVER, "Matched egg '{$destEgg['name']}' (ID: {$destEgg['id']}) on destination panel.");
 
-        // Find a free allocation on destination (pick dest node by location name or first node)
+        // Find a free allocation across destination nodes
+        $this->log($job, 'info', ArixMigrationJob::STAGE_CREATE_SERVER, 'Searching for destination node with available allocations...');
         $destNodes = $dest->getNodes();
-        $destNode = $destNodes[0]['attributes'] ?? null;
 
-        if (!$destNode) {
+        if (empty($destNodes)) {
             $this->fail($job, ArixMigrationJob::STAGE_CREATE_SERVER, 'No nodes available on destination panel.');
             return;
         }
 
-        $freeAlloc = null;
-        try {
-            $freeAlloc = $dest->getFreeAllocation((int) $destNode['id']);
-        } catch (\Exception $e) {
-            // ignore
+        $selectedNode = null;
+        $freeAlloc    = null;
+
+        foreach ($destNodes as $nodeItem) {
+            $nodeAttr = $nodeItem['attributes'] ?? $nodeItem;
+            $nodeId   = (int) ($nodeAttr['id'] ?? 0);
+            if (!$nodeId) continue;
+
+            try {
+                $alloc = $dest->getFreeAllocation($nodeId);
+                if ($alloc) {
+                    $selectedNode = $nodeAttr;
+                    $freeAlloc    = $alloc;
+                    break;
+                }
+            } catch (\Exception $e) {
+                // Try next node
+            }
         }
 
-        if (!$freeAlloc) {
-            $this->fail($job, ArixMigrationJob::STAGE_CREATE_SERVER, 'No free allocations on destination node #' . $destNode['id']);
+        if (!$selectedNode || !$freeAlloc) {
+            $this->fail($job, ArixMigrationJob::STAGE_CREATE_SERVER, 'No free allocations found on any node on the destination panel.');
             return;
         }
 
-        // Build environment from destination egg defaults, overlaid by source server variables
+        $this->log($job, 'info', ArixMigrationJob::STAGE_CREATE_SERVER, "Assigned allocation #{$freeAlloc['id']} ({$freeAlloc['ip']}:{$freeAlloc['port']}) on node '{$selectedNode['name']}' (ID: {$selectedNode['id']}).");
+
+        // Extract container details (Pterodactyl API nests startup & image in 'container')
+        $sourceContainer = $sourceServer['container'] ?? [];
+        $startupCommand  = $sourceContainer['startup_command'] ?? $sourceServer['startup'] ?? $destEgg['startup'] ?? 'java -Xms128M -Xmx{{SERVER_MEMORY}}M -jar {{SERVER_JARFILE}}';
+        $dockerImage     = $sourceContainer['image'] ?? $sourceServer['image'] ?? $destEgg['docker_image'] ?? 'ghcr.io/pterodactyl/yolks:java_17';
+
+        // Build environment: destination egg defaults -> source container environment -> variables relationship
         $envVars = [];
         if (!empty($destEgg['relationships']['variables']['data'])) {
             foreach ($destEgg['relationships']['variables']['data'] as $destVar) {
                 $varAttr = $destVar['attributes'] ?? [];
                 if (!empty($varAttr['env_variable'])) {
-                    $envVars[$varAttr['env_variable']] = $varAttr['default_value'] ?? '';
+                    $envVars[$varAttr['env_variable']] = (string) ($varAttr['default_value'] ?? '');
                 }
             }
         }
+        if (!empty($sourceContainer['environment']) && is_array($sourceContainer['environment'])) {
+            foreach ($sourceContainer['environment'] as $k => $v) {
+                $envVars[$k] = (string) $v;
+            }
+        }
         foreach ($sourceServer['relationships']['variables']['data'] ?? [] as $var) {
-            $envVars[$var['attributes']['env_variable']] = $var['attributes']['server_value'];
+            if (!empty($var['attributes']['env_variable'])) {
+                $envVars[$var['attributes']['env_variable']] = (string) ($var['attributes']['server_value'] ?? '');
+            }
         }
 
         $payload = [
             'name'           => $sourceServer['name'],
             'user'           => (int) $destUserId,
             'egg'            => (int) $destEgg['id'],
-            'docker_image'   => $sourceServer['image'] ?? $destEgg['docker_image'],
-            'startup'        => $sourceServer['startup'],
+            'docker_image'   => $dockerImage,
+            'startup'        => $startupCommand,
             'environment'    => $envVars,
             'limits'         => [
-                'memory' => $sourceServer['limits']['memory'],
-                'swap'   => $sourceServer['limits']['swap'],
-                'disk'   => $sourceServer['limits']['disk'],
-                'io'     => $sourceServer['limits']['io'],
-                'cpu'    => $sourceServer['limits']['cpu'],
+                'memory'  => (int) ($sourceServer['limits']['memory'] ?? 1024),
+                'swap'    => (int) ($sourceServer['limits']['swap'] ?? 0),
+                'disk'    => (int) ($sourceServer['limits']['disk'] ?? 5120),
+                'io'      => (int) ($sourceServer['limits']['io'] ?? 500),
+                'cpu'     => (int) ($sourceServer['limits']['cpu'] ?? 100),
+                'threads' => $sourceServer['limits']['threads'] ?? null,
             ],
             'feature_limits' => [
-                'databases'  => $sourceServer['feature_limits']['databases'] ?? 0,
-                'backups'    => $sourceServer['feature_limits']['backups'] ?? 0,
-                'allocations' => $sourceServer['feature_limits']['allocations'] ?? 0,
+                'databases'   => (int) ($sourceServer['feature_limits']['databases'] ?? 0),
+                'backups'     => (int) ($sourceServer['feature_limits']['backups'] ?? 0),
+                'allocations' => (int) ($sourceServer['feature_limits']['allocations'] ?? 0),
             ],
-            'allocation'     => ['default' => $freeAlloc['id']],
+            'allocation'     => ['default' => (int) $freeAlloc['id']],
             'start_on_completion' => false,
-            'skip_scripts'   => false,
+            'skip_scripts'   => true, // CRITICAL: Skip fresh installation scripts so Wings creates volume instantly for file transfer
             'external_id'    => 'migrated-from-' . $job->source_server_id,
         ];
+
+        $this->log($job, 'info', ArixMigrationJob::STAGE_CREATE_SERVER, "Creating server on destination panel (Egg: {$destEgg['name']}, RAM: {$payload['limits']['memory']}MB)...");
 
         try {
             $newServer = $dest->createServer($payload);

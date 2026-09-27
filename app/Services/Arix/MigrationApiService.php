@@ -22,7 +22,7 @@ class MigrationApiService
             'Authorization' => 'Bearer ' . $apiKey,
             'Accept' => 'application/json',
             'Content-Type' => 'application/json',
-        ])->timeout(30);
+        ])->timeout(60);
     }
 
     // -----------------------------------------------------------------------
@@ -98,9 +98,24 @@ class MigrationApiService
      */
     public function createServer(array $payload): array
     {
-        return $this->http->post("{$this->baseUrl}/api/application/servers", $payload)
-            ->throw()
-            ->json('attributes');
+        $response = $this->http->timeout(120)->post("{$this->baseUrl}/api/application/servers", $payload);
+
+        if (!$response->successful()) {
+            $errors = $response->json('errors');
+            if (is_array($errors) && !empty($errors)) {
+                $details = array_map(function ($err) {
+                    $detail = $err['detail'] ?? ($err['code'] ?? 'Unknown error');
+                    $field  = $err['source']['field'] ?? null;
+                    return $field ? "{$field}: {$detail}" : $detail;
+                }, $errors);
+                $message = implode(' | ', $details);
+            } else {
+                $message = $response->body() ?: "HTTP {$response->status()}";
+            }
+            throw new \RuntimeException("Server creation rejected by destination panel: {$message}");
+        }
+
+        return $response->json('attributes');
     }
 
     /**
