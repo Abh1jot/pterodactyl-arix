@@ -365,7 +365,7 @@ class ProcessServerMigrationJob implements ShouldQueue
         try {
             $this->log($job, 'info', ArixMigrationJob::STAGE_TRANSFER_FILES, "Downloading archive '{$archiveName}' from source Wings ({$sourceFqdn}:{$sourcePort})...");
 
-            $fileSize = $source->downloadWingsFile($sourceScheme, $sourceFqdn, $sourcePort, $sourceDaemonToken, $sourceServerUuid, $archiveName, $tempPath);
+            $fileSize = $source->downloadWingsFile($sourceScheme, $sourceFqdn, $sourcePort, $sourceDaemonToken, $sourceServerUuid, $archiveName, $tempPath, $profile->source_url);
 
             $job->update(['source_size_bytes' => $fileSize]);
 
@@ -392,7 +392,7 @@ class ProcessServerMigrationJob implements ShouldQueue
 
             $this->log($job, 'info', ArixMigrationJob::STAGE_TRANSFER_FILES, "Uploading archive to destination Wings ({$destFqdn}:{$destPort})...");
 
-            $dest->uploadWingsFile($destScheme, $destFqdn, $destPort, $destDaemonToken, $destServerUuid, $archiveName, $tempPath);
+            $dest->uploadWingsFile($destScheme, $destFqdn, $destPort, $destDaemonToken, $destServerUuid, $archiveName, $tempPath, $profile->dest_url);
 
             $this->log($job, 'success', ArixMigrationJob::STAGE_TRANSFER_FILES, 'Archive uploaded to destination Wings successfully.');
 

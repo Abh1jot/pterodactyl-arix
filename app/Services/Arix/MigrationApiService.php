@@ -2,8 +2,14 @@
 
 namespace Pterodactyl\Services\Arix;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+use Lcobucci\JWT\Configuration;
+use Lcobucci\JWT\Signer\Hmac\Sha256;
+use Lcobucci\JWT\Signer\Key\InMemory;
+use Pterodactyl\Extensions\Lcobucci\JWT\Encoding\TimestampDates;
 
 /**
  * Pterodactyl Application API v1 client for a remote panel.
@@ -318,6 +324,57 @@ class MigrationApiService
     // -----------------------------------------------------------------------
 
     /**
+     * Generate a signed Wings JWT for file download or upload.
+     *
+     * Wings validates the JWT signature against its daemon_token, and checks:
+     *  - 'iss' (issuedBy) matches the panel URL configured in Wings
+     *  - 'aud' (permittedFor) matches the node's own connection address
+     *  - 'scope' contains the expected scope value
+     *
+     * @param string $daemonToken  The raw (decrypted) daemon token for the node
+     * @param string $panelUrl     The base URL of the panel that owns this node
+     * @param string $nodeAddress  The node's full connection address (e.g. https://wings.example.com:8080)
+     * @param string $scope        'file-download' or 'file-upload'
+     * @param string $serverUuid   The server UUID
+     * @param string|null $filePath  Required for file-download scope
+     */
+    private function generateWingsJwt(
+        string $daemonToken,
+        string $panelUrl,
+        string $nodeAddress,
+        string $scope,
+        string $serverUuid,
+        ?string $filePath = null
+    ): string {
+        $config = Configuration::forSymmetricSigner(
+            new Sha256(),
+            InMemory::plainText($daemonToken)
+        );
+
+        $uniqueId  = Str::random(16);
+        $identifier = hash('sha256', $uniqueId);
+        $now        = CarbonImmutable::now();
+
+        $builder = $config->builder(new TimestampDates())
+            ->issuedBy(rtrim($panelUrl, '/'))
+            ->permittedFor($nodeAddress)
+            ->identifiedBy($identifier)
+            ->withHeader('jti', $identifier)
+            ->issuedAt($now)
+            ->canOnlyBeUsedAfter($now->subMinutes(5))
+            ->expiresAt($now->addMinutes(15))
+            ->withClaim('server_uuid', $serverUuid)
+            ->withClaim('scope', $scope)
+            ->withClaim('unique_id', $uniqueId);
+
+        if ($filePath !== null) {
+            $builder = $builder->withClaim('file_path', $filePath);
+        }
+
+        return $builder->getToken($config->signer(), $config->signingKey())->toString();
+    }
+
+    /**
      * Tell the source Wings to compress the server files into a tar.gz archive.
      * Wings API: POST /api/servers/{uuid}/compress
      */
@@ -359,21 +416,44 @@ class MigrationApiService
     }
 
     /**
-     * Download a file from Wings daemon directly to a local file path using stream sink.
+     * Download a file from Wings using a signed JWT download token.
+     *
+     * Wings' /download/file endpoint requires a JWT signed with the node's daemon token.
+     * Using /api/servers/{uuid}/files/contents is ONLY for small text files and will
+     * return a JSON error for binary archives.
+     *
+     * @param string $panelUrl  The source panel's base URL (used as JWT issuer)
      */
-    public function downloadWingsFile(string $nodeScheme, string $nodeFqdn, int $nodePort, string $daemonToken, string $serverUuid, string $filePath, string $localDestinationPath): int
-    {
-        $url = "{$nodeScheme}://{$nodeFqdn}:{$nodePort}/api/servers/{$serverUuid}/files/contents?file=" . urlencode($filePath);
+    public function downloadWingsFile(
+        string $nodeScheme,
+        string $nodeFqdn,
+        int $nodePort,
+        string $daemonToken,
+        string $serverUuid,
+        string $filePath,
+        string $localDestinationPath,
+        string $panelUrl = ''
+    ): int {
+        $nodeAddress = "{$nodeScheme}://{$nodeFqdn}:{$nodePort}";
+
+        // Build a signed JWT for the download
+        $token = $this->generateWingsJwt(
+            $daemonToken,
+            $panelUrl ?: $this->baseUrl,
+            $nodeAddress,
+            'file-download',
+            $serverUuid,
+            $filePath
+        );
+
+        $url = "{$nodeAddress}/download/file?token=" . urlencode($token);
 
         $fp = fopen($localDestinationPath, 'w+b');
         if (!$fp) {
             throw new \RuntimeException("Failed to open local temporary file: {$localDestinationPath}");
         }
 
-        $response = Http::withHeaders([
-            'Authorization' => "Bearer {$daemonToken}",
-        ])
-        ->withOptions([
+        $response = Http::withOptions([
             'sink'   => $fp,
             'verify' => false,
         ])
@@ -388,66 +468,84 @@ class MigrationApiService
         }
 
         $size = filesize($localDestinationPath);
-        if ($size === 0) {
+        if ($size === false || $size === 0) {
             @unlink($localDestinationPath);
-            throw new \RuntimeException("Downloaded archive '{$filePath}' is 0 bytes.");
+            throw new \RuntimeException("Downloaded archive '{$filePath}' is 0 bytes — download may have failed silently.");
+        }
+
+        // Sanity check: reject tiny files that are clearly JSON error responses
+        if ($size < 512) {
+            $peek = file_get_contents($localDestinationPath, false, null, 0, 512);
+            if ($peek !== false && (str_starts_with(trim($peek), '{') || str_starts_with(trim($peek), '['))) {
+                @unlink($localDestinationPath);
+                throw new \RuntimeException("Downloaded file looks like a JSON error response ({$size} bytes): " . trim($peek));
+            }
         }
 
         return (int) $size;
     }
 
     /**
-     * Upload a local file to destination Wings server.
+     * Upload a local file to destination Wings using a signed JWT upload token.
+     *
+     * Wings' /upload/file endpoint requires:
+     *  - A JWT signed with the node's daemon token, scope 'file-upload'
+     *  - A multipart/form-data POST with field 'files' containing the file stream
+     *  - Query param ?directory=/ to place the file at the root of the server
+     *
+     * @param string $panelUrl  The destination panel's base URL (used as JWT issuer)
      */
-    public function uploadWingsFile(string $nodeScheme, string $nodeFqdn, int $nodePort, string $daemonToken, string $serverUuid, string $fileName, string $localFilePath): void
-    {
+    public function uploadWingsFile(
+        string $nodeScheme,
+        string $nodeFqdn,
+        int $nodePort,
+        string $daemonToken,
+        string $serverUuid,
+        string $fileName,
+        string $localFilePath,
+        string $panelUrl = ''
+    ): void {
         if (!file_exists($localFilePath) || filesize($localFilePath) === 0) {
             throw new \RuntimeException("Local archive file is missing or empty: {$localFilePath}");
         }
 
-        $url = "{$nodeScheme}://{$nodeFqdn}:{$nodePort}/api/servers/{$serverUuid}/files/write?file=" . urlencode($fileName);
+        $nodeAddress = "{$nodeScheme}://{$nodeFqdn}:{$nodePort}";
+
+        // Build a signed JWT for the upload
+        $token = $this->generateWingsJwt(
+            $daemonToken,
+            $panelUrl ?: $this->baseUrl,
+            $nodeAddress,
+            'file-upload',
+            $serverUuid
+        );
+
+        $uploadUrl = "{$nodeAddress}/upload/file?token=" . urlencode($token) . "&directory=/";
 
         $fp = fopen($localFilePath, 'rb');
-        $response = Http::withHeaders([
-            'Authorization' => "Bearer {$daemonToken}",
-            'Content-Type'  => 'application/octet-stream',
-        ])
-        ->withOptions([
-            'body'   => $fp,
-            'verify' => false,
-        ])
-        ->timeout(1800)
-        ->post($url);
+        if (!$fp) {
+            throw new \RuntimeException("Failed to open local archive for upload: {$localFilePath}");
+        }
+
+        $response = Http::withOptions(['verify' => false])
+            ->timeout(1800)
+            ->attach('files', $fp, $fileName)
+            ->post($uploadUrl);
 
         if (is_resource($fp)) {
             fclose($fp);
         }
 
-        if ($response->successful()) {
-            return;
-        }
-
-        // Fallback: try multipart form upload
-        $fp = fopen($localFilePath, 'rb');
-        $responseFallback = Http::withHeaders([
-            'Authorization' => "Bearer {$daemonToken}",
-        ])
-        ->withOptions(['verify' => false])
-        ->timeout(1800)
-        ->attach('files', $fp, $fileName)
-        ->post("{$nodeScheme}://{$nodeFqdn}:{$nodePort}/api/servers/{$serverUuid}/files/upload?directory=/");
-
-        if (is_resource($fp)) {
-            fclose($fp);
-        }
-
-        if (!$responseFallback->successful()) {
-            throw new \RuntimeException("Wings upload failed for {$fileName} (HTTP {$response->status()} / Fallback HTTP {$responseFallback->status()}): " . $response->body());
+        if (!$response->successful()) {
+            throw new \RuntimeException(
+                "Wings upload failed for '{$fileName}' (HTTP {$response->status()}): " . $response->body()
+            );
         }
     }
 
     /**
      * Decompress a tar.gz archive on the destination Wings.
+     * Wings processes this in the background; we wait up to 15 minutes.
      */
     public function decompressWingsFile(string $nodeScheme, string $nodeFqdn, int $nodePort, string $daemonToken, string $serverUuid, string $filePath): void
     {
@@ -457,7 +555,7 @@ class MigrationApiService
             'Content-Type'  => 'application/json',
         ])
         ->withOptions(['verify' => false])
-        ->timeout(600)
+        ->timeout(900) // 15 min — large archives can take a while
         ->post(
             "{$nodeScheme}://{$nodeFqdn}:{$nodePort}/api/servers/{$serverUuid}/files/decompress",
             [
