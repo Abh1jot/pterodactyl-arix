@@ -85,6 +85,13 @@ Route::group(['prefix' => 'arix'], function () {
     Route::post('/migration/jobs/{id}/retry', [Admin\Arix\ArixMigrationController::class, 'retryJob'])->name('admin.arix.migration.job.retry');
     Route::get('/migration/jobs/{id}/status', [Admin\Arix\ArixMigrationController::class, 'jobStatus'])->name('admin.arix.migration.job.status');
     Route::get('/migration/server/{uuid}/check', [Admin\Arix\ArixMigrationController::class, 'checkServerMigrated'])->name('admin.arix.migration.server.check');
+
+    // Auto-Suspension & Deletion Manager
+    Route::get('/suspension', [Admin\Arix\ArixSuspensionController::class, 'index'])->name('admin.arix.suspension');
+    Route::post('/suspension/settings', [Admin\Arix\ArixSuspensionController::class, 'saveSettings'])->name('admin.arix.suspension.settings');
+    Route::post('/suspension/set-date', [Admin\Arix\ArixSuspensionController::class, 'setDate'])->name('admin.arix.suspension.set-date');
+    Route::post('/suspension/clear-date', [Admin\Arix\ArixSuspensionController::class, 'clearDate'])->name('admin.arix.suspension.clear-date');
+    Route::post('/suspension/process-now', [Admin\Arix\ArixSuspensionController::class, 'processNow'])->name('admin.arix.suspension.process-now');
 });
 
 /*

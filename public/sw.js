@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pterodactyl-v1';
+const CACHE_NAME = 'pterodactyl-v2';
 const OFFLINE_URL = '/offline.html';
 
 // Assets to cache on install
@@ -14,7 +14,9 @@ const PRECACHE_ASSETS = [
 self.addEventListener('install', (event) => {
     event.waitUntil(
         caches.open(CACHE_NAME).then((cache) => {
-            return cache.addAll(PRECACHE_ASSETS);
+            return cache.addAll(PRECACHE_ASSETS).catch(() => {
+                // Ignore individual precache failures so service worker still installs
+            });
         })
     );
     self.skipWaiting();
@@ -34,37 +36,61 @@ self.addEventListener('activate', (event) => {
     self.clients.claim();
 });
 
-// Fetch event - network first, fallback to cache
+// Fetch event - network first, safe fallback to cache
 self.addEventListener('fetch', (event) => {
     // Skip non-GET requests
     if (event.request.method !== 'GET') return;
 
-    // Skip API requests - always fetch from network
-    if (event.request.url.includes('/api/')) return;
+    // Skip non-http schemes (chrome-extension, data, blob)
+    if (!event.request.url.startsWith('http')) return;
+
+    // Skip API, extension, and daemon requests - always fetch from network directly
+    if (
+        event.request.url.includes('/api/') ||
+        event.request.url.includes('/extensions/') ||
+        event.request.url.includes('/websocket') ||
+        event.request.url.includes('/ws') ||
+        event.request.url.includes('/daemon/')
+    ) {
+        return;
+    }
 
     event.respondWith(
         fetch(event.request)
             .then((response) => {
-                // Clone and cache successful responses
-                if (response.status === 200) {
+                // Clone and cache successful static responses
+                if (response.status === 200 && event.request.method === 'GET') {
                     const responseClone = response.clone();
                     caches.open(CACHE_NAME).then((cache) => {
-                        cache.put(event.request, responseClone);
+                        cache.put(event.request, responseClone).catch(() => {});
                     });
                 }
                 return response;
             })
-            .catch(() => {
+            .catch(async () => {
                 // Try to return cached version
-                return caches.match(event.request).then((cachedResponse) => {
-                    if (cachedResponse) {
-                        return cachedResponse;
+                const cachedResponse = await caches.match(event.request);
+                if (cachedResponse) {
+                    return cachedResponse;
+                }
+
+                // Return offline page for navigation requests
+                if (event.request.mode === 'navigate') {
+                    const offlinePage = await caches.match(OFFLINE_URL);
+                    if (offlinePage) {
+                        return offlinePage;
                     }
-                    // Return offline page for navigation requests
-                    if (event.request.mode === 'navigate') {
-                        return caches.match(OFFLINE_URL);
-                    }
-                });
+                    return new Response(
+                        '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Offline</title></head><body style="background:#0f172a;color:#fff;font-family:sans-serif;padding:40px;text-align:center;"><h2>Connection Error</h2><p>Unable to connect to the panel. Please verify your connection.</p></body></html>',
+                        {
+                            status: 503,
+                            statusText: 'Service Unavailable',
+                            headers: { 'Content-Type': 'text/html; charset=utf-8' }
+                        }
+                    );
+                }
+
+                return new Response('', { status: 408, statusText: 'Request Timeout' });
             })
     );
 });

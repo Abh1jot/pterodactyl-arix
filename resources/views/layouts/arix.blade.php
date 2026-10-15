@@ -146,6 +146,12 @@
                         </a>
                         <span class="link-tooltip">Billing</span>
                     </li>
+                    <li @if($navbar === 'suspension')class="active"@endif>
+                        <a href="{{ route('admin.arix.suspension') }}">
+                            <i data-lucide="clock"></i>
+                        </a>
+                        <span class="link-tooltip">Auto-Suspension</span>
+                    </li>
                     <li @if($navbar === 'advanced')class="active"@endif>
                         <a href="{{ route('admin.arix.advanced') }}">
                             <i data-lucide="cog"></i>

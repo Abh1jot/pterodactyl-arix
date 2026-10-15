@@ -399,9 +399,8 @@ class MigrationApiService
         }
 
         if (empty($fileNames)) {
-            // Fallback: if listing failed or server has no files, pass ['*'] as a wildcard hint
-            // Some Wings versions support this; worst case they return an empty archive
-            $fileNames = ['*'];
+            // If listing returned nothing, the server might genuinely be empty — fail clearly.
+            throw new \RuntimeException('Server file listing returned 0 files. Cannot create archive of an empty server directory.');
         }
 
         // Step 2: Compress the listed files
@@ -425,29 +424,43 @@ class MigrationApiService
     }
 
     /**
-     * List directory contents on Wings to find archive name.
+     * List directory contents on a Wings node.
+     *
+     * Correct endpoint: /api/servers/{uuid}/files/list-directory
+     * (NOT /files/list — that returns 404 on all Wings versions)
      */
     public function listWingsDirectory(string $nodeScheme, string $nodeFqdn, int $nodePort, string $daemonToken, string $serverUuid, string $dir = '/'): array
     {
         $response = Http::withHeaders([
             'Authorization' => "Bearer {$daemonToken}",
             'Accept' => 'application/json',
-        ])->timeout(30)->get(
-            "{$nodeScheme}://{$nodeFqdn}:{$nodePort}/api/servers/{$serverUuid}/files/list",
+        ])->timeout(30)->withOptions(['verify' => false])->get(
+            "{$nodeScheme}://{$nodeFqdn}:{$nodePort}/api/servers/{$serverUuid}/files/list-directory",
             ['directory' => $dir]
         );
+
+        if (!$response->successful()) {
+            throw new \RuntimeException("Wings list-directory failed ({$response->status()}): " . $response->body());
+        }
 
         return $response->json() ?? [];
     }
 
     /**
-     * Download a file from Wings using a signed JWT download token.
+     * Download a file from Wings using Bearer-auth /files/contents endpoint.
      *
-     * Uses Guzzle directly (not Laravel Http facade) for proper binary streaming.
-     * The signed JWT is required — /download/file validates token.file_path must
-     * match the requested file path INCLUDING the leading slash.
+     * WHY NOT /download/file JWT:
+     *   Wings uses gbrlsnchs/jwt/v3 which expects aud as a string, but lcobucci/jwt
+     *   produces aud as an array. This causes JWT audience validation failure → 404.
+     *   Also Wings' FilePayload requires user_uuid which we cannot provide from
+     *   the application API context.
      *
-     * @param string $panelUrl  The source panel's base URL (used as JWT issuer)
+     * /api/servers/{uuid}/files/contents with Bearer daemon token:
+     *   - Authenticated by the raw daemon token (no JWT needed)
+     *   - Serves binary files correctly (no binary block in Wings source)
+     *   - Streams using Content-Length header + LimitReader for correctness
+     *
+     * @param string $panelUrl  Unused — kept for signature compatibility
      */
     public function downloadWingsFile(
         string $nodeScheme,
@@ -459,30 +472,17 @@ class MigrationApiService
         string $localDestinationPath,
         string $panelUrl = ''
     ): int {
-        $nodeAddress = "{$nodeScheme}://{$nodeFqdn}:{$nodePort}";
+        // Normalize: strip leading slash — /files/contents uses TrimLeft internally
+        // but we pass it cleanly anyway
+        $cleanPath = ltrim($filePath, '/');
 
-        // Wings' download handler compares token.file_path to the file query param.
-        // The panel always stores file paths WITH a leading slash (e.g. /archive-xxx.tar.gz).
-        // Normalize: ensure leading slash.
-        $jwtFilePath = '/' . ltrim($filePath, '/');
-
-        // Build a signed JWT for the download
-        $token = $this->generateWingsJwt(
-            $daemonToken,
-            $panelUrl ?: $this->baseUrl,
-            $nodeAddress,
-            'file-download',
-            $serverUuid,
-            $jwtFilePath
-        );
-
-        $url = "{$nodeAddress}/download/file?token=" . $token;
+        $url = "{$nodeScheme}://{$nodeFqdn}:{$nodePort}/api/servers/{$serverUuid}/files/contents";
 
         // Use Guzzle directly for reliable binary streaming to disk
         $client = new GuzzleClient([
-            'timeout'         => 1800,     // 30 min for large archives
+            'timeout'         => 1800,  // 30 min for large archives
             'connect_timeout' => 30,
-            'verify'          => false,    // VPS may have self-signed cert
+            'verify'          => false, // VPS may have self-signed cert
             'allow_redirects' => true,
         ]);
 
@@ -493,7 +493,12 @@ class MigrationApiService
 
         try {
             $guzzleResponse = $client->get($url, [
-                RequestOptions::SINK => $fp,
+                RequestOptions::HEADERS => [
+                    'Authorization' => "Bearer {$daemonToken}",
+                    'Accept'        => 'application/octet-stream',
+                ],
+                RequestOptions::QUERY  => ['file' => $cleanPath],
+                RequestOptions::SINK   => $fp,
             ]);
         } catch (\Exception $e) {
             fclose($fp);
@@ -512,23 +517,24 @@ class MigrationApiService
         $size = filesize($localDestinationPath);
         if ($size === false || $size === 0) {
             @unlink($localDestinationPath);
-            throw new \RuntimeException("Downloaded archive '{$filePath}' is 0 bytes — JWT may be invalid or file missing.");
+            throw new \RuntimeException("Downloaded archive is 0 bytes — archive may be empty or Wings returned an empty response.");
         }
 
-        // Sanity check: reject tiny files that are clearly JSON error responses
+        // Sanity: reject tiny files that look like JSON error responses
         if ($size < 1024) {
             $peek = file_get_contents($localDestinationPath, false, null, 0, 512);
             if ($peek !== false && (str_starts_with(trim($peek), '{') || str_starts_with(trim($peek), '['))) {
                 @unlink($localDestinationPath);
-                throw new \RuntimeException("Downloaded file is a JSON error response ({$size} bytes). JWT may be wrong. Body: " . trim($peek));
+                throw new \RuntimeException("Downloaded file is a JSON error response ({$size} bytes): " . trim($peek));
             }
         }
 
-        // Verify it looks like a gzip/tar by checking magic bytes
+        // Verify gzip magic bytes (\x1f\x8b) to confirm we got a real archive
         $magicBytes = file_get_contents($localDestinationPath, false, null, 0, 2);
         if ($magicBytes !== false && strlen($magicBytes) >= 2 && $magicBytes !== "\x1f\x8b") {
+            $preview = trim(file_get_contents($localDestinationPath, false, null, 0, 200) ?: '');
             @unlink($localDestinationPath);
-            throw new \RuntimeException("Downloaded file does not appear to be a gzip archive. Magic bytes: " . bin2hex($magicBytes) . " Body: " . trim(file_get_contents($localDestinationPath, false, null, 0, 200)));
+            throw new \RuntimeException("Downloaded file is not a gzip archive. Magic: " . bin2hex($magicBytes) . " Preview: {$preview}");
         }
 
         return (int) $size;

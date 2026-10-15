@@ -77,8 +77,15 @@ Route::group(['prefix' => '/locations'], function () {
 */
 Route::group(['prefix' => '/servers'], function () {
     Route::get('/', [Application\Servers\ServerController::class, 'index'])->name('api.application.servers');
+    Route::get('/suspensions', [Application\Servers\ServerSuspensionApiController::class, 'index'])->name('api.application.servers.suspensions');
     Route::get('/{server:id}', [Application\Servers\ServerController::class, 'view'])->name('api.application.servers.view');
     Route::get('/external/{external_id}', [Application\Servers\ExternalServerController::class, 'index'])->name('api.application.servers.external');
+
+    // Auto-Suspension & Deletion Endpoints
+    Route::get('/{server:id}/suspension', [Application\Servers\ServerSuspensionApiController::class, 'view'])->name('api.application.servers.suspension.view');
+    Route::post('/{server:id}/suspension', [Application\Servers\ServerSuspensionApiController::class, 'update'])->name('api.application.servers.suspension.update');
+    Route::patch('/{server:id}/suspension', [Application\Servers\ServerSuspensionApiController::class, 'update']);
+    Route::delete('/{server:id}/suspension', [Application\Servers\ServerSuspensionApiController::class, 'delete'])->name('api.application.servers.suspension.delete');
 
     Route::patch('/{server:id}/details', [Application\Servers\ServerDetailsController::class, 'details'])->name('api.application.servers.details');
     Route::patch('/{server:id}/build', [Application\Servers\ServerDetailsController::class, 'build'])->name('api.application.servers.build');
@@ -121,4 +128,17 @@ Route::group(['prefix' => '/nests'], function () {
         Route::get('/', [Application\Nests\EggController::class, 'index'])->name('api.application.nests.eggs');
         Route::get('/{egg:id}', [Application\Nests\EggController::class, 'view'])->name('api.application.nests.eggs.view');
     });
+});
+
+/*
+|--------------------------------------------------------------------------
+| Auto-Suspension Settings Routes
+|--------------------------------------------------------------------------
+|
+| Endpoint: /api/application/settings/suspension
+|
+*/
+Route::group(['prefix' => '/settings/suspension'], function () {
+    Route::get('/', [Application\Settings\SuspensionSettingsController::class, 'index'])->name('api.application.settings.suspension');
+    Route::post('/', [Application\Settings\SuspensionSettingsController::class, 'update']);
 });

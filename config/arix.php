@@ -191,4 +191,12 @@ return [
         'server_icon_enabled' => true,
         'server_icon_all_minecraft' => true,
         'server_icon_eggs' => [],
+
+        /* AUTO SUSPENSION & AUTO DELETION */
+        'suspension_enabled' => true,
+        'suspension_deletion_days' => 7,
+        'suspension_warning_days' => 1,
+        'suspension_notify_user' => true,
+        'suspension_notify_delete' => true,
+        'suspension_default_billing_url' => '',
 ];

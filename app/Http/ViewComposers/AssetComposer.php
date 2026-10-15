@@ -257,6 +257,9 @@ class AssetComposer
                 /* WHMCS BILLING */
                 'whmcs_enabled' => $this->settings->get('settings::arix:whmcs_enabled', 'false') === 'true' || $this->settings->get('settings::arix:whmcs_enabled') === true,
                 'whmcs_url' => rtrim($this->settings->get('settings::arix:whmcs_url', ''), '/'),
+
+                /* AUTO SUSPENSION */
+                'suspension_enabled' => $this->settings->get('settings::arix:suspension_enabled', 'true') === 'true' || $this->settings->get('settings::arix:suspension_enabled') === true,
             ],
             'locale' => config('app.locale') ?? 'en',
             'recaptcha' => [
